@@ -252,8 +252,16 @@ def valor(v, hondo=0):
     elif t.code in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
         hechos_bytes[0] = None
         out.update(de_clase(v, t, nt, dir_, hondo))
-        if hechos_bytes[0] is not None:
+        if nt == "std::string" and hechos_bytes[0] is not None:
             out["bytes"] = hechos_bytes[0]
+        # un objeto lleva dentro los bytes ya limpios de sus campos (sus string, por ejemplo)
+        if out.get("bytes") and out.get("campos") and dir_ is not None:
+            crudo = bytearray.fromhex(out["bytes"])
+            for c in out["campos"]:
+                if c.get("bytes") and c.get("dir") is not None and 0 <= c["dir"] - dir_ < len(crudo):
+                    trozo = bytes.fromhex(c["bytes"])
+                    crudo[c["dir"] - dir_:c["dir"] - dir_ + len(trozo)] = trozo
+            out["bytes"] = crudo.hex()
         out["tipo"] = n
     else:
         out.update(clase="otro", valor=str(v)[:60])
