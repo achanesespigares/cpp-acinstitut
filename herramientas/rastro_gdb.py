@@ -250,17 +250,30 @@ def valor(v, hondo=0):
         if limpio(str(base(t.target()))) == "char":
             out["texto"] = lee(dir_, t.sizeof).split(b"\0")[0].decode("utf-8", "replace")
     elif t.code in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
+        hechos_bytes[0] = None
         out.update(de_clase(v, t, nt, dir_, hondo))
+        if hechos_bytes[0] is not None:
+            out["bytes"] = hechos_bytes[0]
         out["tipo"] = n
     else:
         out.update(clase="otro", valor=str(v)[:60])
     return out
 
 
+hechos_bytes = [None]   # de_clase deja aquí los bytes limpios de un string
+
+
 def de_clase(v, t, nt, dir_, hondo):
     if nt == "std::string":
         p, k = int(v["_M_dataplus"]["_M_p"]), int(v["_M_string_length"])
         local = p == dir_ + 16
+        # lo que queda en la reserva detrás del texto (o detrás de la capacidad) es basura de la pila: cambia de
+        # una ejecución a otra, así que se enseña a cero
+        if dir_ is not None and t.sizeof == 32:
+            crudo = bytearray(lee(dir_, 32))
+            desde = 16 + k + 1 if local and 0 <= k < 16 else 24
+            crudo[desde:] = bytes(32 - desde)
+            hechos_bytes[0] = crudo.hex()
         return {"clase": "string", "ptr": p, "len": k, "cap": 15 if local else int(v["_M_allocated_capacity"]), "local": local,
                 "texto": lee(p, min(k, 400)).decode("utf-8", "replace") if 0 <= k < 10 ** 6 else "?"}
     if nt == "std::string_view":
