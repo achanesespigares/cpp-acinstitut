@@ -1,0 +1,5 @@
+printf '#include <stdio.h>\nint doble(int n) { 2 * n; }\nint main(void) { printf("%%d\\n", doble(21)); }\n' > c.c && gcc-15 -Wall -Wextra c.c -o c 2>&1 | grep -oE 'warning: .*'
+printf 'fn doble(n: i32) -> i32 { 2 * n; }\nfn main() { println!("{}", doble(21)); }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+printf 'fn doble(n: i32) -> i32 { 2 * n }\nfn doble(x: f64) -> f64 { 2.0 * x }\nfn main() {}\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+printf 'int doble(int n) { return 2 * n; }\ndouble doble(double x) { return 2 * x; }\nint main(void) {}\n' > c.c && gcc-15 c.c -o c 2>&1 | grep -oE 'error: .*'
+printf 'fn subir(p: &mut i32) { *p += 2; }\nfn main() { let mut precio = 20; subir(&mut precio); println!("{}", precio); }\n' > r.rs && rustc r.rs && ./r

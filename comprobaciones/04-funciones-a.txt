@@ -1,0 +1,17 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp: In function 'void reiniciar(int)':
+programa.cpp:4:20: warning: parameter 'x' set but not used [-Wunused-but-set-parameter]
+    4 | void reiniciar(int x) { x = 0; }
+      |                ~~~~^
+$ ./programa
+18
+8
+12
+2
+4
+6
+8
+10
+4 4 194
+fib(10) = 55, 177 llamadas, fib(2) 34 veces
+(código de salida 0)

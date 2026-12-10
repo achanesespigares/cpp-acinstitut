@@ -119,6 +119,7 @@ const SENALES = {
   SIGSEGV: " (violación de segmento): ha intentado usar una dirección de memoria que no es suya.",
   SIGABRT: " (abortar): el propio programa ha pedido pararse.",
   SIGFPE: " (error de cálculo): una división entre cero.",
+  SIGILL: " (instrucción ilegal): ha llegado a una trampa que dejó el compilador, una instrucción que el procesador se niega a ejecutar.",
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hex = n => "0x" + Number(n).toString(16);
@@ -142,6 +143,12 @@ const TRADUCE = [
   [/^declared private here$/, "aquí se declara privado"],
   [/^declared here$/, "aquí está declarado"],
   [/^division by zero.*$/, "una división entre cero"],
+  [/^cannot bind non-const lvalue reference of type '(.*)' to an rvalue of type '(.*)'$/, "una referencia `$1` tiene que ser otro nombre de una variable, y aquí solo hay un valor suelto"],
+  [/^initializing argument (\d+) of '(.*)'$/, "es el argumento $1 de `$2`"],
+  [/^call of overloaded '(.*)' is ambiguous$/, "hay más de una función que podría servir para `$1`, y ninguna gana: el compilador no elige por ti"],
+  [/^there are (\d+) candidates$/, "hay $1 candidatas"],
+  [/^candidate (\d+): '(.*)'$/, "candidata $1: `$2`"],
+  [/^no return statement in function returning non-void.*$/, "la función promete devolver algo y no tiene ningún `return`"],
 ];
 
 function colorea(linea) {
@@ -226,7 +233,7 @@ function dibuja(el, C, D) {
       if (v.clase === "array" && v.elementos.length) return nombre + "[" + Math.floor((dir - v.dir) / v.elementos[0].tam) + "]";
       return nombre;
     };
-    for (const m of paso.pila) for (const v of m.variables) { const n = dentro(v, v.nombre); if (n) return { nombre: n, muerta: v.muerta }; }
+    for (const m of paso.pila) for (const v of m.variables) { const n = dentro(v, v.nombre); if (n) return { nombre: n, muerta: v.muerta, funcion: m.funcion }; }
     const n = (paso.monton || []).findIndex(b => dir >= b.dir && dir < b.dir + Math.max(b.tam, 1));
     if (n < 0) return null;
     const b = paso.monton[n];
@@ -353,6 +360,7 @@ function dibuja(el, C, D) {
     if ((m = t.match(/^switch \((.*)\) \{$/))) return cod("switch") + " mira " + cod(m[1]) + " y salta a la línea " + hasta;
     if (/^break;/.test(t)) return cod("break") + (envuelve(desde) === "switch" ? " sale del " + cod("switch") : " sale del bucle");
     if (/^continue;/.test(t)) return cod("continue") + " se salta el resto de la vuelta";
+    if ((m = t.match(/^return (.+);$/))) return /^[\d.'"-]+$/.test(m[1]) ? cod("return") + " prepara el " + cod(m[1]) + " para devolverlo" : cod("return") + " calcula " + cod(m[1]) + ": es lo que va a devolver";
     return "";
   }
   // la línea en la que se cierra el bloque que abre la línea L
@@ -392,6 +400,8 @@ function dibuja(el, C, D) {
     }
     return r;
   }
+  // ¿hay en el programa más de una función con este nombre?
+  const sobrecargada = f => lineas.filter(l => new RegExp("^[A-Za-z_][\\w:<>&*\\s]*\\s" + f.replace(/[^\w]/g, "") + "\\(").test(l)).length > 1;
   const bloqueDe = (dir, paso) => { const n = (paso.monton || []).findIndex(b => b.dir === dir); return n < 0 ? "un bloque" : "el " + cod("bloque " + (n + 1)); };
   function dice(v, paso) {
     const d = v.ptr ? destino(v.ptr, paso) : null;
@@ -412,7 +422,7 @@ function dibuja(el, C, D) {
     if (!compila) return narraError(i);
     if (i === pasos.length) {
       const F = D.fin, ult = pasos[pasos.length - 1];
-      if (F.senal || D.ejecucion.senal) return "El programa se para: el sistema le manda la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || ".");
+      if (F.senal || D.ejecucion.senal) return "El programa se para" + (F.linea ? " en la línea " + F.linea + (ult.pila.length > 1 ? ", dentro de " + cod(ult.pila[0].funcion) : "") : "") + ": el sistema le manda la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || ".");
       const mueren = (F.eventos || []).filter(e => e.tipo === "muere" && !/^std::/.test(e.clase)), libera = (F.eventos || []).filter(e => e.tipo === "libera").length;
       const perdidos = (ult.monton || []).filter(b => b.vivo && !(F.eventos || []).some(e => e.tipo === "libera" && e.dir === b.dir)).length;
       const salida = D.ejecucion.salida.slice(pasos.reduce((s, p) => s + (p.escribe || ""), "").length);
@@ -431,10 +441,14 @@ function dibuja(el, C, D) {
     });
     (otra ? [p.pila[0]] : nuevos.slice().reverse()).forEach(m => {
       const c = partes(m.funcion), yo = m.variables.find(v => v.nombre === "this"), d = yo && destino(yo.ptr, p);
-      const args = m.variables.filter(v => v.argumento && v.nombre !== "this").map(v => cod(v.nombre + " = " + (apunta(v) && v.clase !== "ref" ? (destino(v.ptr, p) || { nombre: texto(v) }).nombre : texto(v))));
+      const args = m.variables.filter(v => v.argumento && v.nombre !== "this").map(v => {
+        if (v.clase === "ref") { const d = destino(v.ptr, p); if (d) return cod(v.nombre) + ", otro nombre para " + (d.nombre === v.nombre ? "el " + cod(d.nombre) + " de " + cod(d.funcion) : cod(d.nombre)); }
+        return cod(v.nombre + " = " + (apunta(v) && v.clase !== "ref" ? (destino(v.ptr, p) || { nombre: texto(v) }).nombre : texto(v)));
+      });
+      const sobre = !c && sobrecargada(m.funcion) ? ", la que recibe " + lista(m.variables.filter(v => v.argumento).map(v => cod(v.tipo))) : "";
       if (c && c.muere) out.push((d ? (d.monton ? "El " + cod(c.clase) + " del " + cod(d.nombre) : cod(d.nombre)) : "Un objeto " + cod(c.clase)) + " va a morir: sin que nadie lo pida, se llama a su <b>destructor</b>, " + cod(m.funcion) + ".");
       else if (c) out.push("Nace un objeto " + cod(c.clase) + ": se llama a su <b>constructor</b>" + (args.length ? ", con " + lista(args) : "") + ".");
-      else out.push("Se llama a " + cod(m.funcion) + (args.length ? " con " + lista(args) : "") + ": encima del marco de antes aparece el suyo.");
+      else out.push("Se llama a " + cod(m.funcion) + sobre + (args.length ? (sobre ? "," : "") + " con " + (args.some(x => x.includes(", ")) && args.length > 1 ? args.slice(0, -1).join(", ") + ", y " + args[args.length - 1] : lista(args)) : "") + ": encima del marco de antes aparece el suyo.");
     });
     const hechos = []; let adios = "";
     // la línea que se acaba de ejecutar: la del marco que sigue arriba
@@ -461,7 +475,12 @@ function dibuja(el, C, D) {
         if (v.clase === "objeto" && w.campos) v.campos.forEach((c, j) => { if (w.campos[j] && c.bytes !== w.campos[j].bytes) hechos.push(cod(v.nombre + "." + c.nombre) + " pasa a valer " + cod(texto(c))); });
         else if (v.clase === "array" && w.elementos) v.elementos.forEach((e, j) => { if (w.elementos[j] && e.bytes !== w.elementos[j].bytes) hechos.push(cod(v.nombre + "[" + j + "]") + " pasa a valer " + cod(texto(e))); });
         else if (apunta(v)) { const d = destino(v.ptr, p); hechos.push(cod(v.nombre) + " pasa a señalar " + (d ? "a " + cod(d.nombre) : "a otro sitio")); }
-        else hechos.push(cod(v.nombre) + " pasa a valer " + cod(texto(v)));
+        else {
+          const tocayo = p.pila.find(x => x !== m && x.funcion !== m.funcion && x.variables.some(u => u.nombre === v.nombre));
+          const via = m !== p.pila[0] ? p.pila[0].variables.find(r => r.clase === "ref" && r.ptr === v.dir) : null;
+          const otro = tocayo && tocayo.variables.find(u => u.nombre === v.nombre && u.clase !== "ref");
+          hechos.push((via && via.nombre === v.nombre ? "a través de la referencia, el " + cod(v.nombre) + " de " + cod(m.funcion) : (via ? "a través de la referencia " + cod(via.nombre) + ", " : "") + cod(v.nombre) + (tocayo ? " (el de " + cod(m.funcion) + ")" : "")) + " pasa a valer " + cod(texto(v)) + (otro && !via ? ", y el " + cod(v.nombre) + " de " + cod(tocayo.funcion) + " sigue valiendo " + cod(texto(otro)) : ""));
+        }
       });
       if (salen.length) { const dl = (lineas[salen[0].linea - 1] || "").trim(); adios = lista(salen.map(v => cod(v.nombre))) + (salen.length === 1 ? " desaparece" : " desaparecen") + (salen.length === 1 && /^for \(/.test(dl) ? ": vivía solo dentro del bucle" : salen.length === 1 && /^if \(/.test(dl) ? ": vivía solo dentro del " + cod("if") : ": se han cerrado las { } en las que " + (salen.length === 1 ? "vivía" : "vivían")); }
     });

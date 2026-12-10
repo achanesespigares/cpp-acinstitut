@@ -616,6 +616,10 @@ while vivo():
         break
     if recibidas:
         senal = recibidas[0]
+        # si la señal llega dentro de una función que aún no se ha enseñado, se enseña ese momento
+        ms = marcos()
+        if pasos and ms and [nombre_de(m[0]) for m in ms] != [m["funcion"] for m in pasos[-1]["pila"]]:
+            guarda()
         break
     al_llegar()
     guarda()
