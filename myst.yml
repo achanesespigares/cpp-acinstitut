@@ -1,0 +1,39 @@
+# Mirar y ver · C++ · cómo piensa tu código · AC Institut
+# Jupyter Book 2 (motor MyST). Construir:  npx myst build --html
+version: 1
+project:
+  id: cpp-acinstitut
+  title: Mirar y ver · C++
+  subtitle: cómo piensa tu código
+  authors:
+    - name: Antonio Chanes Espigares
+  license: CC-BY-NC-ND-4.0
+  github: https://github.com/achanesespigares/cpp-acinstitut
+  exclude:
+    - herramientas/**
+    - README.md
+    - node_modules/**
+    - programas/**
+    - comprobaciones/**
+  toc:
+    - file: index.md
+    - file: capitulos/00-como-leer.md
+    - title: Parte I · Primeros pasos
+      children:
+        - file: capitulos/01-compilar.md
+site:
+  template: book-theme
+  # Vuelta al hub (regla hub ↔ satélites de antonychanes.com), como en los otros libros de la colección.
+  nav:
+    - title: antonychanes.com
+      url: https://antonychanes.com
+  options:
+    # La vuelta al hub se abre en la misma pestaña (sin icono de enlace externo).
+    internal_domains: antonychanes.com
+    # Logo de AC Institut (marca 0.4.0, copia de ac-institut/marca/svg; no se redibuja), como en los otros libros
+    logo: estilo/acinstitut-linea.svg
+    logo_dark: estilo/acinstitut-linea-blanco.svg
+    logo_text: C++
+    favicon: estilo/favicon.ico
+    style: estilo/ac-institut.css
+    folders: true

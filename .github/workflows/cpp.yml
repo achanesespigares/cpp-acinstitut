@@ -1,0 +1,47 @@
+# Comprobación con C++ de verdad. En cada push, GitHub instala GCC 15 y gdb y:
+#   1. saca de los capítulos los programas con visualizador (herramientas/extraer.py),
+#   2. los compila y los traza con gdb (herramientas/trazar.py), y ejecuta las comprobaciones
+#      de cada capítulo (herramientas/comprobar.py),
+#   3. falla si algo no coincide con lo guardado en el repositorio.
+# Lo que generan GCC y gdb queda como artefacto «cpp» del trabajo, para guardarlo si cambia.
+name: Comprobación con C++
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  cpp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Sacar los programas de los capítulos
+        run: |
+          python3 herramientas/extraer.py
+          git add -N programas
+          git diff --stat --exit-code programas || { echo "::error::programas/ no está al día con los capítulos"; exit 1; }
+      - name: Instalar GCC 15, gdb y Rust (para la caja de tres lenguajes)
+        run: |
+          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gcc-15 g++-15 gdb
+          g++-15 --version | head -1
+          gdb --version | head -1
+          ldd --version | head -1
+          rustc --version
+      - name: Trazar y comprobar con C++
+        run: |
+          python3 herramientas/trazar.py
+          python3 herramientas/comprobar.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpp
+          path: |
+            datos/trazas/
+            comprobaciones/*.txt
+      - name: ¿Coincide con lo guardado?
+        run: |
+          python3 herramientas/coincide.py || { echo "::error::C++ da otra cosa: descarga el artefacto «cpp» y guárdalo"; exit 1; }

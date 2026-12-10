@@ -1,0 +1,9 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp: In function 'int main()':
+programa.cpp:2:10: error: 'println' is not a member of 'std'
+    2 |     std::println("Hola, mundo");
+      |          ^~~~~~~
+programa.cpp:1:1: note: 'std::println' is defined in header '<print>'; this is probably fixable by adding '#include <print>'
+  +++ |+#include <print>
+    1 | int main() {
+(no compila)

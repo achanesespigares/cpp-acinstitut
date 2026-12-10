@@ -1,0 +1,4 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+Hola, mundo
+(código de salida 3)

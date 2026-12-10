@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Si usas este libro, cítalo así."
+title: "Mirar y ver · C++ · cómo piensa tu código"
+type: software
+authors:
+  - family-names: "Chanes Espigares"
+    given-names: "Antonio"
+license: CC-BY-NC-ND-4.0
+url: "https://cpp.antonychanes.com/"
+repository-code: "https://github.com/achanesespigares/cpp-acinstitut"
+keywords: ["C++", "C++23", "RAII", "gestión de memoria", "educación", "visualización de código", "Jupyter Book"]

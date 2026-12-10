@@ -1,0 +1,58 @@
+# Publica el libro en GitHub Pages en cada push a main.
+# Activa Pages en el repositorio: Settings → Pages → Source: GitHub Actions.
+name: Publicar libro
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # La web vive en la raíz de cpp.antonychanes.com (dominio propio en Settings → Pages),
+      # así que no hay BASE_URL. (En github.io sin dominio propio sería BASE_URL=/cpp-acinstitut.)
+      SITIO: https://cpp.antonychanes.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar MyST (versión fijada en package.json)
+        run: npm ci
+      - name: Construir el libro
+        run: npx myst build --html
+      - name: Copiar las trazas
+        run: |
+          # las trazas de los visualizadores y la lista de libros de la colección
+          mkdir -p _build/html/datos
+          cp -r datos/. _build/html/datos/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_build/html
+      # A veces deploy-pages no encuentra el artefacto recién subido («No artifacts named
+      # github-pages»): GitHub tarda en registrarlo. Se espera un poco y, si aun así falla,
+      # se espera un minuto más y se vuelve a intentar.
+      - name: Esperar a que GitHub registre el artefacto
+        run: sleep 20
+      - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Esperar antes de reintentar
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4

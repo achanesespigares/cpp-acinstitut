@@ -1,0 +1,57 @@
+{
+  "python": {
+    "nombre": "Python",
+    "web": "https://python.antonychanes.com",
+    "publicado": true
+  },
+  "r": {
+    "nombre": "R",
+    "web": "https://r.antonychanes.com",
+    "publicado": true
+  },
+  "julia": {
+    "nombre": "Julia",
+    "web": "https://julia.antonychanes.com",
+    "publicado": true
+  },
+  "sage": {
+    "nombre": "SageMath",
+    "web": "https://sage.antonychanes.com",
+    "publicado": true
+  },
+  "lean": {
+    "nombre": "Lean 4",
+    "web": "https://lean.antonychanes.com",
+    "publicado": true
+  },
+  "matlab": {
+    "nombre": "MATLAB",
+    "web": "https://matlab.antonychanes.com",
+    "publicado": true
+  },
+  "sql": {
+    "nombre": "SQL",
+    "web": "https://sql.antonychanes.com",
+    "publicado": true
+  },
+  "c": {
+    "nombre": "C",
+    "web": "https://c.antonychanes.com",
+    "publicado": true
+  },
+  "cpp": {
+    "nombre": "C++",
+    "web": "https://cpp.antonychanes.com",
+    "publicado": true
+  },
+  "haskell": {
+    "nombre": "Haskell",
+    "web": "https://haskell.antonychanes.com",
+    "publicado": true
+  },
+  "go": {
+    "nombre": "Go",
+    "web": "https://go.antonychanes.com",
+    "publicado": true
+  }
+}

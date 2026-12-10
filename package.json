@@ -1,0 +1,14 @@
+{
+  "name": "cpp-acinstitut",
+  "version": "0.1.0",
+  "description": "Mirar y ver · C++ · cómo piensa tu código · AC Institut (Jupyter Book 2 / MyST)",
+  "scripts": {
+    "build": "myst build --html",
+    "start": "myst start"
+  },
+  "license": "CC-BY-NC-ND-4.0",
+  "dependencies": {
+    "mystmd": "1.12.0"
+  },
+  "private": true
+}

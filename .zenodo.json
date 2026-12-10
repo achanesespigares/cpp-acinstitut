@@ -1,0 +1,28 @@
+{
+  "title": "Mirar y ver · C++ · cómo piensa tu código",
+  "upload_type": "lesson",
+  "description": "Libro interactivo para aprender C++ viendo cómo se ejecuta cada programa, línea a línea y con la memoria a la vista: la pila, el montón y la vida de cada objeto. Compilado con GCC 15 (C++23) y trazado con gdb. Dos rutas en cada capítulo (base y a fondo). AC Institut.",
+  "creators": [
+    {
+      "name": "Chanes Espigares, Antonio"
+    }
+  ],
+  "license": "cc-by-nc-nd-4.0",
+  "language": "spa",
+  "keywords": [
+    "C++",
+    "C++23",
+    "RAII",
+    "gestión de memoria",
+    "educación",
+    "visualización de código",
+    "Jupyter Book"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://cpp.antonychanes.com/",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-book"
+    }
+  ]
+}

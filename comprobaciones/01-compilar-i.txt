@@ -1,0 +1,20 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+Hola, mundo
+(código de salida 0)
+$ g++-15 --version | head -1 | grep -oE '15\.2\.0$'
+15.2.0
+$ g++-15 -std=c++23 -E programa.cpp | wc -l | awk '$1 > 65000 && $1 < 70000 {print "más de 65 000 líneas"}'
+más de 65 000 líneas
+$ printf '#include <stdio.h>\nint main(void) { printf("%%f\\n", 7 / 2.0); }\n' > c.c && gcc-15 -Wall -Wextra c.c -o c && ./c
+3.500000
+$ printf '#include <stdio.h>\nint main(void) { printf("%%d y %%d\\n", 7); }\n' > c.c && gcc-15 -Wall -Wextra c.c -o c 2>&1 | grep -oE '(warning|error): .*'
+warning: format '%d' expects a matching 'int' argument [-Wformat=]
+$ printf '#include <stdio.h>\nint main(void) { printf("%%d\\n", 7 / 0); }\n' > c.c && gcc-15 -Wall -Wextra c.c -o c 2>&1 | grep -oE '(warning|error): .*'
+warning: division by zero [-Wdiv-by-zero]
+$ printf 'fn main() { println!("{}", 7 / 2.0); }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+error[E0277]
+$ printf 'fn main() { println!("{} y {}", 7); }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error: 2 positional arguments in format string'
+error: 2 positional arguments in format string
+$ printf 'fn main() { println!("{}", 7 / 0); }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error: this operation will panic at runtime'
+error: this operation will panic at runtime
