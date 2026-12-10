@@ -1,0 +1,14 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+con swap: baul 2 · gira 3
+d 4
+(código de salida 0)
+$ printf 'class Atrezo {\npublic:\n    explicit Atrezo(int n) : n_{n}, piezas_{new int[n]{}} {}\n    Atrezo(Atrezo&& original) noexcept : n_{original.n_}, piezas_{original.piezas_} {\n        original.n_ = 0;\n        original.piezas_ = nullptr;\n    }\n    ~Atrezo() { delete[] piezas_; }\nprivate:\n    int n_;\n    int* piezas_;\n};\nint main() {\n    Atrezo baul{3};\n    Atrezo gira{baul};\n}\n' > d.cpp && g++-15 -std=c++23 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE '(error|note): .*(deleted|declares).*'
+error: use of deleted function 'constexpr Atrezo::Atrezo(const Atrezo&)'
+note: 'constexpr Atrezo::Atrezo(const Atrezo&)' is implicitly declared as deleted because 'Atrezo' declares a move constructor or move assignment operator
+$ printf '#include <utility>\nclass Atrezo {\npublic:\n    explicit Atrezo(int n) : n_{n}, piezas_{new int[n]{}} {}\n    Atrezo(Atrezo&& original) noexcept : n_{original.n_}, piezas_{original.piezas_} {}\n    ~Atrezo() { delete[] piezas_; }\nprivate:\n    int n_;\n    int* piezas_;\n};\nint main() {\n    Atrezo baul{3};\n    Atrezo gira{std::move(baul)};\n}\n' > o.cpp && g++-15 -std=c++23 -Wall -Wextra o.cpp -o o 2>&1; { sh -c ./o 2>/dev/null; echo "código $?"; sh -c ./o 2>&1 | grep -oE "double free detected"; }
+código 134
+double free detected
+$ printf 'fn main() {\n    let baul = vec![7, 0, 0];\n    let gira = baul;\n    println!("{:?} {:?}", baul, gira);\n}\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -E '^error'
+error[E0382]: borrow of moved value: `baul`
+error: aborting due to 1 previous error

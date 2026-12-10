@@ -90,12 +90,12 @@ pendiente = {}     # (dirección de vuelta, pila) → (qué, clase, dirección d
 
 class AntesDe(gdb.Breakpoint):
     """En la instrucción que llama: rdi es la dirección del objeto."""
-    def __init__(self, donde, vuelta, que, clase):
+    def __init__(self, donde, vuelta, que, clase, esp=None):
         super().__init__(f"*{donde}", internal=True)
-        self.vuelta, self.que, self.clase = vuelta, que, clase
+        self.vuelta, self.que, self.clase, self.esp = vuelta, que, clase, esp
 
     def stop(self):
-        pendiente.setdefault(self.vuelta, []).append((self.que, self.clase, registro("rdi"), registro("rbp"), registro("rsp")))
+        pendiente.setdefault(self.vuelta, []).append((self.que, self.clase, registro("rdi"), registro("rbp"), registro("rsp"), self.esp, registro("rsi") if self.esp else None))
         return False
 
 
@@ -107,12 +107,15 @@ class DespuesDe(gdb.Breakpoint):
     def stop(self):
         xs = pendiente.get(self.donde, [])
         if xs and xs[-1][3] == registro("rbp"):
-            que, clase, d, marco, _ = xs.pop()
+            que, clase, d, marco, _, esp, desde = xs.pop()
             if que == "muere":
                 muertos.add((marco, d))
             else:
                 muertos.discard((marco, d))
-            eventos.append({"tipo": que, "clase": clase, "dir": d})
+            ev = {"tipo": que, "clase": clase, "dir": d}
+            if esp and que == "nace":
+                ev.update(especial=esp, desde=desde)
+            eventos.append(ev)
         return False
 
 
@@ -151,7 +154,7 @@ def vigila_vidas(funciones):
             v = ins[i + 1]["addr"]
             if x["addr"] not in puestos:
                 puestos.add(x["addr"])
-                AntesDe(x["addr"], v, que, limpio(clase))
+                AntesDe(x["addr"], v, que, limpio(clase), especial_de(nombre) if que == "nace" else None)
                 DespuesDe(v)
 
 
@@ -390,6 +393,29 @@ def nombre_de(f):
     return limpio(re.sub(r"\(.*\)( const)?$", "", n)) or n
 
 
+def especial(f):
+    """«copia» o «movimiento» si el marco es un constructor o una asignación que recibe un objeto de su clase
+    (también los que escribe el compilador, que no tienen nombre de parámetro)."""
+    try:
+        n = f.function().print_name if f.function() else ""
+    except gdb.error:
+        n = ""
+    return especial_de(n)
+
+
+def especial_de(n):
+    n = re.sub(r"\[abi:\w+\]", "", n or "")
+    m = re.match(r"^(?:.*::)?(\w+)::(\w+|operator=)\((.*)\)$", n)
+    if not m or (m.group(2) != m.group(1) and m.group(2) != "operator="):
+        return None
+    clase, arg = m.group(1), m.group(3).replace(" ", "")
+    if re.fullmatch(r"(?:.*::)?" + clase + r"&&", arg):
+        return "movimiento"
+    if re.fullmatch(r"(?:.*::)?" + clase + r"const&|const(?:.*::)?" + clase + r"&", arg):
+        return "copia"
+    return None
+
+
 def marcos():
     out, f = [], gdb.newest_frame()
     biblioteca = False
@@ -466,7 +492,11 @@ def pila():
     out = []
     for i, (f, linea) in enumerate(marcos()):
         f.select()
-        out.append({"funcion": nombre_de(f), "linea": linea, "marco": int(f.read_register("rbp")), "variables": variables(f, linea)})
+        m = {"funcion": nombre_de(f), "linea": linea, "marco": int(f.read_register("rbp")), "variables": variables(f, linea)}
+        e = especial(f)
+        if e:
+            m["especial"] = e
+        out.append(m)
     gdb.newest_frame().select()
     return out
 

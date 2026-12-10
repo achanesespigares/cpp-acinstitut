@@ -1,0 +1,46 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+  copia del foco 1
+Reviso el foco 1
+  copia del foco 1
+  se lleva el foco 2
+  se lleva el foco 1
+  se lleva el foco 3
+  se lleva el foco 1
+  se lleva el foco 2
+3 focos
+-- mover un const
+  copia del foco 1
+-- devolver
+-- string y vector
+[] [Ana]
+[] [1, 2, 3]
+-- Actor
+[] [] · [Ana Martínez Ruiz] [12, 13]
+(código de salida 0)
+$ g++-15 -std=c++23 -Wall -Wextra -DNOEX= programa.cpp -o s && ./s | head -9
+  copia del foco 1
+Reviso el foco 1
+  copia del foco 1
+  se lleva el foco 2
+  copia del foco 1
+  se lleva el foco 3
+  copia del foco 1
+  copia del foco 2
+3 focos
+$ g++-15 -std=c++23 -Wall -Wextra -DRESERVA programa.cpp -o r && ./r | head -7
+  copia del foco 1
+Reviso el foco 1
+  copia del foco 1
+  se lleva el foco 2
+  se lleva el foco 3
+3 focos
+-- mover un const
+$ g++-15 -std=c++23 -Wall -Wextra '-DRET=std::move(f)' programa.cpp -o m 2>&1 | grep -oE '(warning|note): .*'; ./m | sed -n '/devolver/,/string/p'
+warning: moving a local object in a return statement prevents copy elision [-Wpessimizing-move]
+note: in expansion of macro 'RET'
+note: remove 'std::move' call
+note: in expansion of macro 'RET'
+-- devolver
+  se lleva el foco 9
+-- string y vector
