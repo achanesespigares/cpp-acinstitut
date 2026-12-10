@@ -1,0 +1,15 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+1 5
+con reserve:
+  copia 1
+  copia 1
+  copia 2
+  copia 3
+con reserve y const&:
+  copia 1
+  copia 2
+  copia 3
+[0, 0, 0] [3] [7, 7, 7] [3, 7]
+x 7 y 9
+(código de salida 0)

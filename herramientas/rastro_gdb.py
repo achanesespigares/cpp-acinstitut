@@ -474,7 +474,7 @@ def punteros(v):
         out.append((v["ptr"], "uno", v))
     if v["clase"] == "string" and not v["local"]:
         out.append((v["ptr"], "texto", v))
-    for c in v.get("campos", []) + (v.get("elementos") or []):
+    for c in v.get("campos", []) + (v.get("elementos") or []) + ((v.get("objeto") or {}).get("campos") or []):
         out += punteros(c)
     return out
 

@@ -1,0 +1,2 @@
+printf 'struct Baul { piezas: Vec<i32> }\nfn main() { let a = Baul { piezas: vec![0; 3] }; let b = a.clone(); }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+printf '#[derive(Clone)]\nstruct Baul { piezas: Vec<i32> }\nfn main() { let a = Baul { piezas: vec![0; 3] }; let mut b = a.clone(); b.piezas[0] = 9; println!("{} {}", a.piezas[0], b.piezas[0]); }\n' > r.rs && rustc -A warnings r.rs && ./r
