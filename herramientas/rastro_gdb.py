@@ -210,6 +210,10 @@ def valor(v, hondo=0):
     t0 = v.type
     t = base(t0)
     n = limpio(str(t0.strip_typedefs()))
+    # los enteros de tamaño fijo, con su nombre: std::uint8_t y no unsigned char
+    alias = re.search(r"\b(u?int(?:8|16|32|64)_t|size_t)$", str(t0))
+    if alias:
+        n = "std::" + alias.group(1)
     dir_ = int(v.address) if v.address is not None else None
     out = {"tipo": n, "dir": dir_, "tam": t.sizeof}
     if t.code in (gdb.TYPE_CODE_REF, gdb.TYPE_CODE_RVALUE_REF):

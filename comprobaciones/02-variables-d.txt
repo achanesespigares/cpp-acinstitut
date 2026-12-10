@@ -1,0 +1,6 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp:4:21: error: static assertion failed
+    4 | static_assert(aforo == 217);
+      |               ~~~~~~^~~~~~
+programa.cpp:4:21: note: the comparison reduces to '(216 == 217)'
+(no compila)

@@ -26,11 +26,11 @@ Elige aquí tu ruta. La elección se recuerda en todo el libro, y puedes cambiar
 
 ## Lo que hay ahora
 
-El libro está en marcha. Puedes leer [Cómo leer este libro](capitulos/00-como-leer.md) y el primer capítulo, [Compilar y ejecutar](capitulos/01-compilar.md). El plan completo (en negrita, lo que ya está escrito):
+El libro está en marcha. Puedes leer [Cómo leer este libro](capitulos/00-como-leer.md) y los dos primeros capítulos: [Compilar y ejecutar](capitulos/01-compilar.md) y [Variables: `auto` y `const`](capitulos/02-variables.md). El plan completo (en negrita, lo que ya está escrito):
 
 | Parte | Capítulos |
 |---|---|
-| I · Primeros pasos | **Compilar y ejecutar** · Variables: `auto` y `const` · Decidir y repetir · Funciones y referencias `&` · `vector` y `string` |
+| I · Primeros pasos | **Compilar y ejecutar** · **Variables: `auto` y `const`** · Decidir y repetir · Funciones y referencias `&` · `vector` y `string` |
 | II · La vida de los objetos | Clases: datos con guardián · Nacer y morir: el destructor · Copiar · Mover: `std::move` · Punteros con dueño · Referencias que sobreviven |
 | III · Dar forma al programa | Herencia y `virtual` · Operadores propios · Lo que puede faltar: `optional` y `variant` · Excepciones · Lambdas |
 | IV · Un código, muchos tipos | Plantillas · Conceptos · Contenedores · Algoritmos y rangos · Calcular al compilar: `constexpr` |

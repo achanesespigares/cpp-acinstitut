@@ -44,6 +44,11 @@
     "web": "https://cpp.antonychanes.com",
     "publicado": true
   },
+  "rust": {
+    "nombre": "Rust",
+    "web": "https://rust.antonychanes.com",
+    "publicado": true
+  },
   "haskell": {
     "nombre": "Haskell",
     "web": "https://haskell.antonychanes.com",
