@@ -346,13 +346,51 @@ function dibuja(el, C, D) {
   function control(desde, hasta) {
     const t = (lineas[desde - 1] || "").trim(), sigue = hasta === desde + 1;
     let m;
-    if ((m = t.match(/^(?:\} else )?if (?:constexpr )?\((.*)\) \{?$/))) return "la condición " + cod(m[1]) + (sigue ? " se cumple" : " no se cumple: la flecha salta a la línea " + hasta);
+    if ((m = t.match(/^(?:\} else )?if (?:constexpr )?\((.*)\) \{?$/))) return "la condición " + cod(m[1].split(";").pop().trim()) + (sigue ? " se cumple" : " no se cumple: la flecha salta a la línea " + hasta);
     if ((m = t.match(/^while \((.*)\) \{?$/))) return "la condición " + cod(m[1]) + (sigue ? " se cumple: una vuelta más" : " no se cumple: el bucle termina");
     if (/^for \(.*:.*\) \{?$/.test(t)) return sigue ? "el bucle toma el siguiente elemento" : "no quedan elementos: el bucle termina";
-    if (/^for \(/.test(t)) return sigue ? "la condición del bucle se cumple: una vuelta más" : "la condición del bucle no se cumple: el bucle termina";
-    if (/^break;/.test(t)) return cod("break") + " sale del bucle";
+    if ((m = t.match(/^for \([^;]*;\s*([^;]*);.*\) \{?$/))) return "la condición " + cod(m[1]) + (sigue ? " se cumple: una vuelta más" : " ya no se cumple: el bucle termina");
+    if ((m = t.match(/^switch \((.*)\) \{$/))) return cod("switch") + " mira " + cod(m[1]) + " y salta a la línea " + hasta;
+    if (/^break;/.test(t)) return cod("break") + (envuelve(desde) === "switch" ? " sale del " + cod("switch") : " sale del bucle");
     if (/^continue;/.test(t)) return cod("continue") + " se salta el resto de la vuelta";
     return "";
+  }
+  // la línea en la que se cierra el bloque que abre la línea L
+  function cierre(L) {
+    let d = 0;
+    for (let j = L; j <= lineas.length; j++) for (const ch of lineas[j - 1] || "") { if (ch === "{") d++; else if (ch === "}" && --d === 0) return j; }
+    return 0;
+  }
+  // ¿la línea L está dentro de un switch o de un bucle?
+  function envuelve(L) {
+    let d = 0;
+    for (let j = L - 1; j >= 1; j--) {
+      const s = lineas[j - 1] || "";
+      for (let x = s.length - 1; x >= 0; x--) {
+        if (s[x] === "}") d++;
+        else if (s[x] === "{") { if (d) d--; else { const t = s.trim(); if (/^switch \(/.test(t)) return "switch"; if (/^(for|while|do)\b/.test(t)) return "bucle"; } }
+      }
+    }
+    return "";
+  }
+  // preguntas que el compilador ya ha contestado (sus datos son constantes) y no dejan parada
+  function saltadas(desde, hasta) {
+    const r = []; let L = desde + 1, m;
+    if (!/^if /.test((lineas[L - 1] || "").trim()) && !/^switch /.test((lineas[L - 1] || "").trim())) return r;
+    while (L < hasta) {
+      const t = (lineas[L - 1] || "").trim();
+      if ((m = t.match(/^(?:\} else )?if (?:constexpr )?\((.*)\) \{$/))) {
+        const cond = "la condición " + cod(m[1].split(";").pop().trim());
+        if (hasta === L + 1) { r.push([L, cond + " se cumple"]); break; }
+        r.push([L, cond + " no se cumple"]);
+        const c = cierre(L);
+        if (c && c < hasta && /^\} else if/.test((lineas[c - 1] || "").trim())) { L = c; continue; }
+        break;
+      }
+      if ((m = t.match(/^switch \((.*)\) \{$/))) r.push([L, cod("switch") + " mira " + cod(m[1]) + " y salta a la línea " + hasta]);
+      break;
+    }
+    return r;
   }
   const bloqueDe = (dir, paso) => { const n = (paso.monton || []).findIndex(b => b.dir === dir); return n < 0 ? "un bloque" : "el " + cod("bloque " + (n + 1)); };
   function dice(v, paso) {
@@ -398,7 +436,7 @@ function dibuja(el, C, D) {
       else if (c) out.push("Nace un objeto " + cod(c.clase) + ": se llama a su <b>constructor</b>" + (args.length ? ", con " + lista(args) : "") + ".");
       else out.push("Se llama a " + cod(m.funcion) + (args.length ? " con " + lista(args) : "") + ": encima del marco de antes aparece el suyo.");
     });
-    const hechos = [];
+    const hechos = []; let adios = "";
     // la línea que se acaba de ejecutar: la del marco que sigue arriba
     const arriba = p.pila.find(m => sigueEn.some(x => x.marco === m.marco)), base = arriba && a.pila.find(m => m.marco === arriba.marco);
     const quien = base ? base.linea : a.linea;
@@ -425,12 +463,16 @@ function dibuja(el, C, D) {
         else if (apunta(v)) { const d = destino(v.ptr, p); hechos.push(cod(v.nombre) + " pasa a señalar " + (d ? "a " + cod(d.nombre) : "a otro sitio")); }
         else hechos.push(cod(v.nombre) + " pasa a valer " + cod(texto(v)));
       });
-      if (salen.length) hechos.push(lista(salen.map(v => cod(v.nombre))) + (salen.length === 1 ? " desaparece" : " desaparecen") + ": se han cerrado las { } en las que " + (salen.length === 1 ? "vivía" : "vivían"));
+      if (salen.length) { const dl = (lineas[salen[0].linea - 1] || "").trim(); adios = lista(salen.map(v => cod(v.nombre))) + (salen.length === 1 ? " desaparece" : " desaparecen") + (salen.length === 1 && /^for \(/.test(dl) ? ": vivía solo dentro del bucle" : salen.length === 1 && /^if \(/.test(dl) ? ": vivía solo dentro del " + cod("if") : ": se han cerrado las { } en las que " + (salen.length === 1 ? "vivía" : "vivían")); }
     });
     (p.eventos || []).forEach(e => { if (e.tipo === "libera") hechos.push("se <b>libera</b> " + bloqueDe(e.dir, p) + " del montón"); });
-    if (!nuevos.length && !otra) { const c = control(quien, p.linea); if (c && !idas.some(m => partes(m.funcion))) hechos.unshift(c); }
+    if (!nuevos.length && !otra) { const c = control(quien, p.linea); if (c && !idas.some(m => partes(m.funcion))) hechos[/^\s*for \(/.test(lineas[quien - 1] || "") && p.linea === quien + 1 || /^\s*if \([^;]*;/.test(lineas[quien - 1] || "") ? "push" : "unshift"](c); }
+    const tarde = adios && p.escribe;
+    if (adios && !tarde) hechos.push(adios);
     if (hechos.length) out.push("Línea " + quien + ": " + hechos.join("; ") + ".");
+    if (!nuevos.length && !idas.length && !otra && base && p.pila[0].marco === base.marco && !control(quien, p.linea)) saltadas(quien, p.linea).forEach(([L, s]) => out.push("Línea " + L + ": " + s + "."));
     if (p.escribe) out.push("Escribe en la terminal " + cod(p.escribe.replace(/\n/g, "↵")) + ".");
+    if (tarde) out.push("Después, " + adios + ".");
     if (!out.length && base && /[{]$/.test((lineas[a.linea - 1] || "").trim()) && a.pila[0].linea === a.linea && (i === 1 || !pasos[i - 2].pila.some(m => m.marco === a.pila[0].marco && m.funcion === a.pila[0].funcion)))
       out.push("Empieza " + (partes(p.pila[0].funcion) ? "el cuerpo " + (partes(p.pila[0].funcion).muere ? "del destructor" : "del constructor") : cod(p.pila[0].funcion)) + ".");
     if (!out.length) out.push("Línea " + a.linea + ": no cambia nada de lo que se ve en la memoria.");

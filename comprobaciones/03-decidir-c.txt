@@ -1,0 +1,15 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+4294967295
+(código de salida 0)
+$ printf '#include <print>\nint main() { for (unsigned i{3}; i >= 0; --i) { std::println("{}", i); } }\n' > s.cpp && g++-15 -std=c++23 -Wall -Wextra s.cpp -o s 2>&1 | grep -oE 'warning: .*'
+warning: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]
+$ printf '#include <stdio.h>\nint main(void) { int f = 7; int x = 50; if (f = 1) puts("a"); if (1 < x < 10) puts("b"); switch (f) { case 1: puts("1"); case 2: puts("2"); } }\n' > c.c && gcc-15 -Wall -Wextra c.c -o c 2>&1 | grep -oE 'warning: .*'
+warning: suggest parentheses around assignment used as truth value [-Wparentheses]
+warning: comparison of constant '10' with boolean expression is always true [-Wbool-compare]
+warning: comparisons like 'X<=Y<=Z' do not have their mathematical meaning [-Wparentheses]
+warning: this statement may fall through [-Wimplicit-fallthrough=]
+$ printf 'fn main() { let mut f = 7; if f = 1 {} }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+error[E0308]
+$ printf 'fn main() { let x = 5; if 1 < x < 10 {} }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error: comparison operators cannot be chained'
+error: comparison operators cannot be chained
