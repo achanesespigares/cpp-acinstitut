@@ -25,6 +25,9 @@ project:
         - file: capitulos/03-decidir.md
         - file: capitulos/04-funciones.md
         - file: capitulos/05-contenedores.md
+    - title: Parte II · La vida de los objetos
+      children:
+        - file: capitulos/06-clases.md
 site:
   template: book-theme
   # Vuelta al hub (regla hub ↔ satélites de antonychanes.com), como en los otros libros de la colección.

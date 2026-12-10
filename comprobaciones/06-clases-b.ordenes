@@ -1,0 +1,2 @@
+sed 's/    Sala(int aforo)/    explicit Sala(int aforo)/' programa.cpp > e.cpp && g++-15 -std=c++23 -Wall -Wextra e.cpp -o e 2>&1 | grep -oE 'error: .*'
+printf 'class Sala {\npublic:\n    Sala(int aforo) : aforo_{aforo}, vendidas_{0} {}\nprivate:\n    int aforo_;\n    int vendidas_;\n};\nint main() { Sala r{-10}; }\n' > r.cpp && g++-15 -std=c++23 -Wall -Wextra r.cpp -o r 2>&1 | grep -cE 'warning|error'

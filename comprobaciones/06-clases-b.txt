@@ -1,0 +1,11 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp: In function 'int main()':
+programa.cpp:9:10: warning: variable 's' set but not used [-Wunused-but-set-variable]
+    9 |     Sala s = 300;
+      |          ^
+$ ./programa
+(código de salida 0)
+$ sed 's/    Sala(int aforo)/    explicit Sala(int aforo)/' programa.cpp > e.cpp && g++-15 -std=c++23 -Wall -Wextra e.cpp -o e 2>&1 | grep -oE 'error: .*'
+error: conversion from 'int' to non-scalar type 'Sala' requested
+$ printf 'class Sala {\npublic:\n    Sala(int aforo) : aforo_{aforo}, vendidas_{0} {}\nprivate:\n    int aforo_;\n    int vendidas_;\n};\nint main() { Sala r{-10}; }\n' > r.cpp && g++-15 -std=c++23 -Wall -Wextra r.cpp -o r 2>&1 | grep -cE 'warning|error'
+0
