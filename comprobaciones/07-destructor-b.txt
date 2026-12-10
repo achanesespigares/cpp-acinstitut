@@ -1,0 +1,19 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp: In constructor 'Teatro::Teatro()':
+programa.cpp:15:10: warning: 'Teatro::estudio_' will be initialized after [-Wreorder]
+   15 |     Sala estudio_;
+      |          ^~~~~~~~
+programa.cpp:14:10: warning:   'Sala Teatro::grande_' [-Wreorder]
+   14 |     Sala grande_;
+      |          ^~~~~~~
+programa.cpp:12:5: warning:   when initialized here [-Wreorder]
+   12 |     Teatro() : estudio_{"Estudio"}, grande_{"Grande"} {}
+      |     ^~~~~~
+$ ./programa
+(código de salida 0)
+$ printf 'class Atrezo {\npublic:\n    explicit Atrezo(int n) : piezas_{new int[n]{}} {}\n    ~Atrezo() { delete[] piezas_; }\nprivate:\n    int* piezas_;\n};\nint main() {\n    Atrezo a{4};\n    Atrezo b{2};\n    b = a;\n}\n' > a.cpp && g++-15 -std=c++23 -Wall -Wextra a.cpp -o a && { ./a; echo "código $?"; }
+código 134
+free(): double free detected in tcache 2
+Aborted
+$ printf 'class Atrezo {\npublic:\n    explicit Atrezo(int n) : piezas_{new int[n]{}} {}\n    ~Atrezo() { delete[] piezas_; }\n    Atrezo(const Atrezo&) = delete;\nprivate:\n    int* piezas_;\n};\nint main() {\n    Atrezo baul{4};\n    Atrezo otro{baul};\n}\n' > d.cpp && g++-15 -std=c++23 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE 'error: .*'
+error: use of deleted function 'Atrezo::Atrezo(const Atrezo&)'

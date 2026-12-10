@@ -1,0 +1,32 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+A: enciendo las luces
+B: enciendo las luces
+C: enciendo las luces
+C: apago las luces
+D: enciendo las luces
+D: apago las luces
+B: apago las luces
+A: apago las luces
+--
+Función: enciendo las luces
+Función: apago las luces
+Función: enciendo las luces
+Función: apago las luces
+--
+enciende 1
+apaga 1
+enciende 2
+apaga 2
+enciende 3
+apaga 3
+--
+A: enciendo las luces
+B: enciendo las luces
+C: enciendo las luces
+A: apago las luces
+B: apago las luces
+C: apago las luces
+--
+Quedan 3 llaves
+(código de salida 0)

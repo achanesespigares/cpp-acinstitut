@@ -323,6 +323,13 @@ class Entrada(gdb.Breakpoint):
         return (fin + 1) if fin else d
 
     def stop(self):
+        # una llamada nueva: sus variables vuelven a estar sin nacer, aunque el marco caiga en la misma dirección
+        try:
+            marco = int(gdb.newest_frame().read_register("rbp"))
+            for k in [k for k in nacidas if k[0] == marco]:
+                del nacidas[k]
+        except (gdb.error, RuntimeError):
+            pass
         return True
 
 
