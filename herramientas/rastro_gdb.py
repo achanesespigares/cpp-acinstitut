@@ -378,6 +378,7 @@ class AlVolver(gdb.FinishBreakpoint):
         pass
 
 
+ultimo_valor = {}  # (marco, dir, nombre) → su último valor en vida
 nacidas = {}       # (marco, nombre, línea) → True: ya se ha pasado por su declaración
 
 
@@ -446,7 +447,12 @@ def variables(f, linea):
                 v["tapada"] = True
             vistos.add(s.name)
             if (marco, v["dir"]) in muertos and v["clase"] not in ("ref", "puntero"):
-                v["muerta"] = True
+                # muerta: su memoria ya no es suya (puede estar liberada); se guarda como era al morir
+                v = dict(ultimo_valor.get((marco, v["dir"], s.name), v), muerta=True, tapada=v.get("tapada", False))
+                if not v["tapada"]:
+                    v.pop("tapada")
+            elif v["clase"] not in ("ref", "puntero"):
+                ultimo_valor[(marco, v["dir"], s.name)] = v
             out.append(v)
     out.sort(key=lambda v: (not v["argumento"], v["linea"]))
     # las que ya no están a la vista (se ha cerrado su bloque) tendrán que volver a nacer
