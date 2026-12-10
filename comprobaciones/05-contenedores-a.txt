@@ -1,0 +1,10 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+4 42 6
+140
+6 mudanzas, sitio para 32
+3 7 7
+545
+42 23 16 15 8 4 
+copiados 1023
+(código de salida 0)

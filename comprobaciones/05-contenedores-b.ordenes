@@ -1,0 +1,4 @@
+g++-15 -std=c++23 -Wall -Wextra -O2 programa.cpp -o o2 && ./o2; echo "código $?"
+g++-15 -std=c++23 -Wall -Wextra -D_GLIBCXX_NO_ASSERTIONS programa.cpp -o na && ./na; echo "código $?"
+printf 'fn main() { let e = vec![120, 95, 140]; let i = 3; println!("{}", e[i]); }\n' > r.rs && rustc -A warnings r.rs && { ./r 2>&1 | grep -oE 'index out of bounds.*'; }
+printf 'fn main() { let mut e = vec![120, 95]; let p = &mut e[0]; e.push(140); *p = 200; }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'

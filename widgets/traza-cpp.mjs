@@ -224,7 +224,7 @@ function dibuja(el, C, D) {
   let k = 0, timer = null;
 
   // ── quién es quién ──
-  function destino(dir, paso) {
+  function destino(dir, paso, crudo) {
     if (!dir) return null;
     const dentro = (v, nombre) => {
       if (v.dir === null || v.dir === undefined || v.clase === "ref" || dir < v.dir || dir >= v.dir + v.tam) return null;
@@ -237,11 +237,12 @@ function dibuja(el, C, D) {
     const n = (paso.monton || []).findIndex(b => dir >= b.dir && dir < b.dir + Math.max(b.tam, 1));
     if (n < 0) return null;
     const b = paso.monton[n];
-    return { nombre: "bloque " + (n + 1) + (b.vivo && b.elementos && !b.uno && b.tam_el ? "[" + Math.floor((dir - b.dir) / b.tam_el) + "]" : ""), monton: true, libre: !b.vivo };
+    const idx = b.vivo && b.elementos && !b.uno && b.tam_el ? Math.floor((dir - b.dir) / b.tam_el) : null, ow = idx !== null && !crudo ? duenos(b, paso)[0] : null;
+    return { nombre: ow ? ow + "[" + idx + "]" : "bloque " + (n + 1) + (idx !== null ? "[" + idx + "]" : ""), monton: true, libre: !b.vivo };
   }
   function flecha(v, paso) {
     if (!v.ptr) return '<span class="tc-vacio">' + (v.clase === "puntero" ? "nullptr: a ningún sitio" : "vacío") + "</span>";
-    const d = destino(v.ptr, paso);
+    const d = destino(v.ptr, paso, ["vector", "string", "dueno", "compartido"].includes(v.clase));
     if (!d) return v.cadena !== undefined ? '<span class="ptr">→ "' + esc(v.cadena) + '" (del propio programa)</span>' : v.nombre === "this" ? '<span class="ptr">→ el objeto nuevo</span>' : '<span class="ptr">→ ' + hex(v.ptr) + "</span>";
     return '<span class="ptr' + (d.monton ? " mon" : "") + (d.libre || d.muerta ? " mal" : "") + '">→ ' + esc(d.nombre) + (d.libre ? " (liberado)" : d.muerta ? " (ya no existe)" : "") + "</span>";
   }
@@ -402,6 +403,7 @@ function dibuja(el, C, D) {
   }
   // ¿hay en el programa más de una función con este nombre?
   const sobrecargada = f => lineas.filter(l => new RegExp("^[A-Za-z_][\\w:<>&*\\s]*\\s" + f.replace(/[^\w]/g, "") + "\\(").test(l)).length > 1;
+  const mencionados = new Set();
   const bloqueDe = (dir, paso) => { const n = (paso.monton || []).findIndex(b => b.dir === dir); return n < 0 ? "un bloque" : "el " + cod("bloque " + (n + 1)); };
   function dice(v, paso) {
     const d = v.ptr ? destino(v.ptr, paso) : null;
@@ -410,6 +412,8 @@ function dibuja(el, C, D) {
     if (v.clase === "compartido") return v.ptr ? ", de tipo " + cod(v.tipo) + ", que señala " + bloqueDe(v.ptr, paso).replace(/^el /, "al ") + ": ya son " + v.cuenta : ", vacío";
     if (v.clase === "puntero") return v.ptr ? ", un puntero a " + cod(d ? d.nombre : hex(v.ptr)) : ", un puntero que no señala a nada";
     if (v.clase === "objeto") return ", un objeto de tipo " + cod(v.tipo) + (v.campos.length ? ", con " + lista(v.campos.map(c => cod(c.nombre + " = " + (apunta(c) ? (c.ptr ? "→" : "vacío") : texto(c))))) : "");
+    if (v.clase === "string" && v.local && C.sso) return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + ": el texto cabe dentro de la propia variable, sin tocar el montón";
+    if ((v.clase === "string" && !v.local) || (v.clase === "vector" && v.ptr)) mencionados.add(v.ptr);
     if ((v.clase === "string" && !v.local) || (v.clase === "vector" && v.ptr)) return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + ". En la pila ocupa " + v.tam + " bytes; lo que guarda está en " + bloqueDe(v.ptr, paso) + " del montón";
     return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + (simple(v) && v.clase !== "otro" && v.bytes && v.tam <= 8 ? (v.tam === 1 ? ": su byte es " : ": sus " + v.tam + " bytes son ") + cod(pares(v.bytes).join(" ")) : "");
   }
@@ -451,6 +455,7 @@ function dibuja(el, C, D) {
       else out.push("Se llama a " + cod(m.funcion) + sobre + (args.length ? (sobre ? "," : "") + " con " + (args.some(x => x.includes(", ")) && args.length > 1 ? args.slice(0, -1).join(", ") + ", y " + args[args.length - 1] : lista(args)) : "") + ": encima del marco de antes aparece el suyo.");
     });
     const hechos = []; let adios = "";
+    mencionados.clear();
     // la línea que se acaba de ejecutar: la del marco que sigue arriba
     const arriba = p.pila.find(m => sigueEn.some(x => x.marco === m.marco)), base = arriba && a.pila.find(m => m.marco === arriba.marco);
     const quien = base ? base.linea : a.linea;
@@ -465,8 +470,14 @@ function dibuja(el, C, D) {
         if (v.muerta || w.muerta) return;
         if (v.clase === "dueno" && w.ptr && !v.ptr) { hechos.push(cod(v.nombre) + " se queda vacío: ha entregado lo que tenía"); return; }
         if (v.clase === "string" && w.texto && !v.texto) { hechos.push(cod(v.nombre) + " se queda vacía: ha entregado su texto"); return; }
+        if (v.clase === "string" && w.clase === "string" && w.local && !v.local && v.ptr) {
+          mencionados.add(v.ptr);
+          hechos.push(cod(v.nombre) + " pasa a valer " + cod(texto(v)) + ": ya no cabe dentro de la variable, y el texto se muda " + bloqueDe(v.ptr, p).replace(/^el /, "al ") + " del montón");
+          return;
+        }
         if (v.clase === "vector" && w.clase === "vector") {
-          if (v.ptr !== w.ptr && w.ptr && v.len) hechos.push(cod(v.nombre) + " no tenía más sitio: se muda a " + bloqueDe(v.ptr, p));
+          if (!w.ptr && v.ptr) { mencionados.add(v.ptr); hechos.push(cod(v.nombre) + " pide sitio en el montón para " + v.cap + ": " + bloqueDe(v.ptr, p)); }
+          if (v.ptr !== w.ptr && w.ptr && v.len) { mencionados.add(v.ptr); hechos.push(cod(v.nombre) + " no tenía más sitio: se muda " + bloqueDe(v.ptr, p).replace(/^el /, "al ") + ", con sitio para " + v.cap); }
           if (texto(v) !== texto(w)) hechos.push(cod(v.nombre) + " pasa a valer " + cod(texto(v)));
           return;
         }
@@ -490,6 +501,10 @@ function dibuja(el, C, D) {
     if (adios && !tarde) hechos.push(adios);
     if (hechos.length) out.push("Línea " + quien + ": " + hechos.join("; ") + ".");
     if (!nuevos.length && !idas.length && !otra && base && p.pila[0].marco === base.marco && !control(quien, p.linea)) saltadas(quien, p.linea).forEach(([L, s]) => out.push("Línea " + L + ": " + s + "."));
+    (p.eventos || []).filter(e => e.tipo === "pide" && !mencionados.has(e.dir)).forEach(e => {
+      const b = (p.monton || []).find(x => x.dir === e.dir), ow = b ? duenos(b, p)[0] : null;
+      out.push(ow ? cod(ow) + " pide su propio bloque en el montón: " + bloqueDe(e.dir, p) + "." : "Se pide " + bloqueDe(e.dir, p) + " al montón.");
+    });
     if (p.escribe) out.push("Escribe en la terminal " + cod(p.escribe.replace(/\n/g, "↵")) + ".");
     if (tarde) out.push("Después, " + adios + ".");
     if (!out.length && base && /[{]$/.test((lineas[a.linea - 1] || "").trim()) && a.pila[0].linea === a.linea && (i === 1 || !pasos[i - 2].pila.some(m => m.marco === a.pila[0].marco && m.funcion === a.pila[0].funcion)))

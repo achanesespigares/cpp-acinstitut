@@ -1,0 +1,14 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+/usr/include/c++/15/bits/stl_vector.h:1282: constexpr std::vector< <template-parameter-1-1>, <template-parameter-1-2> >::const_reference std::vector< <template-parameter-1-1>, <template-parameter-1-2> >::operator[](size_type) const [with _Tp = int; _Alloc = std::allocator<int>; const_reference = const int&; size_type = long unsigned int]: Assertion '__n < this->size()' failed.
+(señal SIGABRT)
+$ g++-15 -std=c++23 -Wall -Wextra -O2 programa.cpp -o o2 && ./o2; echo "código $?"
+La cuarta noche: 0
+código 0
+$ g++-15 -std=c++23 -Wall -Wextra -D_GLIBCXX_NO_ASSERTIONS programa.cpp -o na && ./na; echo "código $?"
+La cuarta noche: 0
+código 0
+$ printf 'fn main() { let e = vec![120, 95, 140]; let i = 3; println!("{}", e[i]); }\n' > r.rs && rustc -A warnings r.rs && { ./r 2>&1 | grep -oE 'index out of bounds.*'; }
+index out of bounds: the len is 3 but the index is 3
+$ printf 'fn main() { let mut e = vec![120, 95]; let p = &mut e[0]; e.push(140); *p = 200; }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+error[E0499]
