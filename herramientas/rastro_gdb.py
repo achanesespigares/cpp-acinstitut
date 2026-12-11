@@ -323,6 +323,10 @@ def valor(v, hondo=0):
                     crudo[c["dir"] - dir_:c["dir"] - dir_ + len(trozo)] = trozo
             out["bytes"] = crudo.hex()
         out["tipo"] = n
+        # un objeto por dentro de la biblioteca (el contexto de std::format…) se ve cerrado: sus bytes son
+        # punteros y relleno que cambian entre máquinas
+        if out.get("clase") == "otro" and n.startswith("std::"):
+            out.pop("bytes", None)
     else:
         out.update(clase="otro", valor=str(v)[:60])
     return out
