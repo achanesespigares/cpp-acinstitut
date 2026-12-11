@@ -1,0 +1,34 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp:24:18: warning: 'virtual void Luz::encender() const' was hidden [-Woverloaded-virtual=]
+   24 |     virtual void encender() const { std::println("Se enciende una luz cualquiera"); }
+      |                  ^~~~~~~~
+programa.cpp:33:10: note:   by 'void Proyector::encender()'
+   33 |     void encender() { std::println("Se enciende el proyector, y sale la imagen"); }
+      |          ^~~~~~~~
+$ ./programa
+sizeof: Luz1 32 Foco1 40 · Luz2 1 Foco2 1 · Luz 8 Foco 8
+Se enciende el foco, con haz estrecho
+Se enciende el foco, con haz estrecho
+Se enciende el foco, con haz estrecho
+Se enciende una luz cualquiera
+-- ejercicio 3
+Se enciende una luz cualquiera
+-- unique_ptr sin destructor virtual
+muere una Luz
+-- shared_ptr sin destructor virtual
+muere un Foco
+muere una Luz
+(código de salida 0)
+$ printf 'struct Luz {\n    virtual void encender() const {}\n    virtual ~Luz() = default;\n};\nstruct Foco : Luz {\n    void encender() override {}\n};\nint main() {}\n' > o.cpp && g++-15 -std=c++23 -Wall -Wextra o.cpp -o o 2>&1 | grep -oE '(error|warning): .*'
+error: 'void Foco::encender()' marked 'override', but does not override
+warning: 'virtual void Luz::encender() const' was hidden [-Woverloaded-virtual=]
+$ printf 'class Luz {\npublic:\n    virtual void encender() const = 0;\n    virtual ~Luz() = default;\n};\nvoid probar(Luz luz);\nint main() {\n    Luz cualquiera;\n}\n' > a.cpp && g++-15 -std=c++23 -Wall -Wextra a.cpp -o a 2>&1 | grep -oE '(error|note): .*(abstract|pure).*'
+error: cannot declare variable 'cualquiera' to be of abstract type 'Luz'
+note:   because the following virtual functions are pure within 'Luz':
+$ printf 'struct N {\n    virtual void f() {}\n};\nstruct M : N {\n    void f() override {}\n};\nint main() {\n    N* n = new M;\n    delete n;\n}\n' > d.cpp && g++-15 -std=c++23 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE 'warning: .*'
+warning: deleting object of polymorphic class type 'N' which has non-virtual destructor might cause undefined behavior [-Wdelete-non-virtual-dtor]
+$ printf '#include <memory>\n#include <vector>\nstruct Luz {\n    ~Luz() {}\n};\nstruct Foco : Luz {\n    std::vector<int> grados_{30, 45};\n};\nint main() {\n    std::unique_ptr<Luz> luz = std::make_unique<Foco>();\n}\n' > f.cpp && g++-15 -std=c++23 -g -fsanitize=address f.cpp -o f && ./f 2>&1 | grep -oE 'ERROR: LeakSanitizer: [a-z ]+|ERROR: AddressSanitizer: [a-z-]+'
+ERROR: AddressSanitizer: new-delete-type-mismatch
+$ printf 'trait Luz {\n    fn encender(&self);\n}\nstruct Foco;\nstruct Proyector;\nimpl Luz for Foco {\n    fn encender(&self) { println!("Se enciende el foco"); }\n}\nimpl Luz for Proyector {\n    fn encender(&self) { println!("Se enciende el proyector"); }\n}\nfn main() {\n    let luces: Vec<Box<dyn Luz>> = vec![Box::new(Foco), Box::new(Proyector)];\n    for luz in &luces {\n        luz.encender();\n    }\n}\n' > r.rs && rustc -A warnings r.rs && ./r
+Se enciende el foco
+Se enciende el proyector

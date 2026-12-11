@@ -258,6 +258,8 @@ function dibuja(el, C, D) {
     if (!d) return v.cadena !== undefined ? '<span class="ptr">→ "' + esc(v.cadena) + '" (del propio programa)</span>' : v.nombre === "this" ? '<span class="ptr">→ el objeto nuevo</span>' : '<span class="ptr">→ ' + hex(v.ptr) + "</span>";
     return '<span class="ptr' + (d.monton ? " mon" : "") + (d.libre || d.muerta ? " mal" : "") + '">→ ' + esc(d.nombre) + (d.libre ? " (liberado)" : d.muerta ? " (ya no existe)" : "") + "</span>";
   }
+  // ¿la clase hija hereda de la base? Se mira en el programa: «class Foco : public Luz»
+  const hereda = (hija, base) => lineas.some(l => new RegExp("\\b(class|struct)\\s+" + hija + "\\s*(final\\s*)?:[^{]*\\b" + base + "\\b").test(l));
   // «*foco»: el objeto de un bloque que es de un puntero con dueño
   function estrella(b, paso) {
     let r = null;
@@ -267,6 +269,10 @@ function dibuja(el, C, D) {
       (v.campos || []).forEach(c => mira(c, nombre + "." + c.nombre));
     };
     paso.pila.forEach(m => m.variables.forEach(v => { if (!v.muerta) mira(v, v.nombre); }));
+    if (!r) (paso.monton || []).forEach(x => {
+      if (r || !x.vivo || !x.elementos || x === b) return;
+      x.elementos.forEach((e, j) => { if (!r && ["dueno", "compartido"].includes(e.clase) && e.ptr === b.dir + (b.inicio || 0)) { const o = duenos(x, paso)[0]; if (o) r = "*" + o + (x.uno ? "" : "[" + j + "]"); } });
+    });
     return r;
   }
   // las variables que han existido en algún paso: para nombrar lo que señala una referencia que cuelga
@@ -528,7 +534,13 @@ function dibuja(el, C, D) {
         return cod(v.nombre + " = " + (apunta(v) && v.clase !== "ref" ? (destino(v.ptr, p) || { nombre: texto(v) }).nombre : texto(v)));
       });
       const sobre = !c && m.especial && /operator=$/.test(m.funcion) ? ", la asignación de " + m.especial : !c && sobrecargada(m.funcion) ? ", la que recibe " + lista(m.variables.filter(v => v.argumento).map(v => cod(v.tipo))) : "";
-      if (c && c.muere) out.push((d ? (d.monton && /^bloque/.test(d.nombre) ? "El objeto " + cod(c.clase) + " del " + cod(d.nombre) : cod(d.nombre)) : "El objeto temporal " + cod(c.clase)) + " va a morir: sin que nadie lo pida, se llama a su <b>destructor</b>, " + cod(m.funcion) + ".");
+      // la parte de la clase base de un objeto: su constructor o destructor lo llama el de la clase hija
+      const abajo = p.pila[p.pila.indexOf(m) + 1], cb = abajo && partes(abajo.funcion), yb = abajo && abajo.variables.find(v => v.nombre === "this");
+      const hija = c && cb && yb && yo && yb.ptr === yo.ptr && cb.clase !== c.clase && !!cb.muere === !!c.muere && hereda(cb.clase, c.clase) ? cb.clase : null;
+      const quien = hija && (objetoEn(yb.ptr, hija, p) || destino(yb.ptr, p));
+      if (hija && c.muere) out.push("Muere la parte de " + cod(c.clase) + " de " + (quien ? cod(quien.nombre) : "ese " + cod(hija)) + ": el destructor de " + cod(hija) + " llama al de " + cod(c.clase) + ", " + cod(m.funcion) + ".");
+      else if (hija) out.push("Empieza a nacer la parte de " + cod(c.clase) + " de este " + cod(hija) + ": se llama al <b>constructor</b> de " + cod(c.clase) + (args.length ? ", con " + lista(args) : "") + ".");
+      else if (c && c.muere) out.push((d ? (d.monton && /^bloque/.test(d.nombre) ? "El objeto " + cod(c.clase) + " del " + cod(d.nombre) : cod(d.nombre)) : "El objeto temporal " + cod(c.clase)) + " va a morir: sin que nadie lo pida, se llama a su <b>destructor</b>, " + cod(m.funcion) + ".");
       else if (c) {
         const modelo = m.variables.find(v => v.argumento && v.clase === "ref" && ["const" + c.clase + "&", c.clase + "&&"].includes(String(v.tipo).replace(/\s/g, "")));
         const ev = !modelo && m.especial && yo && pasos.slice(i).flatMap(x => x.eventos || []).find(e => e.tipo === "nace" && e.dir === yo.ptr && e.desde);
@@ -555,7 +567,7 @@ function dibuja(el, C, D) {
         if (!w) { hechos.push("aparece " + cod(v.nombre) + dice(v, p)); return; }
         if (v.muerta || w.muerta) return;
         if (v.clase === "dueno" && w.ptr && !v.ptr) { hechos.push(cod(v.nombre) + " se queda vacío: ha entregado lo que tenía"); return; }
-        if (v.clase === "string" && w.texto && !v.texto) { hechos.push(cod(v.nombre) + " se queda vacía: ha entregado su texto"); return; }
+        if (v.clase === "string" && w.texto && !v.texto) { const toc = p.pila.some(x => x !== m && x.funcion !== m.funcion && x.variables.some(u => u.nombre === v.nombre)); hechos.push(cod(v.nombre) + (toc ? " (el de " + cod(m.funcion) + ")" : "") + " se queda vacía: ha entregado su texto"); return; }
         if (v.clase === "string" && w.clase === "string" && w.local && !v.local && v.ptr) {
           mencionados.add(v.ptr);
           hechos.push(cod(v.nombre) + " pasa a valer " + cod(texto(v)) + ": ya no cabe dentro de la variable, y el texto se muda " + bloqueDe(v.ptr, p).replace(/^el /, "al ") + " del montón");
