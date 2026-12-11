@@ -162,7 +162,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/05-contenedores-5.json","config":{"etiqueta":"excepción","idea":"El mismo error, pedido con .at(3). Lee el mensaje de la terminal.","titulo":"Pedirlo con cuidado","notas":{"4":"Antes, .at(3) ha lanzado una excepción, std::out_of_range, y nadie la ha recogido: por eso el programa pide pararse."}}}
+{"archivo":"datos/trazas/05-contenedores-5.json","config":{"etiqueta":"excepción","idea":"El mismo error, pedido con .at(3). Lee el mensaje de la terminal.","titulo":"Pedirlo con cuidado"}}
 ```
 
 `.at(3)` mira el índice antes de leer y, si está fuera, **lanza una excepción**: `std::out_of_range`. Como nadie la recoge, el programa termina, y el mensaje dice exactamente qué ha pasado: pediste el 3 y el tamaño es 3. Con `-O2`, igual. En el capítulo 15 aprenderás a recoger las excepciones y seguir.

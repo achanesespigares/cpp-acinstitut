@@ -1,0 +1,49 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp: In function 'int main()':
+programa.cpp:95:29: warning: catching polymorphic type 'class std::exception' by value [-Wcatch-value=]
+   95 |     } catch (std::exception e) {
+      |                             ^
+$ ./programa
+ej1:
+  A
+  C
+  D
+ej2:
+  Se apagan las luces: c
+  Se apagan las luces: b
+  Se apagan las luces: a
+ej4:
+  por valor: std::exception
+ej5: 6 false
+ej6:
+  nace fondo
+  nace puerta
+  cuerpo de Decorado
+  muere puerta
+  muere fondo
+  recogida: se rompe
+ej7:
+  throw;  → out_of_range (fuera)
+  throw e → exception (std::exception)
+6:
+  solo quedan 3 · quedan() = 3
+  catch (...) limpia y relanza
+  arriba, como runtime_error: solo quedan 0
+(código de salida 0)
+$ printf '#include <stdexcept>\nint main() {\n    throw std::runtime_error("nadie me recoge");\n}\n' > n.cpp && g++-15 -std=c++23 n.cpp -o n && sh -c ./n 2>&1 | head -2
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  nadie me recoge
+$ printf '#include <stdexcept>\nvoid f() noexcept {\n    throw std::runtime_error("dentro de noexcept");\n}\nint main() {\n    try {\n        f();\n    } catch (...) {\n    }\n}\n' > x.cpp && g++-15 -std=c++23 -Wall x.cpp -o x 2>&1 | grep -oE 'warning: .*' ; sh -c ./x 2>&1 | head -2
+warning: 'throw' will always call 'terminate' [-Wterminate]
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  dentro de noexcept
+$ printf '#include <stdexcept>\nstruct Mala {\n    ~Mala() { throw std::runtime_error("x"); }\n};\nint main() {\n    try {\n        Mala m;\n    } catch (...) {\n    }\n}\n' > m.cpp && g++-15 -std=c++23 -Wall m.cpp -o m 2>&1 | grep -oE 'warning: .*' ; sh -c ./m 2>&1 | head -1
+warning: 'throw' will always call 'terminate' [-Wterminate]
+terminate called after throwing an instance of 'std::runtime_error'
+$ printf '#include <print>\n#include <stdexcept>\nint main() {\n    try {\n        throw std::out_of_range("x");\n    } catch (const std::exception& e) {\n        std::println("a");\n    } catch (const std::out_of_range& e) {\n        std::println("b");\n    }\n}\n' > o.cpp && g++-15 -std=c++23 -Wall -Wextra o.cpp -o o 2>&1 | grep -oE 'warning: .*' ; ./o
+warning: exception of type 'std::out_of_range' will be caught by earlier handler [-Wexceptions]
+a
+$ printf '#include <stdexcept>\nint main() {\n    try {\n        throw std::out_of_range("x");\n    } catch (std::exception e) {\n    }\n}\n' > v.cpp && g++-15 -std=c++23 -Wall v.cpp -o v 2>&1 | grep -oE 'warning: .*'
+warning: catching polymorphic type 'class std::exception' by value [-Wcatch-value=]
+$ printf 'fn vender(quedan: i32, pedidas: i32) -> Result<i32, String> {\n    if pedidas > quedan {\n        return Err(String::from("no quedan tantas entradas"));\n    }\n    Ok(quedan - pedidas)\n}\nfn dos_ventas() -> Result<i32, String> {\n    let q = vender(10, 4)?;\n    let q = vender(q, 8)?;\n    Ok(q)\n}\nfn main() {\n    match dos_ventas() {\n        Ok(q) => println!("Quedan {}", q),\n        Err(e) => println!("No se puede: {}", e),\n    }\n}\n' > r.rs && rustc -A warnings r.rs && ./r
+No se puede: no quedan tantas entradas

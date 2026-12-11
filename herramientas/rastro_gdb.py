@@ -19,6 +19,7 @@ import math
 import os
 import re
 import struct
+import subprocess
 
 import gdb
 
@@ -115,6 +116,72 @@ class Vigia(gdb.Breakpoint):
             monton[d]["vivo"] = False
             eventos.append({"tipo": "libera", "dir": d})
         return False
+
+
+# ── las excepciones: dónde se lanzan y dónde se recogen ─────────────────────────────────────────────
+en_vuelo = []      # las excepciones lanzadas que nadie ha recogido todavía
+
+
+def desenreda(n):
+    try:
+        return subprocess.run(["c++filt", "-t", n], capture_output=True, text=True, timeout=5).stdout.strip() or n
+    except (OSError, subprocess.SubprocessError):
+        return n
+
+
+def cadena_c(d, maximo=200):
+    try:
+        b = lee(d, maximo)
+    except (gdb.error, gdb.MemoryError):
+        return None
+    return b.split(b"\0")[0].decode("utf-8", "replace")
+
+
+class Lanza(gdb.Breakpoint):
+    """__cxa_throw(objeto, type_info, destructor): alguien lanza una excepción."""
+    def __init__(self):
+        super().__init__("__cxa_throw", internal=True)
+
+    def stop(self):
+        obj, ti = registro("rdi"), registro("rsi")
+        nombre = cadena_c(palabra(ti + 8)) or "?"
+        clase = limpio(desenreda(nombre.lstrip("*")))
+        ev = {"tipo": "lanza", "clase": clase, "dir": obj}
+        # las de la biblioteca (runtime_error, logic_error…) guardan el mensaje en una cadena con su
+        # cabecera delante: longitud, capacidad y cuenta, y después el texto
+        m = palabra(obj + 8)
+        b = next((x for x in monton.values() if x["vivo"] and x["dir"] <= m - 24 and m < x["dir"] + x["tam"]), None)
+        if b is not None:
+            k = palabra(m - 24)
+            if 0 <= k < 4096 and lee(m + k, 1) == b"\0":
+                ev["que"] = lee(m, k).decode("utf-8", "replace")
+                b["excepcion"], b["mensaje"] = clase, ev["que"]
+        f = gdb.newest_frame()
+        while f is not None:
+            try:
+                sal = f.find_sal()
+            except gdb.error:
+                break
+            if del_programa(sal) and f.function() is not None:
+                ev["linea"], ev["funcion"] = sal.line, nombre_de(f)
+                break
+            f = f.older()
+        en_vuelo.append(ev)
+        eventos.append(ev)
+        return False
+
+
+class Recoge(gdb.Breakpoint):
+    """__cxa_begin_catch: un catch recoge la excepción. Aquí se para, para enseñar la llegada."""
+    def __init__(self):
+        super().__init__("__cxa_begin_catch", internal=True)
+
+    def stop(self):
+        if not en_vuelo:
+            return False
+        ev = en_vuelo.pop()
+        eventos.append({"tipo": "recoge", "clase": ev["clase"], "dir": ev["dir"]})
+        return True
 
 
 # ── nacer y morir: las llamadas a constructores y destructores que hace el programa ─────────────────
@@ -697,6 +764,8 @@ def pinta_monton(marcos_):
             cola += [p for e in xs for p in punteros(e)]
     for b in bloques:
         b.pop("visto", None)
+        if b.get("excepcion") and b["vivo"] and "texto" not in b and "elementos" not in b:
+            b["texto"] = b["mensaje"]
     return bloques
 
 
@@ -764,6 +833,8 @@ gdb.execute(f"run < {ENTRADA} > {SALIDA} 2>&1", to_string=True)
 fs = funciones_del_programa()
 ver("funciones", [f.name for f in fs])
 Vigia()
+Lanza()
+Recoge()
 vigila_vidas(fs)
 monton.clear()
 eventos.clear()
@@ -839,6 +910,7 @@ if senal:
     if ms:
         termina["linea"] = ms[0][1]
     termina["senal"] = senal
+    termina["eventos"] = [e for e in limpia_eventos() if e["tipo"] == "lanza"]
     try:
         gdb.execute("kill", to_string=True)
     except gdb.error:
