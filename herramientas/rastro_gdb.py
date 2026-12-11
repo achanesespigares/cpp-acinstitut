@@ -304,9 +304,12 @@ def valor(v, hondo=0):
             out["texto"] = lee(dir_, t.sizeof).split(b"\0")[0].decode("utf-8", "replace")
     elif t.code in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
         hechos_bytes[0] = None
+        hechos_bytes[1] = None
         out.update(de_clase(v, t, nt, dir_, hondo))
         if nt == "std::string" and hechos_bytes[0] is not None:
             out["bytes"] = hechos_bytes[0]
+        if out.get("clase") in ("opcional", "variante") and hechos_bytes[1] is not None:
+            out["bytes"] = hechos_bytes[1]
         # un objeto lleva dentro los bytes ya limpios de sus campos (sus string, por ejemplo)
         if out.get("bytes") and out.get("campos") and dir_ is not None:
             crudo = bytearray.fromhex(out["bytes"])
@@ -325,6 +328,9 @@ def valor(v, hondo=0):
         out["tipo"] = n
         # un objeto por dentro de la biblioteca (el contexto de std::format…) se ve cerrado: sus bytes son
         # punteros y relleno que cambian entre máquinas
+        if out.get("clase") in ("opcional", "variante"):
+            # el programa escribió std::size_t; gdb lo da ya traducido
+            out["tipo"] = re.sub(r"\bunsigned long\b", "std::size_t", n)
         if out.get("clase") == "otro" and n.startswith("std::"):
             out.pop("bytes", None)
     else:
@@ -332,7 +338,7 @@ def valor(v, hondo=0):
     return out
 
 
-hechos_bytes = [None]   # de_clase deja aquí los bytes limpios de un string
+hechos_bytes = [None, None]   # de_clase deja aquí los bytes limpios de un string
 
 
 def de_clase(v, t, nt, dir_, hondo):
@@ -369,6 +375,10 @@ def de_clase(v, t, nt, dir_, hondo):
     if nt.startswith("std::array<"):
         xs = valor(v["_M_elems"], hondo + 1) if t.sizeof > 1 else {"elementos": []}
         return {"clase": "array", "elementos": xs["elementos"]}
+    if nt.startswith("std::optional<"):
+        return opcional(v, t, dir_, hondo)
+    if nt.startswith("std::variant<"):
+        return variante(v, t, dir_, hondo)
     if nt.startswith("std::"):
         return {"clase": "otro", "valor": "…"}
     campos = []
@@ -383,6 +393,58 @@ def de_clase(v, t, nt, dir_, hondo):
         x["nombre"], x["desp"] = f.name, f.bitpos // 8
         campos.append(x)
     return {"clase": "objeto", "campos": campos}
+
+
+def opcional(v, t, dir_, hondo):
+    """std::optional<T>: o vacío o con un T dentro. Si está vacío, los bytes del T son basura: van a cero."""
+    p = v["_M_payload"]
+    tiene = bool(int(p["_M_engaged"]))
+    out = {"clase": "opcional", "tiene": tiene, "dentro": None}
+    crudo = bytearray(t.sizeof)
+    tt = t.template_argument(0)
+    if tiene:
+        x = valor(p["_M_payload"]["_M_value"], hondo + 1)
+        out["dentro"] = x
+        if x.get("bytes"):
+            b = bytes.fromhex(x["bytes"])
+            crudo[0:len(b)] = b
+    if dir_ is not None:
+        de = int(p["_M_engaged"].address) - dir_
+        if 0 <= de < len(crudo):
+            crudo[de] = 1 if tiene else 0
+        out["desp_marca"] = de
+    out["tam_dentro"] = tt.sizeof
+    hechos_bytes[1] = crudo.hex()
+    return out
+
+
+def variante(v, t, dir_, hondo):
+    """std::variant<A, B…>: uno solo de los tipos vive dentro; el índice dice cuál."""
+    i = int(v["_M_index"])
+    n = 0
+    while True:
+        try:
+            t.template_argument(n)
+            n += 1
+        except (RuntimeError, gdb.error):
+            break
+    tipos = [limpio(str(t.template_argument(k))) for k in range(n)]
+    out = {"clase": "variante", "indice": i, "tipos": tipos, "dentro": None}
+    crudo = bytearray(t.sizeof)
+    if 0 <= i < n and dir_ is not None:
+        tt = t.template_argument(i)
+        x = valor(gdb.Value(dir_).cast(tt.pointer()).dereference(), hondo + 1)
+        out["dentro"] = x
+        if x.get("bytes"):
+            b = bytes.fromhex(x["bytes"])
+            crudo[0:len(b)] = b
+    if dir_ is not None:
+        de = int(v["_M_index"].address) - dir_
+        if 0 <= de < len(crudo):
+            crudo[de] = i & 0xff
+        out["desp_marca"] = de
+    hechos_bytes[1] = crudo.hex()
+    return out
 
 
 # ── las funciones del programa y sus marcos ─────────────────────────────────────────────────────────
@@ -455,6 +517,8 @@ def nombre_de(f):
     if "lambda" in n:
         return "la lambda"
     n = re.sub(r"std::formatter<(\w+), char>", r"std::formatter<\1>", n)
+    if re.search(r"::operator\(\)", n):
+        return limpio(re.sub(r"::operator\(\)(\(.*\))?( const)?$", "", n)) + "::operator()"
     return limpio(re.sub(r"\(.*\)( const)?$", "", n)) or n
 
 
@@ -578,7 +642,7 @@ def punteros(v):
         out.append((v["ptr"], "dentro", v))   # con make_shared, el objeto va detrás del contador
     if v["clase"] == "string" and not v["local"]:
         out.append((v["ptr"], "texto", v))
-    for c in v.get("campos", []) + (v.get("elementos") or []) + ((v.get("objeto") or {}).get("campos") or []):
+    for c in v.get("campos", []) + (v.get("elementos") or []) + ([v["dentro"]] if v.get("dentro") else []) + ((v.get("objeto") or {}).get("campos") or []):
         out += punteros(c)
     return out
 

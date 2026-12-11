@@ -181,6 +181,8 @@ function texto(v) {
     case "dueno": case "compartido": { if (!v.ptr) return "vacío"; const n = TX ? (TX.monton || []).findIndex(b => b.vivo && v.ptr >= b.dir && v.ptr < b.dir + Math.max(b.tam, 1)) : -1; return n < 0 ? hex(v.ptr) : "→ bloque " + (n + 1); }
     case "puntero": { if (!v.ptr) return "nullptr"; const n = TX ? (TX.monton || []).findIndex(b => b.vivo && v.ptr >= b.dir && v.ptr < b.dir + Math.max(b.tam, 1)) : -1; return n < 0 ? hex(v.ptr) : "→ bloque " + (n + 1); }
     case "ref": return v.vale ? texto(v.vale) : hex(v.ptr);
+    case "opcional": return v.tiene ? texto(v.dentro) : "vacío";
+    case "variante": return texto(v.dentro);
     case "char": return "'" + v.valor + "'";
     default: return String(v.valor);
   }
@@ -343,6 +345,16 @@ function dibuja(el, C, D) {
     if (v.clase === "vista") return caja(fila("mira a", flecha(v, paso)) + fila("longitud", v.len));
     if (v.clase === "array" && v.texto === undefined) return caja(v.elementos.map((e, j) => fila("[" + j + "]", vale(e, paso), simple(e) ? bytesHtml(e.bytes) : "", ant && ant.elementos ? cambia(e, ant.elementos[j]) : "")).join(""));
     if (v.clase === "objeto") return v.campos.length ? '<div class="tc-elems tc-campos">' + campos(v, ant, paso) + "</div>" : "";
+    if (v.clase === "opcional" || v.clase === "variante") {
+      const bs = pares(v.bytes), dm = v.desp_marca, td = v.clase === "opcional" ? v.tam_dentro : dm;
+      const marca = v.clase === "opcional" ? (v.tiene ? "sí" : "no") : v.indice + " · " + esc(v.tipos[v.indice] || "?");
+      const cambiaM = ant && (v.clase === "opcional" ? ant.tiene !== v.tiene : ant.indice !== v.indice) ? "cambia" : "";
+      const de = v.dentro;
+      const valor = v.clase === "opcional" && !v.tiene ? '<span class="tc-vacio">nada: estos bytes no son de nadie</span>' : esc(texto(de));
+      return '<div class="tc-elems tc-campos">' +
+        fila(v.clase === "opcional" ? "el valor" : "lo que guarda", valor, '<span class="off">+0</span>' + bytesHtml(bs.slice(0, td).join(""), 8), ant && ant.bytes !== v.bytes && pares(ant.bytes).slice(0, td).join("") !== bs.slice(0, td).join("") ? "cambia" : "") +
+        fila(v.clase === "opcional" ? "¿tiene valor?" : "cuál", marca, '<span class="off">+' + dm + "</span>" + bytesHtml(bs.slice(dm, dm + 1).join(""), 1), cambiaM) + "</div>";
+    }
     return "";
   }
   function pintaMemoria(paso, antes) {
@@ -355,8 +367,8 @@ function dibuja(el, C, D) {
       m.variables.forEach(v => {
         const ant = previa[m.marco + m.funcion + clave(v)];
         const cl = v.muerta ? " movida" : antes && !ant ? " nueva" : ant && ant.bytes !== v.bytes && !["objeto", "array", "vector"].includes(v.clase) ? " cambia" : "";
-        const val = v.muerta ? "" : apunta(v) ? flecha(v, paso) : v.clase === "objeto" || v.clase === "array" && v.texto === undefined ? "" : "= " + esc(texto(v));
-        const nota = v.muerta ? "ya no existe" : v.tapada ? "tapada" : v.clase === "ref" ? "otro nombre" : v.clase === "dueno" && v.ptr ? "dueño" : v.clase === "compartido" && v.ptr ? "son " + v.cuenta : "";
+        const val = v.muerta ? "" : apunta(v) ? flecha(v, paso) : v.clase === "objeto" || v.clase === "array" && v.texto === undefined ? "" : v.clase === "opcional" && !v.tiene ? "vacío" : "= " + esc(texto(v));
+        const nota = v.muerta ? "ya no existe" : v.tapada ? "tapada" : v.clase === "ref" ? "otro nombre" : v.clase === "dueno" && v.ptr ? "dueño" : v.clase === "compartido" && v.ptr ? "son " + v.cuenta : v.clase === "variante" ? "guarda " + v.tipos[v.indice] : "";
         h += '<div class="tc-var' + cl + '"><div class="l1"><span class="nm">' + esc(v.nombre) + '</span><span class="ty">' + esc(v.tipo) + '</span><span class="vl">' + val + "</span>" + (nota ? '<span class="nota">' + esc(nota) + "</span>" : "") + "</div>" +
           (v.clase === "ref" ? "" : '<div class="l2"><span>' + hex(v.dir) + " · " + v.tam + (v.tam === 1 ? " byte" : " bytes") + "</span>" + (simple(v) ? bytesHtml(v.bytes, 16) : "") + "</div>") + (v.muerta ? "" : dentro(v, ant, paso)) + "</div>";
       });
@@ -492,6 +504,8 @@ function dibuja(el, C, D) {
     const guarda = () => { const b = (paso.monton || []).find(x => x.vivo && v.ptr >= x.dir && v.ptr < x.dir + x.tam); if (b) mencionados.add(b.dir); return b && b.uno && b.elementos && b.elementos[0] ? ", que guarda " + cod(texto(b.elementos[0])) : ""; };
     if (v.clase === "dueno") return v.ptr ? ", de tipo " + cod(v.tipo) + ": es el dueño " + (d && d.monton ? "del " + bloqueDe(v.ptr, paso).replace(/^el /, "") + " del montón" : "de lo que señala") + guarda() : ", de tipo " + cod(v.tipo) + ", vacío";
     if (v.clase === "compartido") return v.ptr ? ", de tipo " + cod(v.tipo) + ", que señala " + bloqueDe(v.ptr, paso).replace(/^el /, "al ") + guarda() + (v.cuenta === 1 ? ": es su único dueño" : ": ya son " + v.cuenta + " dueños") : ", vacío";
+    if (v.clase === "opcional") { const tt = (v.tipo.match(/optional<(.+)>$/) || [])[1] || "valor"; return ", de tipo " + cod(v.tipo) + (v.tiene ? ", con el valor " + cod(texto(v)) : ", vacío: no guarda ningún " + cod(tt)); }
+    if (v.clase === "variante") return ", de tipo " + cod(v.tipo) + ", que guarda un " + cod(v.tipos[v.indice]) + ": " + cod(texto(v));
     if (v.clase === "puntero") return v.ptr ? ", un puntero a " + cod(d ? d.nombre : hex(v.ptr)) : ", un puntero que no señala a nada";
     if (v.clase === "objeto") return ", un objeto de tipo " + cod(v.tipo) + (v.campos.length ? ", con " + lista(v.campos.map(c => cod(c.nombre + " = " + (apunta(c) ? (c.ptr ? "→ " + ((destino(c.ptr, paso, true) || {}).nombre || hex(c.ptr)).replace(/^(bloque \d+)\[0\]$/, "$1") : "vacío") : texto(c))))) : "") + v.campos.filter(c => apunta(c) && c.ptr).map(c => { const dd = destino(c.ptr, paso, true); return dd && (dd.muerta || dd.libre) ? ". Ojo: " + cod(v.nombre + "." + c.nombre) + " <b>cuelga</b>: señala " + (dd.libre ? "un bloque ya liberado" : "el " + cod(dd.nombre) + (dd.funcion ? " de " + cod(dd.funcion) : "") + ", que ya no existe") : ""; }).join("");
     if (v.clase === "string" && v.local && C.sso) return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + ": el texto cabe dentro de la propia variable, sin tocar el montón";
@@ -589,6 +603,8 @@ function dibuja(el, C, D) {
           v.vale.campos.forEach((c, j) => { const x = w.vale.campos[j]; if (x && x.bytes !== c.bytes) hechos.push("a través de " + cod(v.nombre) + ", en el objeto temporal, " + cod(c.nombre) + nuevoValor(c, x, p, false)); });
           return;
         }
+        if (v.clase === "opcional" && w.clase === "opcional" && v.tiene !== w.tiene) { hechos.push(cod(v.nombre) + (v.tiene ? " deja de estar vacío: pasa a valer " + cod(texto(v)) : " se queda vacío: el " + cod(texto(w)) + " que guardaba deja de existir")); return; }
+        if (v.clase === "variante" && w.clase === "variante" && v.indice !== w.indice) { hechos.push(cod(v.nombre) + " pasa a guardar un " + cod(v.tipos[v.indice]) + ", " + cod(texto(v)) + ": el " + cod(w.tipos[w.indice]) + " que había deja de existir y su sitio es ahora del " + cod(v.tipos[v.indice])); return; }
         if (v.bytes === w.bytes) return;
         if (v.clase === "objeto" && m !== p.pila[0] && p.pila[0].variables.some(r => r.nombre === "this" && r.ptr === v.dir)) return;
         if (v.clase === "objeto" && w.campos) v.campos.forEach((c, j) => { if (w.campos[j] && c.bytes !== w.campos[j].bytes) hechos.push(cod(v.nombre + "." + c.nombre) + nuevoValor(c, w.campos[j], p, false)); });
