@@ -26,14 +26,14 @@ Elige aquí tu ruta. La elección se recuerda en todo el libro, y puedes cambiar
 
 ## Lo que hay ahora
 
-El libro está en marcha. Puedes leer [Cómo leer este libro](capitulos/00-como-leer.md) y la parte I entera: [Compilar y ejecutar](capitulos/01-compilar.md), [Variables: `auto` y `const`](capitulos/02-variables.md), [Decidir y repetir](capitulos/03-decidir.md), [Funciones y referencias](capitulos/04-funciones.md) y [`vector` y `string`](capitulos/05-contenedores.md), y la parte II entera: [Clases](capitulos/06-clases.md), [Nacer y morir](capitulos/07-destructor.md), [Copiar](capitulos/08-copiar.md), [Mover](capitulos/09-mover.md), [Punteros con dueño](capitulos/10-duenos.md) y [Referencias que sobreviven](capitulos/11-referencias.md), y la parte III entera: [Herencia y `virtual`](capitulos/12-herencia.md), [Operadores propios](capitulos/13-operadores.md), [Lo que puede faltar](capitulos/14-opcional.md), [Excepciones](capitulos/15-excepciones.md) y [Lambdas](capitulos/16-lambdas.md). El plan completo (en negrita, lo que ya está escrito):
+El libro está en marcha. Puedes leer [Cómo leer este libro](capitulos/00-como-leer.md) y la parte I entera: [Compilar y ejecutar](capitulos/01-compilar.md), [Variables: `auto` y `const`](capitulos/02-variables.md), [Decidir y repetir](capitulos/03-decidir.md), [Funciones y referencias](capitulos/04-funciones.md) y [`vector` y `string`](capitulos/05-contenedores.md), y la parte II entera: [Clases](capitulos/06-clases.md), [Nacer y morir](capitulos/07-destructor.md), [Copiar](capitulos/08-copiar.md), [Mover](capitulos/09-mover.md), [Punteros con dueño](capitulos/10-duenos.md) y [Referencias que sobreviven](capitulos/11-referencias.md), y la parte III entera: [Herencia y `virtual`](capitulos/12-herencia.md), [Operadores propios](capitulos/13-operadores.md), [Lo que puede faltar](capitulos/14-opcional.md), [Excepciones](capitulos/15-excepciones.md) y [Lambdas](capitulos/16-lambdas.md); y de la parte IV, [Plantillas](capitulos/17-plantillas.md). El plan completo (en negrita, lo que ya está escrito):
 
 | Parte | Capítulos |
 |---|---|
 | I · Primeros pasos | **Compilar y ejecutar** · **Variables: `auto` y `const`** · **Decidir y repetir** · **Funciones y referencias `&`** · **`vector` y `string`** |
 | II · La vida de los objetos | **Clases: datos con guardián** · **Nacer y morir: el destructor** · **Copiar** · **Mover: `std::move`** · **Punteros con dueño** · **Referencias que sobreviven** |
 | III · Dar forma al programa | **Herencia y `virtual`** · **Operadores propios** · **Lo que puede faltar: `optional` y `variant`** · **Excepciones** · **Lambdas** |
-| IV · Un código, muchos tipos | Plantillas · Conceptos · Contenedores · Algoritmos y rangos · Calcular al compilar: `constexpr` |
+| IV · Un código, muchos tipos | **Plantillas** · Conceptos · Contenedores · Algoritmos y rangos · Calcular al compilar: `constexpr` |
 | V · Trabajar como profesional | Cabeceras, módulos y CMake · Hilos · Pruebas y sanitizers · Rendimiento: abstraer sin pagar |
 | Proyectos | Contar palabras, de C a C++ · Un trazador de rayos |
 
