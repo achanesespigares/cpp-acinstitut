@@ -208,6 +208,20 @@ def entero(v):
     return int(v.cast(gdb.lookup_type("unsigned long")))
 
 
+PILA_SP = [None]   # el tope de la pila en el paso que se pinta
+
+
+def vivo_en(d):
+    """¿Es de alguien la dirección d? En la pila, si está por encima del tope; en el montón, si su bloque vive."""
+    sp = PILA_SP[0]
+    if sp is not None and abs(d - sp) < (8 << 20):
+        return d >= sp
+    for b in monton.values():
+        if b["dir"] <= d < b["dir"] + max(b["tam"], 1):
+            return b["vivo"]
+    return True
+
+
 def valor(v, hondo=0):
     """Un dato de la memoria: su tipo, dónde está, sus bytes y lo que vale."""
     t0 = v.type
@@ -221,7 +235,9 @@ def valor(v, hondo=0):
     out = {"tipo": n, "dir": dir_, "tam": t.sizeof}
     if t.code in (gdb.TYPE_CODE_REF, gdb.TYPE_CODE_RVALUE_REF):
         out.update(clase="ref", tam=8, ptr=int(v.referenced_value().address), dir=None)
-        if hondo < 2:
+        if not vivo_en(out["ptr"]):
+            out["colgada"] = True   # lo que señala ya no es de nadie: leerlo daría basura distinta en cada máquina
+        elif hondo < 2:
             out["vale"] = valor(v.referenced_value(), 2)
         return out
     if dir_ is not None and t.sizeof <= 4096:
@@ -497,6 +513,7 @@ def variables(f, linea):
 
 def pila():
     out = []
+    PILA_SP[0] = int(gdb.newest_frame().read_register("rsp"))
     for i, (f, linea) in enumerate(marcos()):
         f.select()
         m = {"funcion": nombre_de(f), "linea": linea, "marco": int(f.read_register("rbp")), "variables": variables(f, linea)}
