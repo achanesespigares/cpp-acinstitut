@@ -260,6 +260,13 @@ def valor(v, hondo=0):
         # un objeto lleva dentro los bytes ya limpios de sus campos (sus string, por ejemplo)
         if out.get("bytes") and out.get("campos") and dir_ is not None:
             crudo = bytearray.fromhex(out["bytes"])
+            # el relleno entre campos no es de nadie: basura que cambia entre máquinas; va a cero
+            if all("desp" in c for c in out["campos"]):
+                limpio_ = bytearray(len(crudo))
+                for c in out["campos"]:
+                    trozo = bytes.fromhex(c["bytes"]) if c.get("bytes") else (c["ptr"].to_bytes(8, "little") if c.get("clase") == "ref" else crudo[c["desp"]:c["desp"] + c.get("tam", 0)])
+                    limpio_[c["desp"]:c["desp"] + len(trozo)] = trozo
+                crudo = limpio_
             for c in out["campos"]:
                 if c.get("bytes") and c.get("dir") is not None and 0 <= c["dir"] - dir_ < len(crudo):
                     trozo = bytes.fromhex(c["bytes"])
