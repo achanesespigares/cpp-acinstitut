@@ -1,0 +1,35 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+programa.cpp: In function 'int* preparar()':
+programa.cpp:9:12: warning: address of local variable 'nota' returned [-Wreturn-local-addr]
+    9 |     return &nota;
+      |            ^~~~~
+programa.cpp:8:9: note: declared here
+    8 |     int nota{7};
+      |         ^~~~
+programa.cpp: In function 'int main()':
+programa.cpp:48:16: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+   48 |     const int& r = std::max(1, 2);
+      |                ^
+programa.cpp:48:29: note: 'const int' temporary created here
+   48 |     const int& r = std::max(1, 2);
+      |                             ^
+programa.cpp:49:24: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+   49 |     const std::string& g = mas_largo(titulo(), "Rey Lear");
+      |                        ^
+programa.cpp:49:44: note: 'std::string' {aka 'std::__cxx11::basic_string<char>'} temporary created here
+   49 |     const std::string& g = mas_largo(titulo(), "Rey Lear");
+      |                                      ~~~~~~^~
+$ ./programa
+preparar() == nullptr: true
+notas[i]: 7
+Hamlet
+Ham
+Hola, Ana
+(código de salida 0)
+$ printf 'int& doble(int x) {\n    x *= 2;\n    return x;\n}\nint main() { return doble(2); }\n' > d.cpp && g++-15 -std=c++23 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE '(error|warning): .*'; g++-15 -std=c++20 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE '(error|warning): .*'
+error: cannot bind non-const lvalue reference of type 'int&' to an rvalue of type 'int'
+warning: reference to local variable 'x' returned [-Wreturn-local-addr]
+$ printf '#include <string>\nconst std::string& saludo() {\n    std::string s{"hola"};\n    return s;\n}\nint main() { return saludo().size(); }\n' > s.cpp && g++-15 -std=c++23 -Wall -Wextra s.cpp -o s 2>&1 | grep -oE 'warning: .*'
+warning: reference to local variable 's' returned [-Wreturn-local-addr]
+$ printf '#include <string>\n#include <string_view>\n#include <vector>\nint main() {\n    std::vector<int> v{1};\n    int* p = &v[0];\n    v.push_back(1);\n    std::string_view s = std::string{"hola"};\n    return *p + s.size();\n}\n' > n.cpp && g++-15 -std=c++23 -Wall -Wextra n.cpp -o n 2>&1 | grep -cE 'warning|error'
+0
