@@ -309,9 +309,12 @@ def de_clase(v, t, nt, dir_, hondo):
             crudo[desde:] = bytes(32 - desde)
             hechos_bytes[0] = crudo.hex()
         return {"clase": "string", "ptr": p, "len": k, "cap": 15 if local else int(v["_M_allocated_capacity"]), "local": local,
-                "texto": lee(p, min(k, 400)).decode("utf-8", "replace") if 0 <= k < 10 ** 6 else "?"}
+                "texto": lee(p, min(k, 400)).decode("utf-8", "replace") if 0 <= k < 10 ** 6 and (local or vivo_en(p)) else "",
+                **({} if local or vivo_en(p) else {"liberado": True})}
     if nt == "std::string_view":
         p, k = int(v["_M_str"]), int(v["_M_len"])
+        if not vivo_en(p):
+            return {"clase": "vista", "ptr": p, "len": k, "texto": "", "liberado": True}
         return {"clase": "vista", "ptr": p, "len": k, "texto": lee(p, min(k, 400)).decode("utf-8", "replace")}
     if nt.startswith("std::vector<") and not nt.startswith("std::vector<bool"):
         i = v["_M_impl"]
