@@ -170,7 +170,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/14-opcional-4.json","config":{"etiqueta":"std::visit","idea":"La misma línea 20 llama a un operator() u otro según lo que guarde cada entrada.","notas":{"3":"La flecha pasa un momento por la línea 22 porque GCC marca ahí una parte de la construcción del \"anfiteatro\". La lista se construye en la línea 18."},"titulo":"Cada caso, su función"}}
+{"archivo":"datos/trazas/14-opcional-4.json","config":{"etiqueta":"std::visit","idea":"La misma línea 20 llama a un operator() u otro según lo que guarde cada entrada.","titulo":"Cada caso, su función"}}
 ```
 
 - `using Sitio = …;` pone un nombre corto a un tipo largo.

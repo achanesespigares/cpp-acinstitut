@@ -346,6 +346,13 @@ def valor(v, hondo=0):
         elif hondo < 2:
             out["vale"] = valor(v.referenced_value(), 2)
         return out
+    sin_cv = t.strip_typedefs().unqualified()
+    if str(sin_cv).startswith("__gnu_cxx::__normal_iterator<"):
+        # un iterador de vector o de string es un puntero con otro nombre: se enseña como tal
+        el, cont = sin_cv.template_argument(0).target(), limpio(str(sin_cv.template_argument(1)))
+        out.update(clase="puntero", ptr=int(v["_M_current"]), iterador=True, bytes=lee(dir_, 8).hex() if dir_ is not None else "",
+                   tipo=("const " if str(t0).startswith("const ") else "") + cont + ("::const_iterator" if el == el.const() else "::iterator"))
+        return out
     if dir_ is not None and t.sizeof <= 4096:
         out["bytes"] = lee(dir_, t.sizeof).hex()
     nt = limpio(str(t))
@@ -1048,6 +1055,41 @@ if senal:
         pass
 else:
     termina["eventos"] = limpia_eventos()
+def sin_rebotes(ps):
+    """GCC atribuye a la llave final de main la limpieza de una lista de inicialización: la flecha bajaba a la
+    última línea y volvía, a veces varias veces. Esos pasos se quitan; lo que escribieran pasa al siguiente."""
+    with open(FUENTE, encoding="utf-8") as fu:
+        ls = fu.read().split("\n")
+    ini = next((i for i, l in enumerate(ls) if re.match(r"int main\(", l)), None)
+    if ini is None:
+        return ps
+    fin = next((j + 1 for j in range(ini + 1, len(ls)) if ls[j].rstrip() == "}"), None)
+    solo_main = lambda q: q is not None and len(q["pila"]) == 1 and q["pila"][0]["funcion"] == "main"
+
+    def junta(de, a):
+        if de.get("escribe"):
+            a["escribe"] = de["escribe"] + (a.get("escribe") or "")
+        if de.get("eventos"):
+            a["eventos"] = de["eventos"] + a.get("eventos", [])
+
+    out, quitado = [], False
+    for i, p in enumerate(ps):
+        sig = ps[i + 1] if i + 1 < len(ps) else None
+        ant = out[-1] if out else None
+        if solo_main(p) and p["linea"] == fin and solo_main(sig) and sig["linea"] < fin and solo_main(ant):
+            junta(p, sig)
+            quitado = True
+            continue
+        if quitado and solo_main(ant) and solo_main(p) and ant["linea"] == p["linea"]:
+            junta(ant, p)
+            out[-1] = p
+            continue
+        quitado = False
+        out.append(p)
+    return out
+
+
+pasos = sin_rebotes(pasos)
 resto = lo_escrito() if os.path.exists(SALIDA) else ""
 with open(SALIDA, "rb") as f:
     todo = f.read().decode("utf-8", "replace")
