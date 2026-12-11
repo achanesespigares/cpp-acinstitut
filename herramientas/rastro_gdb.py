@@ -506,8 +506,10 @@ def punteros(v):
     out = []
     if v["clase"] == "vector" and v["ptr"]:
         out.append((v["ptr"], "vector", v))
-    if v["clase"] in ("dueno", "compartido", "puntero", "ref") and v.get("ptr"):
+    if v["clase"] in ("dueno", "puntero", "ref") and v.get("ptr"):
         out.append((v["ptr"], "uno", v))
+    if v["clase"] == "compartido" and v.get("ptr"):
+        out.append((v["ptr"], "dentro", v))   # con make_shared, el objeto va detrás del contador
     if v["clase"] == "string" and not v["local"]:
         out.append((v["ptr"], "texto", v))
     for c in v.get("campos", []) + (v.get("elementos") or []) + ((v.get("objeto") or {}).get("campos") or []):
@@ -519,8 +521,8 @@ def tipo_apuntado(v):
     t = v["tipo"]
     m = re.match(r"std::(?:unique|shared)_ptr<(.+)>$", t)
     if m:
-        return m.group(1)
-    return re.sub(r"\s*(\*|&+)\s*(const)?$", "", re.sub(r"^const ", "", t))
+        return re.sub(r"\s*\[\]$", "", m.group(1))
+    return re.sub(r"\s*\[\]$", "", re.sub(r"\s*(\*|&+)\s*(const)?$", "", re.sub(r"^const ", "", t)))
 
 
 def pinta_monton(marcos_):
@@ -532,7 +534,11 @@ def pinta_monton(marcos_):
     cola = [p for m in marcos_ for v in m["variables"] if not v.get("muerta") for p in punteros(v)]
     while cola:
         d, que, v = cola.pop(0)
-        b = por_dir.get(d)
+        b, inicio = por_dir.get(d), 0
+        if b is None and que == "dentro":
+            # make_shared: el objeto vive dentro del bloque, detrás del contador
+            b = next((x for x in por_dir.values() if x["dir"] < d < x["dir"] + x["tam"]), None)
+            inicio = d - b["dir"] if b else 0
         if b is None or b.get("visto"):
             continue
         b["visto"] = True
@@ -551,9 +557,11 @@ def pinta_monton(marcos_):
                     tt = gdb.parse_and_eval(f"({nombre} *) 0").type.target()
                 except gdb.error:
                     continue
-            if not tt.sizeof or tt.sizeof > b["tam"]:
+            if not tt.sizeof or tt.sizeof > b["tam"] - inicio:
                 continue
-            k = b["tam"] // tt.sizeof
+            k = (b["tam"] - inicio) // tt.sizeof
+            if inicio:
+                b["inicio"], k = inicio, 1
             xs = [valor(gdb.Value(d + j * tt.sizeof).cast(tt.pointer()).dereference(), 1) for j in range(min(k, 64))]
             b["elementos"], b["len"], b["tam_el"], b["uno"] = xs, k, tt.sizeof, k == 1
             cola += [p for e in xs for p in punteros(e)]

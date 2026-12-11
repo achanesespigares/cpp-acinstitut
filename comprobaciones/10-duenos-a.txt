@@ -1,0 +1,19 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+sizeof: int* 8 · unique_ptr<int> 8 · shared_ptr<int> 16
+make_unique<int[]>(3): 0 0 0
+-- ejercicio 4, con const Foco&
+Instalo el foco 5
+¿Queda foco? true
+Fin del bloque
+  se apaga el foco 5
+-- ejercicio 5
+a.use_count() = 2
+-- ejercicio 7
+baul: tamano 3 lleno false · gira: tamano 3 lleno true
+-- ejercicio 8
+Fin del bloque
+muere el nodo 2
+muere el nodo 1
+lock() vacío: true
+(código de salida 0)

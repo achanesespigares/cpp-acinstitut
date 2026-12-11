@@ -178,7 +178,7 @@ function texto(v) {
     case "string": case "vista": return '"' + v.texto + '"';
     case "vector": case "array": return v.texto !== undefined ? '"' + v.texto + '"' : "{" + v.elementos.map(texto).join(", ") + "}";
     case "objeto": return v.tipo + "{" + v.campos.map(texto).join(", ") + "}";
-    case "dueno": case "compartido": return v.ptr ? hex(v.ptr) : "vacío";
+    case "dueno": case "compartido": { if (!v.ptr) return "vacío"; const n = TX ? (TX.monton || []).findIndex(b => b.vivo && v.ptr >= b.dir && v.ptr < b.dir + Math.max(b.tam, 1)) : -1; return n < 0 ? hex(v.ptr) : "→ bloque " + (n + 1); }
     case "puntero": { if (!v.ptr) return "nullptr"; const n = TX ? (TX.monton || []).findIndex(b => b.vivo && v.ptr >= b.dir && v.ptr < b.dir + Math.max(b.tam, 1)) : -1; return n < 0 ? hex(v.ptr) : "→ bloque " + (n + 1); }
     case "ref": return v.vale ? texto(v.vale) : hex(v.ptr);
     case "char": return "'" + v.valor + "'";
@@ -246,7 +246,10 @@ function dibuja(el, C, D) {
     const b = paso.monton[n];
     const deVector = v => (v.clase === "vector" && v.ptr === b.dir) || (v.campos || []).some(deVector);
     const enVector = b.uno && paso.pila.some(m => m.variables.some(v => !v.muerta && deVector(v)));
-    const idx = b.vivo && b.elementos && (!b.uno || enVector) && b.tam_el ? Math.floor((dir - b.dir) / b.tam_el) : null, ow = idx !== null && !crudo ? duenos(b, paso)[0] : null;
+    const ini = b.inicio || 0;
+    const idx = b.vivo && b.elementos && (!b.uno || enVector) && b.tam_el && dir >= b.dir + ini ? Math.floor((dir - b.dir - ini) / b.tam_el) : null, ow = idx !== null && !crudo ? duenos(b, paso)[0] : null;
+    const suyo = !crudo && b.vivo && b.uno && !enVector && dir === b.dir + ini ? estrella(b, paso) : null;
+    if (suyo) return { nombre: suyo, monton: true, libre: false };
     return { nombre: ow ? ow + "[" + idx + "]" : "bloque " + (n + 1) + (idx !== null ? "[" + idx + "]" : ""), monton: true, libre: !b.vivo };
   }
   function flecha(v, paso) {
@@ -255,10 +258,21 @@ function dibuja(el, C, D) {
     if (!d) return v.cadena !== undefined ? '<span class="ptr">→ "' + esc(v.cadena) + '" (del propio programa)</span>' : v.nombre === "this" ? '<span class="ptr">→ el objeto nuevo</span>' : '<span class="ptr">→ ' + hex(v.ptr) + "</span>";
     return '<span class="ptr' + (d.monton ? " mon" : "") + (d.libre || d.muerta ? " mal" : "") + '">→ ' + esc(d.nombre) + (d.libre ? " (liberado)" : d.muerta ? " (ya no existe)" : "") + "</span>";
   }
+  // «*foco»: el objeto de un bloque que es de un puntero con dueño
+  function estrella(b, paso) {
+    let r = null;
+    const mira = (v, nombre) => {
+      if (r) return;
+      if (["dueno", "compartido"].includes(v.clase) && v.ptr === b.dir + (b.inicio || 0)) { r = "*" + nombre; return; }
+      (v.campos || []).forEach(c => mira(c, nombre + "." + c.nombre));
+    };
+    paso.pila.forEach(m => m.variables.forEach(v => { if (!v.muerta) mira(v, v.nombre); }));
+    return r;
+  }
   function duenos(b, paso) {
     const out = [];
     const mira = (v, nombre) => {
-      if (((["vector", "dueno", "compartido"].includes(v.clase)) || (v.clase === "string" && !v.local)) && v.ptr === b.dir && !out.includes(nombre)) out.push(nombre);
+      if (((["vector", "dueno", "compartido"].includes(v.clase)) || (v.clase === "string" && !v.local)) && v.ptr === b.dir + (b.inicio || 0) && !out.includes(nombre)) out.push(nombre);
       (v.campos || []).forEach(c => mira(c, nombre + "." + c.nombre));
       if (v.clase === "array") v.elementos.forEach((e, i) => mira(e, nombre + "[" + i + "]"));
     };
@@ -419,6 +433,8 @@ function dibuja(el, C, D) {
   // «pasa a valer 7», «pasa a señalar al bloque 2» o «se muda al bloque 2»
   function nuevoValor(c, antes, paso, recibe) {
     if (c.clase === "puntero" && c.ptr) { const d = destino(c.ptr, paso, true); mencionados.add(c.ptr); return " pasa a señalar " + (d ? (/^bloque/.test(d.nombre) ? "al " + cod(d.nombre.replace(/\[0\]$/, "")) : "a " + cod(d.nombre)) : "a otro sitio"); }
+    if ((c.clase === "dueno" || c.clase === "compartido") && antes && antes.ptr && !c.ptr) return " se queda vacío: ha entregado lo que tenía";
+    if ((c.clase === "dueno" || c.clase === "compartido") && c.ptr) { mencionados.add(c.ptr); return " pasa a señalar " + bloqueDe(c.ptr, paso).replace(/^el /, "al "); }
     if (c.clase === "string" && antes && antes.texto && !c.texto) return " se queda vacío: ha entregado su texto" + (antes.local ? "" : " y su bloque del montón");
     if (c.clase === "vector" && antes && antes.ptr && !c.ptr) return " se queda vacío: ha entregado su bloque del montón";
     if (c.clase === "vector" && antes && antes.ptr && c.ptr && antes.ptr !== c.ptr && c.len) { mencionados.add(c.ptr); return " no tenía más sitio: se muda " + bloqueDe(c.ptr, paso).replace(/^el /, "al ") + ", con sitio para " + c.cap + ", y pasa a valer " + cod(texto(c)); }
@@ -432,7 +448,7 @@ function dibuja(el, C, D) {
       const w = (a.monton || []).find(x => x.dir === b.dir && x.vivo && x.elementos);
       if (!w) return;
       if (p.pila.some(m => m.variables.some(v => (v.clase === "vector" || v.clase === "string") && v.ptr === b.dir))) return;
-      let nombre = duenos(b, p)[0];
+      let nombre = b.uno ? estrella(b, p) || duenos(b, p)[0] : duenos(b, p)[0];
       if (!nombre) for (const m of p.pila) for (const v of m.variables) {
         if (nombre) continue;
         if (v.clase === "puntero" && v.ptr === b.dir && v.nombre !== "this") nombre = v.nombre;
@@ -441,7 +457,7 @@ function dibuja(el, C, D) {
       }
       const n = (p.monton || []).indexOf(b) + 1;
       const yo = (p.pila[0].variables || []).find(v => v.nombre === "this");
-      b.elementos.forEach((e, j) => { const x = w.elementos[j]; if (yo && yo.ptr === b.dir + j * (b.tam_el || 0)) return; if (x && x.bytes !== e.bytes) out.push(cod((nombre || "bloque " + n) + (b.uno ? "" : "[" + j + "]")) + " pasa a valer " + cod(texto(e))); });
+      b.elementos.forEach((e, j) => { const x = w.elementos[j]; if (yo && yo.ptr === b.dir + (b.inicio || 0) + j * (b.tam_el || 0)) return; if (x && x.bytes !== e.bytes) out.push(cod((nombre || "bloque " + n) + (b.uno ? "" : "[" + j + "]")) + " pasa a valer " + cod(texto(e))); });
     });
     return out;
   }
@@ -458,14 +474,15 @@ function dibuja(el, C, D) {
   // «principal.vender» si es un método sobre un objeto con nombre
   function llamada(m, paso) {
     const yo = m.variables.find(v => v.nombre === "this"), d = yo && destino(yo.ptr, paso);
-    return d && !partes(m.funcion) ? cod(d.nombre + "." + m.funcion.split("::").pop()) : cod(m.funcion);
+    return d && !partes(m.funcion) ? cod((/^\*/.test(d.nombre) ? d.nombre.slice(1) + "->" : d.nombre + ".") + m.funcion.split("::").pop()) : cod(m.funcion);
   }
-  const bloqueDe = (dir, paso) => { const n = (paso.monton || []).findIndex(b => b.dir === dir); return n < 0 ? "un bloque" : "el " + cod("bloque " + (n + 1)); };
+  const bloqueDe = (dir, paso) => { let n = (paso.monton || []).findIndex(b => b.dir === dir); if (n < 0) n = (paso.monton || []).findIndex(b => b.vivo && dir > b.dir && dir < b.dir + b.tam); return n < 0 ? "un bloque" : "el " + cod("bloque " + (n + 1)); };
   function dice(v, paso) {
     const d = v.ptr ? destino(v.ptr, paso) : null;
     if (v.clase === "ref") return ", otro nombre para " + cod(d ? d.nombre : hex(v.ptr));
-    if (v.clase === "dueno") return v.ptr ? ", de tipo " + cod(v.tipo) + ": es el dueño " + (d && d.monton ? "del " + cod(d.nombre) + " del montón" : "de lo que señala") : ", de tipo " + cod(v.tipo) + ", vacío";
-    if (v.clase === "compartido") return v.ptr ? ", de tipo " + cod(v.tipo) + ", que señala " + bloqueDe(v.ptr, paso).replace(/^el /, "al ") + ": ya son " + v.cuenta : ", vacío";
+    const guarda = () => { const b = (paso.monton || []).find(x => x.vivo && v.ptr >= x.dir && v.ptr < x.dir + x.tam); if (b) mencionados.add(b.dir); return b && b.uno && b.elementos && b.elementos[0] ? ", que guarda " + cod(texto(b.elementos[0])) : ""; };
+    if (v.clase === "dueno") return v.ptr ? ", de tipo " + cod(v.tipo) + ": es el dueño " + (d && d.monton ? "del " + bloqueDe(v.ptr, paso).replace(/^el /, "") + " del montón" : "de lo que señala") + guarda() : ", de tipo " + cod(v.tipo) + ", vacío";
+    if (v.clase === "compartido") return v.ptr ? ", de tipo " + cod(v.tipo) + ", que señala " + bloqueDe(v.ptr, paso).replace(/^el /, "al ") + guarda() + (v.cuenta === 1 ? ": es su único dueño" : ": ya son " + v.cuenta + " dueños") : ", vacío";
     if (v.clase === "puntero") return v.ptr ? ", un puntero a " + cod(d ? d.nombre : hex(v.ptr)) : ", un puntero que no señala a nada";
     if (v.clase === "objeto") return ", un objeto de tipo " + cod(v.tipo) + (v.campos.length ? ", con " + lista(v.campos.map(c => cod(c.nombre + " = " + (apunta(c) ? (c.ptr ? "→ " + ((destino(c.ptr, paso, true) || {}).nombre || hex(c.ptr)).replace(/^(bloque \d+)\[0\]$/, "$1") : "vacío") : texto(c))))) : "");
     if (v.clase === "string" && v.local && C.sso) return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + ": el texto cabe dentro de la propia variable, sin tocar el montón";
@@ -504,6 +521,7 @@ function dibuja(el, C, D) {
       const c = partes(m.funcion), yo = m.variables.find(v => v.nombre === "this"), d = yo && (c ? objetoEn(yo.ptr, c.clase, p) : null) || yo && destino(yo.ptr, p);
       const args = m.variables.filter(v => v.argumento && v.nombre !== "this").map(v => {
         if (v.clase === "ref") { const d = destino(v.ptr, p); if (!d && m.variables.length) return cod(v.nombre) + ", otro nombre para un objeto temporal, sin nombre"; if (d) return cod(v.nombre) + ", otro nombre para " + (d.nombre === v.nombre ? "el " + cod(d.nombre) + " de " + cod(d.funcion) : cod(d.nombre)); }
+        if ((v.clase === "dueno" || v.clase === "compartido") && v.ptr) return cod(v.nombre) + ", " + (v.clase === "dueno" ? "nuevo dueño" : "un dueño más") + " " + bloqueDe(v.ptr, p).replace(/^el /, "del ");
         return cod(v.nombre + " = " + (apunta(v) && v.clase !== "ref" ? (destino(v.ptr, p) || { nombre: texto(v) }).nombre : texto(v)));
       });
       const sobre = !c && m.especial && /operator=$/.test(m.funcion) ? ", la asignación de " + m.especial : !c && sobrecargada(m.funcion) ? ", la que recibe " + lista(m.variables.filter(v => v.argumento).map(v => cod(v.tipo))) : "";
@@ -547,6 +565,7 @@ function dibuja(el, C, D) {
           return;
         }
         if (v.objeto && v.objeto.campos) { const dd = destino(v.ptr, p); const nuevo = !w.objeto && !(partes(m.funcion) || {}).muere; v.objeto.campos.forEach((c, j) => { if (!partes(m.funcion) ? w.objeto && w.objeto.campos[j].bytes !== c.bytes : nuevo || w.objeto && w.objeto.campos[j].bytes !== c.bytes) hechos.push((dd && !nuevo ? "en " + cod(dd.nombre) + ", " : "en el objeto, ") + cod(c.nombre) + (c.clase === "ref" && nuevo ? (() => { const r = destino(c.ptr, p); return " pasa a ser otro nombre para " + (r ? (r.funcion && r.nombre === c.nombre.replace(/_$/, "") ? "el " + cod(r.nombre) + " de " + cod(r.funcion) : cod(r.nombre)) : "otra variable"); })() : nuevoValor(c, w.objeto && w.objeto.campos[j], p, nuevo))); }); return; }
+        if (v.clase === "compartido" && w.clase === "compartido" && v.ptr && v.ptr === w.ptr && v.cuenta !== w.cuenta) { if (v.cuenta) hechos.push(cod(v.nombre) + (v.cuenta === 1 ? " vuelve a ser el único dueño" : ": ahora son " + v.cuenta + " dueños")); return; }
         if (v.clase === "ref" && v.bytes === w.bytes && v.vale && w.vale && v.vale.campos && w.vale.campos && !destino(v.ptr, p)) {
           v.vale.campos.forEach((c, j) => { const x = w.vale.campos[j]; if (x && x.bytes !== c.bytes) hechos.push("a través de " + cod(v.nombre) + ", en el objeto temporal, " + cod(c.nombre) + nuevoValor(c, x, p, false)); });
           return;
