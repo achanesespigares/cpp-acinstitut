@@ -1,0 +1,28 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+4. [] 1 · [minimo] 4 · [&vendidas] 8 · [nombre] 32
+6. mutable: 3 y fuera 0
+6. visit: anfiteatro
+6. visit: 12
+6. transform: 2
+7. function: 42 y luego 101 · 32 bytes
+ej1 18
+ej2 ["Marta", "Luis", "Ana"]
+ej3 25 35
+ej4 2
+ej5 8 16 16
+ej7 1 2 0 · otro 2
+(código de salida 0)
+$ printf '#include <print>\nint main() {\n    int vendidas = 0;\n    const auto vender = [vendidas](int entradas) {\n        vendidas += entradas;\n    };\n    vender(3);\n}\n' > c.cpp && g++-15 -std=c++23 c.cpp -o c 2>&1 | grep -oE 'error: .*'
+error: assignment of read-only variable 'vendidas'
+$ printf '#include <print>\n#include <string>\nauto crear_saludo() {\n    const std::string nombre{"Ana"};\n    return [&nombre]() {\n        return "Hola, " + nombre;\n    };\n}\nint main() {\n    const auto saludo = crear_saludo();\n    std::println("{}", saludo());\n}\n' > s.cpp && g++-15 -std=c++23 -Wall -Wextra s.cpp -o s 2>&1 | grep -c warning ; g++-15 -std=c++23 -g -fsanitize=address s.cpp -o s2 && sh -c ./s2 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+'
+0
+ERROR: AddressSanitizer: stack-use-after-return
+$ printf 'int main() {\n    auto a = [](int x) { return x; };\n    auto b = [](int x) { return x; };\n    a = b;\n}\n' > i.cpp && g++-15 -std=c++23 i.cpp -o i 2>&1 | grep -oE "error: no match for 'operator='"
+error: no match for 'operator='
+$ printf '#include <algorithm>\n#include <string>\n#include <vector>\nint main() {\n    const std::vector<std::string> r{"Marta", "Luis", "Ana"};\n    const int n = 3;\n    return std::ranges::count_if(r, [n](const std::string& s) { return s.size() > n; });\n}\n' > w.cpp && g++-15 -std=c++23 -Wall w.cpp -o w 2>&1 | grep -oE 'warning: comparison of integer expressions of different signedness'
+$ printf 'fn crear() -> impl Fn() -> String {\n    let nombre = String::from("Ana");\n    || format!("Hola, {}", nombre)\n}\nfn main() {\n    let s = crear();\n    println!("{}", s());\n}\n' > r.rs && rustc r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]: .*'
+error[E0373]: closure may outlive the current function, but it borrows `nombre`, which is owned by the current function
+$ printf 'fn crear() -> impl Fn() -> String {\n    let nombre = String::from("Ana");\n    move || format!("Hola, {}", nombre)\n}\nfn main() {\n    let s = crear();\n    println!("{}", s());\n    let minimo = 100;\n    let grande = |a: i32| a >= minimo;\n    println!("{}", [120, 80, 300, 45].iter().filter(|&&a| grande(a)).count());\n}\n' > m.rs && rustc -A warnings m.rs && ./m
+Hola, Ana
+2

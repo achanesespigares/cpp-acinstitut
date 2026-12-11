@@ -39,6 +39,7 @@ project:
         - file: capitulos/13-operadores.md
         - file: capitulos/14-opcional.md
         - file: capitulos/15-excepciones.md
+        - file: capitulos/16-lambdas.md
 site:
   template: book-theme
   # Vuelta al hub (regla hub ↔ satélites de antonychanes.com), como en los otros libros de la colección.

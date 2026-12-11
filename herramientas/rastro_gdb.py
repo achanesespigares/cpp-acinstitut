@@ -23,6 +23,7 @@ import subprocess
 
 import gdb
 
+
 FUENTE = os.path.realpath(os.environ["RASTRO_FUENTE"])
 SALIDA = os.environ["RASTRO_SALIDA"]
 ENTRADA = os.environ.get("RASTRO_ENTRADA") or "/dev/null"
@@ -395,6 +396,11 @@ def valor(v, hondo=0):
         out["tipo"] = n
         # un objeto por dentro de la biblioteca (el contexto de std::format…) se ve cerrado: sus bytes son
         # punteros y relleno que cambian entre máquinas
+        if out.get("clase") == "objeto" and ("{...}" in n or "lambda" in n):
+            # una lambda: el compilador escribe una clase sin nombre, con un campo por cada captura (__minimo)
+            out["tipo"], out["lambda"] = "lambda", True
+            for c in out["campos"]:
+                c["nombre"] = re.sub(r"^__", "", c["nombre"])
         if out.get("clase") in ("opcional", "variante"):
             # el programa escribió std::size_t; gdb lo da ya traducido
             out["tipo"] = re.sub(r"\bunsigned long\b", "std::size_t", n)
@@ -456,7 +462,11 @@ def de_clase(v, t, nt, dir_, hondo):
             for c in valor(v[f], hondo + 1).get("campos", []):
                 campos.append(c)
             continue
-        x = valor(v[f], hondo + 1)
+        try:
+            x = valor(v[f], hondo + 1)
+        except TypeError:
+            # una lambda es una clase sin nombre: gdb no acepta el campo, pero sí su nombre
+            x = valor(v[f.name], hondo + 1)
         x["nombre"], x["desp"] = f.name, f.bitpos // 8
         campos.append(x)
     return {"clase": "objeto", "campos": campos}
@@ -523,7 +533,22 @@ def funciones_del_programa():
             if s.is_function and s.symtab is not None and s.symtab.fullname() == FUENTE and (not re.match(r"(std|__gnu_cxx)::", s.name) or formatter_propio(s.name)) and (s.name, s.line) not in vistas and not comparacion_por_defecto(s.name, s.line):
                 vistas.add((s.name, s.line))
                 out.append(s)
+    # las lambdas no están en esos bloques: se buscan por las líneas del programa
+    try:
+        for x in st.linetable():
+            b = gdb.block_for_pc(x.pc)
+            while b is not None and b.function is None:
+                b = b.superblock
+            s = b.function if b is not None else None
+            if s is not None and (s.name or "").startswith("operator()") and s.symtab is not None and s.symtab.fullname() == FUENTE and (s.name, s.line) not in vistas:
+                vistas.add((s.name, s.line))
+                out.append(s)
+    except (RuntimeError, gdb.error):
+        pass
     return out
+
+
+llamadas = {}      # marco → cuántas llamadas han empezado en él: dos llamadas seguidas en el mismo sitio son dos
 
 
 class Entrada(gdb.Breakpoint):
@@ -543,6 +568,7 @@ class Entrada(gdb.Breakpoint):
         # una llamada nueva: sus variables vuelven a estar sin nacer, aunque el marco caiga en la misma dirección
         try:
             marco = int(gdb.newest_frame().read_register("rbp"))
+            llamadas[marco] = llamadas.get(marco, 0) + 1
             for k in [k for k in nacidas if k[0] == marco]:
                 del nacidas[k]
         except (gdb.error, RuntimeError):
@@ -581,7 +607,7 @@ nacidas = {}       # (marco, nombre, línea) → True: ya se ha pasado por su de
 def nombre_de(f):
     n = f.name() or "?"
     n = re.sub(r"\[abi:\w+\]", "", n)
-    if "lambda" in n:
+    if "lambda" in n or n.startswith("operator()"):
         return "la lambda"
     n = re.sub(r"std::formatter<(\w+), char>", r"std::formatter<\1>", n)
     if re.search(r"::operator\(\)", n):
@@ -659,6 +685,9 @@ def variables(f, linea):
             if v["clase"] == "ref":
                 v["bytes"] = v["ptr"].to_bytes(8, "little").hex()
             v.update(nombre=s.name, linea=s.line, argumento=s.is_argument)
+            # dentro de una lambda, gdb enseña sus capturas como variables declaradas antes de la lambda
+            if nombre_de(f) == "la lambda" and not s.is_argument and (s.line == 0 or s.line < f.function().line):
+                v["captura"] = True
             # el objeto del método: en un constructor, sus campos no existen hasta pasar la primera línea
             if s.name == "this" and linea != f.function().line:
                 try:
@@ -690,6 +719,8 @@ def pila():
     for i, (f, linea) in enumerate(marcos()):
         f.select()
         m = {"funcion": nombre_de(f), "linea": linea, "marco": int(f.read_register("rbp")), "variables": variables(f, linea)}
+        if llamadas.get(m["marco"], 0) > 1:
+            m["llamada"] = llamadas[m["marco"]]
         e = especial(f)
         if e:
             m["especial"] = e
