@@ -1,0 +1,21 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+48 48 56
+1 → 13 (al meter el 1) → 29 (al meter el 14) → 59 (al meter el 30) → 127 (al meter el 60) → 257 (al meter el 128) → 541 (al meter el 258) → 1109 (al meter el 542)
+{"Ana": 2, "Luis": 3, "Marta": 1}
+{"Marta": 4, "Ana": 1, "Luis": 2} 13
+Luis no tiene
+ejercicio 2: 3 0
+ejercicio 3: {"a": 3, "b": 2, "c": 1}
+ejercicio 4: 3
+ejercicio 6: 2 0
+Color: 1 1
+(código de salida 0)
+$ printf '#include <map>\nstruct Color {\n    int rojo;\n};\nint main() {\n    std::map<Color, int> m;\n    m[Color{1}] = 2;\n}\n' > a.cpp && g++-15 -std=c++23 a.cpp -o a 2>&1 | tee e.txt | grep -oE "error: no match for 'operator<'.*" | sort -u; wc -l < e.txt
+error: no match for 'operator<' (operand types are 'const Color' and 'const Color')
+66
+$ printf '#include <unordered_map>\nstruct Color {\n    int rojo;\n    bool operator==(const Color&) const = default;\n};\nint main() {\n    std::unordered_map<Color, int> m;\n    m[Color{1}] = 2;\n}\n' > b.cpp && g++-15 -std=c++23 b.cpp -o b 2>&1 | tee e.txt | grep -oE "error: use of deleted function 'std::unordered_map<" | head -1; wc -l < e.txt
+error: use of deleted function 'std::unordered_map<
+81
+$ printf '#include <map>\n#include <string>\nint f(const std::map<std::string, int>& m) {\n    return m["Ana"];\n}\nint main() {}\n' > c.cpp && g++-15 -std=c++23 c.cpp -o c 2>&1 | grep -oE "error: passing 'const std::map.*" | cut -c1-60
+error: passing 'const std::map<std::__cxx11::basic_string<ch

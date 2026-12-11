@@ -335,6 +335,10 @@ def valor(v, hondo=0):
         n = "std::" + alias.group(1)
     dir_ = int(v.address) if v.address is not None else None
     out = {"tipo": n, "dir": dir_, "tam": t.sizeof}
+    if t.code in (gdb.TYPE_CODE_REF, gdb.TYPE_CODE_RVALUE_REF) and "tuple_element<" in n:
+        # un enlace estructurado sobre una pareja: «const std::string&», no «std::tuple_element<0, …>::type const&»
+        dentro_ = t.target().strip_typedefs()
+        out["tipo"] = n = ("const " if dentro_.const() == dentro_ or " const" in str(t.target()) else "") + limpio(str(dentro_.unqualified())) + "&"
     if t.code in (gdb.TYPE_CODE_REF, gdb.TYPE_CODE_RVALUE_REF):
         out.update(clase="ref", tam=8, ptr=int(v.referenced_value().address), dir=None)
         if not vivo_en(out["ptr"]):
@@ -404,6 +408,8 @@ def valor(v, hondo=0):
         if out.get("clase") in ("opcional", "variante"):
             # el programa escribió std::size_t; gdb lo da ya traducido
             out["tipo"] = re.sub(r"\bunsigned long\b", "std::size_t", n)
+        if out.get("clase") == "mapa":
+            out.pop("bytes", None)
         if out.get("clase") == "otro" and n.startswith("std::"):
             out.pop("bytes", None)
     else:
@@ -448,6 +454,8 @@ def de_clase(v, t, nt, dir_, hondo):
     if nt.startswith("std::array<"):
         xs = valor(v["_M_elems"], hondo + 1) if t.sizeof > 1 else {"elementos": []}
         return {"clase": "array", "elementos": xs["elementos"]}
+    if re.match(r"std::(unordered_)?(map|set|multimap|multiset)<", nt):
+        return mapa(v, t, nt, dir_, hondo)
     if nt.startswith("std::optional<"):
         return opcional(v, t, dir_, hondo)
     if nt.startswith("std::variant<"):
@@ -470,6 +478,63 @@ def de_clase(v, t, nt, dir_, hondo):
         x["nombre"], x["desp"] = f.name, f.bitpos // 8
         campos.append(x)
     return {"clase": "objeto", "campos": campos}
+
+
+def mapa(v, t, nt, dir_, hondo):
+    """map y set son un árbol (rojo-negro) de nodos en el montón; unordered_map y unordered_set, una lista
+    de nodos más un array de cubetas. Cada nodo: su dirección (la de su bloque) y lo que guarda."""
+    desordenado = nt.startswith("std::unordered_")
+    clase_m = re.match(r"std::((?:unordered_)?(?:multi)?(?:map|set))<", nt).group(1)
+    es_set = clase_m.endswith("set")
+    dentro = v["_M_h"] if desordenado else v["_M_t"]
+    vt = dentro.type.strip_typedefs().template_argument(1)
+    nodos = []
+
+    def nodo(d, desp):
+        x = gdb.Value(d + desp).cast(vt.pointer()).dereference()
+        if es_set:
+            return {"dir": d, "clave": valor(x, hondo + 1)}
+        return {"dir": d, "clave": valor(x["first"], hondo + 1), "valor": valor(x["second"], hondo + 1)}
+
+    out = {"clase": "mapa", "de": clase_m}
+    if not desordenado:
+        cab = dentro["_M_impl"]["_M_header"]
+        n = int(dentro["_M_impl"]["_M_node_count"])
+
+        def en_orden(d, k=0):
+            if not d or k > 64 or len(nodos) >= 64:
+                return
+            izq, der = palabra(d + 16), palabra(d + 24)
+            en_orden(izq, k + 1)
+            x = nodo(d, 32)
+            x["izq"], x["der"] = izq, der
+            x["rojo"] = int.from_bytes(lee(d, 4), "little") == 0
+            nodos.append(x)
+            en_orden(der, k + 1)
+
+        raiz = int(cab["_M_parent"])
+        en_orden(raiz)
+        out.update(len=n, raiz=raiz)
+    else:
+        n = int(dentro["_M_element_count"])
+        cub, nc = int(dentro["_M_buckets"]), int(dentro["_M_bucket_count"])
+        # la cubeta i guarda la dirección del nodo de ANTES del primero de la cubeta: se recorre la lista
+        # y cada nodo es de la última cubeta que empezó
+        primero = {}
+        for i in range(min(nc, 512)):
+            pre = palabra(cub + 8 * i)
+            if pre:
+                primero[palabra(pre)] = i
+        d, i = palabra(int(dentro["_M_before_begin"].address)), None
+        while d and len(nodos) < 64:
+            i = primero.get(d, i)
+            x = nodo(d, 8)
+            x["cubeta"], x["sig"] = i, palabra(d)
+            nodos.append(x)
+            d = palabra(d)
+        out.update(len=n, cubetas=nc, ptr=cub if cub != int(dentro["_M_single_bucket"].address) else 0)
+    out["nodos"] = nodos
+    return out
 
 
 def opcional(v, t, dir_, hondo):
@@ -763,6 +828,12 @@ def punteros(v):
         out.append((v["ptr"], "dentro", v))   # con make_shared, el objeto va detrás del contador
     if v["clase"] == "string" and not v["local"]:
         out.append((v["ptr"], "texto", v))
+    if v["clase"] == "mapa":
+        for x in v["nodos"]:
+            out.append((x["dir"], "nodo", x))
+            out += punteros(x["clave"]) + (punteros(x["valor"]) if "valor" in x else [])
+        if v.get("ptr"):
+            out.append((v["ptr"], "cubetas", v))
     for c in v.get("campos", []) + (v.get("elementos") or []) + ([v["dentro"]] if v.get("dentro") else []) + ((v.get("objeto") or {}).get("campos") or []):
         out += punteros(c)
     return out
@@ -795,6 +866,12 @@ def pinta_monton(marcos_):
         b["visto"] = True
         if que == "texto":
             b["texto"] = v["texto"]
+        elif que == "nodo":
+            b["nodo"] = {k: v[k] for k in ("clave", "valor", "izq", "der", "rojo", "cubeta", "sig") if k in v}
+            b.pop("bytes", None)
+        elif que == "cubetas":
+            b["cubetas"] = [next((x["dir"] for x in v["nodos"] if x.get("cubeta") == i), 0) for i in range(min(v["cubetas"], 64))]
+            b.pop("bytes", None)
         elif que == "vector":
             b["elementos"], b["len"] = v["elementos"], v["len"]
             b["tam_el"] = v["tam_el"]

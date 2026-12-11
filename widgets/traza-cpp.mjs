@@ -114,7 +114,7 @@ const PLANTILLA = `
 
 const PALABRAS = new Set(("alignas auto bool break case catch char class concept const consteval constexpr constinit continue co_await co_return co_yield default delete do double else enum explicit export " +
   "extern false final float for friend if inline int long mutable namespace new noexcept nullptr operator override private protected public requires return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while").split(" "));
-const TIPOS = new Set("std string vector unique_ptr shared_ptr optional variant expected map unordered_map array string_view span size_t".split(" "));
+const TIPOS = new Set("std string vector unique_ptr shared_ptr optional variant expected map unordered_map set unordered_set array string_view span size_t".split(" "));
 const SENALES = {
   SIGSEGV: " (violación de segmento): ha intentado usar una dirección de memoria que no es suya.",
   SIGABRT: " (abortar): el propio programa ha pedido pararse.",
@@ -183,6 +183,7 @@ function texto(v) {
     case "ref": return v.vale ? texto(v.vale) : hex(v.ptr);
     case "opcional": return v.tiene ? texto(v.dentro) : "vacío";
     case "variante": return texto(v.dentro);
+    case "mapa": return "{" + v.nodos.map(x => texto(x.clave) + ("valor" in x ? ": " + texto(x.valor) : "")).join(", ") + "}";
     case "char": return "'" + v.valor + "'";
     default: return String(v.valor);
   }
@@ -247,6 +248,7 @@ function dibuja(el, C, D) {
     const n = (paso.monton || []).findIndex(b => dir >= b.dir && dir < b.dir + Math.max(b.tam, 1));
     if (n < 0) { const h = historia.find(e => dir >= e.dir && dir < e.dir + Math.max(e.tam, 1)); return h ? { nombre: h.nombre, funcion: h.funcion, muerta: true } : null; }
     const b = paso.monton[n];
+    if (b.nodo && b.vivo) { const o = duenos(b, paso)[0]; if (o) { const cl = texto(b.nodo.clave), enValor = b.nodo.valor && b.nodo.valor.dir !== undefined && dir >= b.nodo.valor.dir; return { nombre: !b.nodo.valor ? "el " + cl + " de " + o : enValor ? o + "[" + cl + "]" : "la clave " + cl + " de " + o, monton: true, libre: false }; } }
     const deVector = v => (v.clase === "vector" && v.ptr === b.dir) || (v.campos || []).some(deVector);
     const enVector = b.uno && paso.pila.some(m => m.variables.some(v => !v.muerta && deVector(v)));
     const ini = b.inicio || 0;
@@ -301,6 +303,7 @@ function dibuja(el, C, D) {
     const out = [];
     const mira = (v, nombre) => {
       if (((["vector", "dueno", "compartido"].includes(v.clase)) || (v.clase === "string" && !v.local)) && v.ptr === b.dir + (b.inicio || 0) && !out.includes(nombre)) out.push(nombre);
+      if (v.clase === "mapa" && (v.ptr === b.dir || v.nodos.some(x => x.dir === b.dir)) && !out.includes(nombre)) out.push(nombre);
       (v.campos || []).forEach(c => mira(c, nombre + "." + c.nombre));
       if (v.clase === "array") v.elementos.forEach((e, i) => mira(e, nombre + "[" + i + "]"));
     };
@@ -359,6 +362,14 @@ function dibuja(el, C, D) {
       return caja(fila("el texto", v.local ? "cabe dentro de la variable" : flecha(v, paso)) + fila("longitud", v.len, "", ant && ant.len !== v.len ? "cambia" : ""));
     if (v.clase === "vector")
       return caja(fila("los datos", v.ptr ? flecha(v, paso) : "todavía en ningún sitio", "", ant && ant.ptr !== v.ptr ? "cambia" : "") + fila("longitud", v.len, "", ant && ant.len !== v.len ? "cambia" : "") + fila("capacidad", v.cap, "", ant && ant.cap !== v.cap ? "cambia" : ""));
+    if (v.clase === "mapa") {
+      const nb = d => { const n = (paso.monton || []).findIndex(b => b.dir === d); return n < 0 ? "?" : "bloque " + (n + 1); };
+      const viejo = x => ant && ant.nodos && ant.nodos.find(y => texto(y.clave) === texto(x.clave));
+      const filas = v.nodos.map(x => { const o = viejo(x); return fila(esc(texto(x.clave)), ("valor" in x ? esc(texto(x.valor)) + " · " : "") + (x.cubeta !== undefined && x.cubeta !== null ? "cubeta " + x.cubeta + " " : "") + '<span class="ptr mon">→ ' + nb(x.dir) + "</span>", "", ant && (!o || ("valor" in x && texto(o.valor) !== texto(x.valor))) ? "cambia" : ""); }).join("");
+      return caja((v.nodos.length ? filas : fila("", '<span class="tc-vacio">vacío: ningún nodo todavía</span>')) + fila("elementos", v.len, "", ant && ant.len !== v.len ? "cambia" : "") +
+        (v.raiz ? fila("la raíz", '<span class="ptr mon">→ ' + nb(v.raiz) + "</span>", "", ant && ant.raiz !== v.raiz ? "cambia" : "") : "") +
+        (v.cubetas !== undefined ? fila("cubetas", v.cubetas + (v.ptr ? ' <span class="ptr mon">→ ' + nb(v.ptr) + "</span>" : ""), "", ant && ant.cubetas !== v.cubetas ? "cambia" : "") : ""));
+    }
     if (v.clase === "vista") return caja(fila("mira a", flecha(v, paso)) + fila("longitud", v.len));
     if (v.clase === "array" && v.texto === undefined) return caja(v.elementos.map((e, j) => fila("[" + j + "]", vale(e, paso), simple(e) ? bytesHtml(e.bytes) : "", ant && ant.elementos ? cambia(e, ant.elementos[j]) : "")).join(""));
     if (v.clase === "objeto") return v.campos.length ? '<div class="tc-elems tc-campos">' + campos(v, ant, paso) + "</div>" : "";
@@ -395,9 +406,13 @@ function dibuja(el, C, D) {
     if (bs.length) h += '<p class="tc-sec">Montón</p>';
     bs.forEach((b, i) => {
       const ba = antes && (antes.monton || []).find(x => x.dir === b.dir && x.vivo), de = b.vivo ? duenos(b, paso) : [];
-      h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (antes && !ba && b.vivo ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" + b.tam + (b.tam === 1 ? " byte" : " bytes") + (b.vivo ? "" : " · liberado") + (de.length ? (de.length === 1 ? " · dueño: " : " · dueños: ") + esc(de.join(", ")) : "") + (b.excepcion ? " · el mensaje de la excepción" : "") + "</span></div>";
+      h += '<div class="tc-bloque' + (b.vivo ? "" : " libre") + (antes && !ba && b.vivo ? " nuevo" : "") + '"><div class="tc-bloque-cab"><span>bloque ' + (i + 1) + " · " + hex(b.dir) + "</span><span>" + b.tam + (b.tam === 1 ? " byte" : " bytes") + (b.vivo ? "" : " · liberado") + (de.length ? (de.length === 1 ? " · dueño: " : " · dueños: ") + esc(de.join(", ")) : "") + (b.excepcion ? " · el mensaje de la excepción" : "") + (b.nodo ? " · un nodo" : b.cubetas ? " · las cubetas" : "") + "</span></div>";
       if (b.vivo) {
-        if (b.texto !== undefined) h += '<div class="tc-var"><div class="l1"><span class="vl">"' + esc(b.texto) + '"</span></div></div>';
+        const nbm = d => { if (!d) return '<span class="tc-vacio">nada</span>'; const n = bs.findIndex(x => x.dir === d); return '<span class="ptr mon">→ ' + (n < 0 ? hex(d) : "bloque " + (n + 1)) + "</span>"; };
+        if (b.nodo) { const x = b.nodo; h += '<div class="tc-var"><div class="tc-elems tc-campos">' + fila(x.valor ? "la clave" : "el valor", esc(texto(x.clave))) + (x.valor ? fila("lo que guarda", esc(texto(x.valor)), "", ba && ba.nodo && texto(ba.nodo.valor) !== texto(x.valor) ? "cambia" : "") : "") +
+          (x.cubeta !== undefined ? fila("cubeta", x.cubeta) + fila("siguiente", nbm(x.sig), "", ba && ba.nodo && ba.nodo.sig !== x.sig ? "cambia" : "") : fila("a la izquierda", nbm(x.izq), "", ba && ba.nodo && ba.nodo.izq !== x.izq ? "cambia" : "") + fila("a la derecha", nbm(x.der), "", ba && ba.nodo && ba.nodo.der !== x.der ? "cambia" : "") + fila("color", x.rojo ? "rojo" : "negro", "", ba && ba.nodo && ba.nodo.rojo !== x.rojo ? "cambia" : "")) + "</div></div>"; }
+        else if (b.cubetas) { const llenas = b.cubetas.map((d, j) => [d, j]).filter(([d]) => d); h += '<div class="tc-var"><div class="tc-elems">' + llenas.map(([d, j]) => fila("[" + j + "]", "empieza en " + nbm(d), "", ba && ba.cubetas && ba.cubetas[j] !== d ? "cambia" : "")).join("") + fila("", '<span class="tc-vacio">' + (llenas.length ? "las otras " + (b.cubetas.length - llenas.length) + ", vacías" : "las " + b.cubetas.length + ", vacías") + "</span>") + "</div></div>"; }
+        else if (b.texto !== undefined) h += '<div class="tc-var"><div class="l1"><span class="vl">"' + esc(b.texto) + '"</span></div></div>';
         else if (b.elementos && b.uno) { const e = b.elementos[0], a = ba && ba.elementos && ba.elementos[0]; h += '<div class="tc-var">' + (e.clase === "objeto" ? '<div class="l1"><span class="ty">' + esc(e.tipo) + '</span></div><div class="tc-elems tc-campos">' + campos(e, a, paso) + "</div>" : '<div class="l1"><span class="vl">' + vale(e, paso) + "</span></div>") + "</div>"; }
         else if (b.elementos && b.elementos.length) h += '<div class="tc-var"><div class="tc-elems">' + b.elementos.map((e, j) => fila("[" + j + "]", vale(e, paso), simple(e) ? bytesHtml(e.bytes) : "", ba && ba.elementos ? (ba.elementos[j] ? cambia(e, ba.elementos[j]) : "cambia") : "")).join("") +
           (b.tam_el && b.tam > b.len * b.tam_el ? fila("", '<span class="tc-vacio">sitio libre para ' + Math.floor(b.tam / b.tam_el - b.len) + " más</span>") : "") + "</div></div>";
@@ -525,6 +540,7 @@ function dibuja(el, C, D) {
     if (v.clase === "compartido") return v.ptr ? ", de tipo " + cod(v.tipo) + ", que señala " + bloqueDe(v.ptr, paso).replace(/^el /, "al ") + guarda() + (v.cuenta === 1 ? ": es su único dueño" : ": ya son " + v.cuenta + " dueños") : ", vacío";
     if (v.clase === "opcional") { const tt = (v.tipo.match(/optional<(.+)>$/) || [])[1] || "valor"; return ", de tipo " + cod(v.tipo) + (v.tiene ? ", con el valor " + cod(texto(v)) : ", vacío: no guarda ningún " + cod(tt)); }
     if (v.clase === "variante") return ", de tipo " + cod(v.tipo) + ", que guarda un " + cod(v.tipos[v.indice]) + ": " + cod(texto(v));
+    if (v.clase === "mapa") { v.nodos.forEach(x => mencionados.add(x.dir)); if (v.ptr) mencionados.add(v.ptr); return ", de tipo " + cod(v.tipo) + (v.len ? ", con " + cod(texto(v)) : ", vacío") + (v.cubetas !== undefined ? (v.ptr ? ", repartido en " + v.cubetas + " cubetas" : v.len ? "" : ": todavía no ha pedido sus cubetas al montón") : ""); }
     if (v.clase === "puntero") return v.ptr ? ", un puntero a " + cod(d ? d.nombre : hex(v.ptr)) : ", un puntero que no señala a nada";
     if (v.clase === "objeto" && v.lambda) return ", una <b>lambda</b>" + (v.campos.length ? ", que se lleva " + lista(v.campos.map(c => c.clase === "ref" ? cod(c.nombre) + " por referencia: guarda su dirección" : "su propia copia de " + cod(c.nombre + " = " + texto(c)))) : ": no se lleva nada, solo sabe qué hacer");
     if (v.clase === "objeto") return ", un objeto de tipo " + cod(v.tipo) + (v.campos.length ? ", con " + lista(v.campos.map(c => cod(c.nombre + " = " + (apunta(c) ? (c.ptr ? "→ " + ((destino(c.ptr, paso, true) || {}).nombre || hex(c.ptr)).replace(/^(bloque \d+)\[0\]$/, "$1") : "vacío") : texto(c))))) : "") + v.campos.filter(c => apunta(c) && c.ptr).map(c => { const dd = destino(c.ptr, paso, true); return dd && (dd.muerta || dd.libre) ? ". Ojo: " + cod(v.nombre + "." + c.nombre) + " <b>cuelga</b>: señala " + (dd.libre ? "un bloque ya liberado" : "el " + cod(dd.nombre) + (dd.funcion ? " de " + cod(dd.funcion) : "") + ", que ya no existe") : ""; }).join("");
@@ -634,6 +650,18 @@ function dibuja(el, C, D) {
         if (v.clase === "compartido" && w.clase === "compartido" && v.ptr && v.ptr === w.ptr && v.cuenta !== w.cuenta) { if (v.cuenta) hechos.push(cod(v.nombre) + (v.cuenta === 1 ? " vuelve a ser el único dueño" : ": ahora son " + v.cuenta + " dueños")); return; }
         if (v.clase === "ref" && v.bytes === w.bytes && v.vale && w.vale && v.vale.campos && w.vale.campos && !destino(v.ptr, p)) {
           v.vale.campos.forEach((c, j) => { const x = w.vale.campos[j]; if (x && x.bytes !== c.bytes) hechos.push("a través de " + cod(v.nombre) + ", en el objeto temporal, " + cod(c.nombre) + nuevoValor(c, x, p, false)); });
+          return;
+        }
+        if (v.clase === "mapa" && w.clase === "mapa") {
+          const nb = d => bloqueDe(d, p);
+          if (v.ptr && v.ptr !== w.ptr) { mencionados.add(v.ptr); hechos.push(cod(v.nombre) + (w.ptr ? " se reparte en " + v.cubetas + " cubetas: pide un array nuevo, " : " pide su array de " + v.cubetas + " cubetas: ") + nb(v.ptr)); }
+          v.nodos.forEach(x => {
+            const o = w.nodos.find(y => texto(y.clave) === texto(x.clave));
+            if (!o) { mencionados.add(x.dir); hechos.push(cod(v.nombre) + " gana " + ("valor" in x ? "la pareja " + cod(texto(x.clave) + ": " + texto(x.valor)) : cod(texto(x.clave))) + (x.cubeta !== undefined && x.cubeta !== null ? ", en la cubeta " + x.cubeta : "") + ": su nodo es " + nb(x.dir) + " del montón"); }
+            else if ("valor" in x && texto(o.valor) !== texto(x.valor)) hechos.push(cod(v.nombre + "[" + texto(x.clave) + "]") + " pasa a valer " + cod(texto(x.valor)));
+          });
+          w.nodos.forEach(y => { if (!v.nodos.some(x => texto(x.clave) === texto(y.clave))) hechos.push(cod(v.nombre) + " pierde " + cod(texto(y.clave))); });
+          if (v.raiz && w.raiz && v.raiz !== w.raiz) { const r = v.nodos.find(x => x.dir === v.raiz); hechos.push("el árbol <b>gira</b> para no torcerse: la raíz pasa a ser " + (r ? "el nodo de " + cod(texto(r.clave)) + ", " : "") + nb(v.raiz)); }
           return;
         }
         if (v.clase === "opcional" && w.clase === "opcional" && v.tiene !== w.tiene) { hechos.push(cod(v.nombre) + (v.tiene ? " deja de estar vacío: pasa a valer " + cod(texto(v)) : " se queda vacío: el " + cod(texto(w)) + " que guardaba deja de existir")); return; }
