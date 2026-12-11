@@ -63,6 +63,40 @@ def del_programa(sal):
     return sal is not None and sal.symtab is not None and sal.symtab.fullname() == FUENTE
 
 
+_lineas_fuente = None
+
+
+def comparacion_por_defecto(nombre, linea):
+    """Un operator==, operator<=>… pedido con «= default»: lo escribe el compilador y no se entra en él."""
+    global _lineas_fuente
+    if not nombre or not re.search(r"operator(==|!=|<=>|<=|>=|<|>)", nombre) or not linea:
+        return False
+    if _lineas_fuente is None:
+        with open(FUENTE, encoding="utf-8") as fu:
+            _lineas_fuente = fu.read().split("\n")
+    return 0 < linea <= len(_lineas_fuente) and re.search(r"=\s*default", _lineas_fuente[linea - 1]) is not None
+
+
+def formatter_propio(nombre):
+    """std::formatter<T> escrito en el programa para una clase suya."""
+    global _lineas_fuente
+    m = re.match(r"std::formatter<(\w+)", nombre or "")
+    if not m:
+        return False
+    if _lineas_fuente is None:
+        with open(FUENTE, encoding="utf-8") as fu:
+            _lineas_fuente = fu.read().split("\n")
+    return re.search(r"\b(class|struct)\s+" + m.group(1) + r"\b", "\n".join(_lineas_fuente)) is not None
+
+
+def en_por_defecto(fr):
+    try:
+        fn = fr.function()
+    except gdb.error:
+        return False
+    return fn is not None and comparacion_por_defecto(fn.name, fn.line)
+
+
 # ── el montón ───────────────────────────────────────────────────────────────────────────────────────
 monton = {}        # dirección → {"dir", "tam", "vivo"}, en orden de llegada
 eventos = []       # lo que ha pasado desde el último paso
@@ -353,7 +387,7 @@ def funciones_del_programa():
     out, vistas = [], set()
     for b in (st.global_block(), st.static_block()):
         for s in b:
-            if s.is_function and s.symtab is not None and s.symtab.fullname() == FUENTE and not re.match(r"(std|__gnu_cxx)::", s.name) and (s.name, s.line) not in vistas:
+            if s.is_function and s.symtab is not None and s.symtab.fullname() == FUENTE and (not re.match(r"(std|__gnu_cxx)::", s.name) or formatter_propio(s.name)) and (s.name, s.line) not in vistas and not comparacion_por_defecto(s.name, s.line):
                 vistas.add((s.name, s.line))
                 out.append(s)
     return out
@@ -416,6 +450,7 @@ def nombre_de(f):
     n = re.sub(r"\[abi:\w+\]", "", n)
     if "lambda" in n:
         return "la lambda"
+    n = re.sub(r"std::formatter<(\w+), char>", r"std::formatter<\1>", n)
     return limpio(re.sub(r"\(.*\)( const)?$", "", n)) or n
 
 
@@ -692,20 +727,26 @@ while vivo():
         texto = gdb.execute("next", to_string=True)
         ver("next →", texto.strip()[:200], gdb.newest_frame().name() if vivo() else "")
         vueltas = 0
-        while vivo() and not del_programa(gdb.newest_frame().find_sal()):
+        while vivo() and (not del_programa(gdb.newest_frame().find_sal()) or en_por_defecto(gdb.newest_frame())):
             if recibidas:
                 break
             f = gdb.newest_frame()
             # fuera del programa: se sale de la biblioteca hasta volver a él (o hasta otra función suya)
             if not marcos():
+                ver("sin marcos del programa", [x.name() for x in iter(lambda f=[gdb.newest_frame()]: (f.__setitem__(0, f[0].older()) or f[0]) if f[0] else None, None)][:12])
                 texto = gdb.execute("continue", to_string=True)
                 break
             texto = gdb.execute("finish", to_string=True)
+            ver("finish →", texto.strip()[:80], gdb.newest_frame().name() if vivo() else "-", gdb.newest_frame().find_sal().line if vivo() else "")
             vueltas += 1
             if vivo() and del_programa(gdb.newest_frame().find_sal()):
                 if any(int(e.location[1:]) == gdb.newest_frame().pc() for e in entradas):
                     break
+                # la vuelta cae justo al principio de otra línea: esa línea aún no se ha ejecutado
+                if gdb.newest_frame().pc() == gdb.newest_frame().find_sal().pc:
+                    break
                 texto = gdb.execute("next", to_string=True)
+                ver("next tras finish →", gdb.newest_frame().name() if vivo() else "-", gdb.newest_frame().find_sal().line if vivo() else "")
             if vueltas > 200:
                 break
     except gdb.error as e:
