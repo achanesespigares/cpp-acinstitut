@@ -604,8 +604,31 @@ ultimo_valor = {}  # (marco, dir, nombre) → su último valor en vida
 nacidas = {}       # (marco, nombre, línea) → True: ya se ha pasado por su declaración
 
 
+def sin_restricciones(n):
+    """El c++filt de binutils 2.42 no entiende los parámetros con concepto (C++20, «Tk» en el nombre
+    decorado): se quita cada «Tk<concepto>» y se desdecora lo que queda."""
+    if not n.startswith("_Z") or "Tk" not in n:
+        return n
+    s, i = "", 0
+    while i < len(n):
+        m = re.match(r"Tk(St)?(\d+)", n[i:])
+        if m:
+            i += m.end() + int(m.group(2))
+            continue
+        s += n[i]
+        i += 1
+    try:
+        d = subprocess.run(["c++filt", s], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return n
+    if not d or d == s:
+        return n
+    # gdb nombra «mayor<int>(int const&, …)», sin el tipo de retorno que añade c++filt delante
+    return re.sub(r"^(?:[\w:<>,* &]+? )(?=[\w:]+<)", "", d)
+
+
 def nombre_de(f):
-    n = f.name() or "?"
+    n = sin_restricciones(f.name() or "?")
     n = re.sub(r"\[abi:\w+\]", "", n)
     if "lambda" in n or n.startswith("operator()"):
         return "la lambda"

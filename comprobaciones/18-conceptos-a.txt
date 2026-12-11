@@ -1,0 +1,25 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+7 es un entero
+2.5 es un real
+true es un entero
+entero con signo
+entero
+entero con signo
+true true true false true
+true false
+[1, 3, nan, 2]
+(código de salida 0)
+$ printf '#include <concepts>\n#include <print>\ntemplate <std::totally_ordered T>\nT mayor(const T& a, const T& b) {\n    if (a < b) {\n        return b;\n    }\n    return a;\n}\nstruct Color {\n    int rojo;\n};\nint main() {\n    mayor(Color{1}, Color{2});\n}\n' > a.cpp && g++-15 -std=c++23 a.cpp -o a 2>&1 | grep -oE "(error: no matching function.*|constraints not satisfied|the required expression .* is invalid)" | sort -u
+constraints not satisfied
+error: no matching function for call to 'mayor(Color, Color)'
+the required expression '(__t != __u)' is invalid
+the required expression '(__t == __u)' is invalid
+the required expression '(__u != __t)' is invalid
+the required expression '(__u == __t)' is invalid
+$ printf '#include <compare>\n#include <concepts>\ntemplate <typename T>\nconcept Ordenable = requires(const T& a, const T& b) {\n    { a < b } -> std::convertible_to<bool>;\n};\nstruct Color {\n    int rojo;\n};\nstruct Color2 {\n    int rojo;\n    auto operator<=>(const Color2&) const = default;\n};\nstatic_assert(!Ordenable<Color>);\nstatic_assert(Ordenable<Color2>);\nint main() {}\n' > b.cpp && g++-15 -std=c++23 b.cpp -o b && echo "Ordenable: Color no, Color con <=> sí"
+Ordenable: Color no, Color con <=> sí
+$ printf '#include <algorithm>\n#include <vector>\nstruct Color {\n    int rojo;\n};\nint main() {\n    std::vector<Color> p{{1}, {2}};\n    std::sort(p.begin(), p.end());\n}\n' > s.cpp && g++-15 -std=c++23 s.cpp -o s 2>&1 | wc -l
+131
+$ printf '#include <algorithm>\n#include <vector>\nstruct Color {\n    int rojo;\n};\nint main() {\n    std::vector<Color> p{{1}, {2}};\n    std::ranges::sort(p);\n}\n' > r.cpp && g++-15 -std=c++23 r.cpp -o r 2>&1 | wc -l
+36
