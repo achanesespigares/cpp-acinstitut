@@ -48,7 +48,7 @@ for orden in ("set pagination off", "set confirm off", "set width 0", "set print
 
 def ver(*a):
     if VER:
-        print("··", *a)
+        print("··", *a, flush=True)
 
 
 def inferior():
@@ -69,6 +69,29 @@ def palabra(d):
 
 def registro(n):
     return int(gdb.parse_and_eval(f"(unsigned long) ${n}"))
+
+
+def hilos_vivos():
+    """Los hilos del programa, por orden de nacimiento: el 1 es el de main."""
+    return sorted((t for t in inferior().threads() if t.is_valid()), key=lambda t: t.num) if vivo() else []
+
+
+def hilo(n):
+    return next((t for t in hilos_vivos() if t.num == n), None)
+
+
+def hilo_de_lwp(tid):
+    return next((t.num for t in hilos_vivos() if t.ptid[1] == tid), 0)
+
+
+def hilo_de_pthread(p):
+    for t in hilos_vivos():
+        try:
+            if int.from_bytes(t.handle(), "little") == p:
+                return t.num
+        except (gdb.error, RuntimeError):
+            pass
+    return 0
 
 
 def del_programa(sal):
@@ -114,12 +137,29 @@ monton = {}        # dirección → {"dir", "tam", "vivo"}, en orden de llegada
 eventos = []       # lo que ha pasado desde el último paso
 
 
+def de_un_hilo():
+    """¿Pide memoria la maquinaria de std::thread / std::jthread (el estado con lo que ejecutará el hilo)?"""
+    f, k = gdb.newest_frame(), 0
+    while f is not None and k < 24:
+        try:
+            if del_programa(f.find_sal()):
+                return False
+        except gdb.error:
+            pass
+        if re.search(r"std::(j?thread)::|std::stop_source|std::__stop", f.name() or ""):
+            return True
+        f, k = f.older(), k + 1
+    return False
+
+
 class Vigia(gdb.Breakpoint):
     def __init__(self):
         super().__init__("rastro_evento", internal=True)
 
     def stop(self):
         tipo, d, tam = registro("rdi") & 0xFFFFFFFF, registro("rsi"), registro("rdx")
+        if tipo == 1 and de_un_hilo():
+            return False   # lo que guarda std::thread para arrancar el hilo es cosa de la biblioteca
         if tipo == 1:
             monton[d] = {"dir": d, "tam": tam, "vivo": True}
             eventos.append({"tipo": "pide", "dir": d, "tam": tam})
@@ -427,7 +467,7 @@ def valor(v, hondo=0):
             out["tipo"] = re.sub(r"\bunsigned long\b", "std::size_t", n)
         if out.get("clase") == "mapa":
             out.pop("bytes", None)
-        if out.get("clase") == "otro" and n.startswith("std::"):
+        if out.get("clase") in ("otro", "cerrojo", "hilo", "guarda") and n.startswith("std::"):
             out.pop("bytes", None)
     else:
         out.update(clase="otro", valor=str(v)[:60])
@@ -477,6 +517,21 @@ def de_clase(v, t, nt, dir_, hondo):
         return opcional(v, t, dir_, hondo)
     if nt.startswith("std::variant<"):
         return variante(v, t, dir_, hondo)
+    if nt == "std::mutex":
+        # un pthread_mutex_t: __lock (0: libre) en +0 y __owner (el número del hilo del sistema) en +8
+        cerrado, dueno = int.from_bytes(lee(dir_, 4), "little"), int.from_bytes(lee(dir_ + 8, 4), "little")
+        return {"clase": "cerrojo", "cogido": cerrado != 0, "de": hilo_de_lwp(dueno) if cerrado else 0}
+    if re.match(r"std::(j?thread)$", nt):
+        p = int(v["_M_thread"]["_M_id"]["_M_thread"]) if nt == "std::jthread" else int(v["_M_id"]["_M_thread"])
+        return {"clase": "hilo", "hilo": hilo_de_pthread(p) if p else 0, "unido": p == 0}
+    if re.match(r"std::(lock_guard|scoped_lock|unique_lock)<std::mutex>$", nt):
+        try:
+            return {"clase": "guarda", "ptr": int(v["_M_device"]) if v["_M_device"].type.code == gdb.TYPE_CODE_PTR else int(v["_M_device"].address)}
+        except gdb.error:
+            pass
+    if re.match(r"std::atomic<(int|long|unsigned int|unsigned long|bool)>$", nt):
+        x = valor(v["_M_i"] if "bool" not in nt else v["_M_base"]["_M_i"], hondo + 1)
+        return {"clase": x["clase"], "valor": x["valor"], "atomico": True}
     if nt.startswith("std::"):
         return {"clase": "otro", "valor": "…"}
     campos = []
@@ -639,8 +694,9 @@ def funciones_del_programa():
                 while b is not None and b.function is None:
                     b = b.superblock
                 s = b.function if b is not None else None
-                if s is not None and (s.name or "").startswith("operator()") and s.symtab is not None and s.symtab.fullname() in ARCHIVOS and (s.name, s.line) not in vistas:
-                    vistas.add((s.name, s.line))
+                # gdb da a las lambdas la línea 0: dos lambdas distintas se distinguen por dónde empieza su código
+                if s is not None and (s.name or "").startswith("operator()") and s.symtab is not None and s.symtab.fullname() in ARCHIVOS and (s.name, b.start) not in vistas:
+                    vistas.add((s.name, b.start))
                     out.append(s)
         except (RuntimeError, gdb.error):
             pass
@@ -961,12 +1017,30 @@ def limpia_eventos():
     return out
 
 
-def guarda():
+def nota_hilos():
+    for t in hilos_vivos():
+        if t.num not in conocidos:
+            conocidos.add(t.num)
+            nuevos.add(t.num)
+            varios[0] = True
+
+
+conocidos = {1}
+
+
+def guarda(actual=1):
+    nota_hilos()
     ev = limpia_eventos()
     p = pila()
     if not p:
         return
-    paso = {"linea": p[0]["linea"], "pila": p, "monton": pinta_monton(p), "escribe": lo_escrito()}
+    otros = pilas(actual) if varios[0] else []
+    paso = {"linea": p[0]["linea"], "pila": p, "monton": pinta_monton(p + [m for h in otros for m in h["pila"]]), "escribe": lo_escrito()}
+    if varios[0]:
+        paso["hilo"] = actual
+        paso["hilos"] = otros
+        if actual in esperas:
+            paso["espera"] = que_espera(actual)
     if ev:
         paso["eventos"] = ev
     if devuelto:
@@ -1022,38 +1096,132 @@ def al_llegar():
             pass
 
 
-guarda()
+# ── los hilos: turnos fijos ──────────────────────────────────────────────────────────────────────────
+# Con varios hilos, gdb para a todos y deja avanzar solo al que le toca (scheduler-locking). Los turnos son
+# fijos, una línea cada uno por orden de nacimiento, para que la traza sea la misma en cada máquina. Un hilo
+# que se pone a esperar (un cerrojo cogido, un join) cae en una de estas paradas: se apunta qué espera y le
+# toca a otro; vuelve a tener turno cuando la palabra de memoria que espera ha cambiado.
+esperas = {}       # hilo → (clase, dirección, valor que espera que cambie)
+
+
+def al_esperar(e):
+    """La parada en la entrada de una espera (futex, FUTEX_WAIT): se apunta qué palabra espera el hilo."""
+    if isinstance(e, gdb.BreakpointEvent) and ESPERA[0] is not None and ESPERA[0] in e.breakpoints:
+        t = gdb.selected_thread().num
+        esperas[t] = (registro("rdi"), registro("rdx") & 0xFFFFFFFF)
+        ver("espera", t, esperas[t])
+
+
+ESPERA = [None]
+gdb.events.stop.connect(al_esperar)
+
+
+def puede(n):
+    e = esperas.get(n)
+    if e is None:
+        return True
+    d, x = e
+    return int.from_bytes(lee(d, 4), "little") != x
+
+
+def que_espera(n):
+    """Lo que espera un hilo parado, dicho para el lector: un cerrojo (y quién lo tiene) o que acabe otro hilo."""
+    d, x = esperas[n]
+    for t in hilos_vivos():
+        try:
+            h = int.from_bytes(t.handle(), "little")
+        except (gdb.error, RuntimeError):
+            continue
+        if t.num != n and 0 <= d - h < 4096:
+            return {"tipo": "hilo", "de": t.num}
+    # un cerrojo (pthread_mutex_t): __owner, el hilo del sistema que lo tiene, en +8
+    return {"tipo": "cerrojo", "dir": d, "de": hilo_de_lwp(int.from_bytes(lee(d + 8, 4), "little"))}
+
+
+varios = [False]   # ¿ha habido alguna vez más de un hilo? (si no, la traza es como siempre)
+nuevos = set()     # hilos que han nacido pero aún no han llegado al programa
+
+
+def pilas(actual):
+    out = []
+    for t in hilos_vivos():
+        if t.num == actual:
+            continue
+        t.switch()
+        h = {"hilo": t.num, "pila": [] if t.num in nuevos else pila()}
+        if t.num in esperas:
+            h["espera"] = que_espera(t.num)
+        if t.num in nuevos:
+            h["nuevo"] = True
+        out.append(h)
+    hilo(actual).switch()
+    return out
+
+
+# una espera de verdad: la llamada al sistema futex, a la entrada ($rax = -ENOSYS) y con FUTEX_WAIT (0) o
+# FUTEX_WAIT_BITSET (9); las demás (despertar a otros) siguen sin parar
+gdb.execute("catch syscall futex", to_string=True)
+ESPERA[0] = gdb.breakpoints()[-1]
+ESPERA[0].condition = "(long) $rax == -38 && (($rsi & 127) == 0 || ($rsi & 127) == 9)"
+ESPERA[0].silent = True
+gdb.execute("set scheduler-locking on", to_string=True)
+
+
+def un_paso(modo):
+    """Una línea del hilo elegido: next («next»), seguir tras una espera («sigue») o llegar al programa («empieza»)."""
+    t = gdb.selected_thread().num
+    if modo == "empieza":
+        gdb.execute("continue", to_string=True)
+    elif modo == "next":
+        texto = gdb.execute("next", to_string=True)
+        ver("next →", texto.strip()[:200], gdb.newest_frame().name() if vivo() and hilo(t) else "")
+    vueltas = 0
+    while vivo() and hilo(t) and t not in esperas and (not del_programa(gdb.newest_frame().find_sal()) or en_por_defecto(gdb.newest_frame())):
+        if recibidas:
+            break
+        # fuera del programa: se sale de la biblioteca hasta volver a él (o hasta otra función suya)
+        if not marcos():
+            ver("sin marcos del programa", t)
+            texto = gdb.execute("continue", to_string=True)   # main acaba el programa; otro hilo, termina
+            break
+        texto = gdb.execute("finish", to_string=True)
+        ver("finish →", texto.strip()[:80], gdb.newest_frame().name() if vivo() and hilo(t) else "-")
+        vueltas += 1
+        if vivo() and hilo(t) and t not in esperas and del_programa(gdb.newest_frame().find_sal()):
+            if any(int(e.location[1:]) == gdb.newest_frame().pc() for e in entradas):
+                break
+            # la vuelta cae justo al principio de otra línea: esa línea aún no se ha ejecutado
+            if gdb.newest_frame().pc() == gdb.newest_frame().find_sal().pc:
+                break
+            texto = gdb.execute("next", to_string=True)
+            ver("next tras finish →", gdb.newest_frame().name() if vivo() and hilo(t) else "-")
+        if vueltas > 200:
+            break
+
+
+guarda(1)
 cortado = False
+interbloqueo = False
+actual = 1
 while vivo():
     if len(pasos) >= MAX:
         cortado = True
         break
+    nota_hilos()
+    hs = [t.num for t in hilos_vivos()]
+    # el turno: el siguiente hilo, por orden de nacimiento, que pueda avanzar (el mismo si es el único)
+    orden = [n for n in hs if n > actual] + [n for n in hs if n <= actual]
+    elegido = next((n for n in orden if puede(n)), None)
+    if elegido is None:
+        interbloqueo = True   # todos esperan algo que nadie va a hacer
+        break
+    hilo(elegido).switch()
+    modo = "empieza" if elegido in nuevos else ("sigue" if elegido in esperas else "next")
+    esperas.pop(elegido, None)
+    nuevos.discard(elegido)
+    actual = elegido
     try:
-        texto = gdb.execute("next", to_string=True)
-        ver("next →", texto.strip()[:200], gdb.newest_frame().name() if vivo() else "")
-        vueltas = 0
-        while vivo() and (not del_programa(gdb.newest_frame().find_sal()) or en_por_defecto(gdb.newest_frame())):
-            if recibidas:
-                break
-            f = gdb.newest_frame()
-            # fuera del programa: se sale de la biblioteca hasta volver a él (o hasta otra función suya)
-            if not marcos():
-                ver("sin marcos del programa", [x.name() for x in iter(lambda f=[gdb.newest_frame()]: (f.__setitem__(0, f[0].older()) or f[0]) if f[0] else None, None)][:12])
-                texto = gdb.execute("continue", to_string=True)
-                break
-            texto = gdb.execute("finish", to_string=True)
-            ver("finish →", texto.strip()[:80], gdb.newest_frame().name() if vivo() else "-", gdb.newest_frame().find_sal().line if vivo() else "")
-            vueltas += 1
-            if vivo() and del_programa(gdb.newest_frame().find_sal()):
-                if any(int(e.location[1:]) == gdb.newest_frame().pc() for e in entradas):
-                    break
-                # la vuelta cae justo al principio de otra línea: esa línea aún no se ha ejecutado
-                if gdb.newest_frame().pc() == gdb.newest_frame().find_sal().pc:
-                    break
-                texto = gdb.execute("next", to_string=True)
-                ver("next tras finish →", gdb.newest_frame().name() if vivo() else "-", gdb.newest_frame().find_sal().line if vivo() else "")
-            if vueltas > 200:
-                break
+        un_paso(modo)
     except gdb.error as e:
         ver("error", e)
         break
@@ -1064,10 +1232,13 @@ while vivo():
         # si la señal llega dentro de una función que aún no se ha enseñado, se enseña ese momento
         ms = marcos()
         if pasos and ms and [nombre_de(m[0]) for m in ms] != [m["funcion"] for m in pasos[-1]["pila"]]:
-            guarda()
+            guarda(actual)
         break
-    al_llegar()
-    guarda()
+    if not hilo(actual):
+        continue          # el hilo ha terminado: no hay línea que enseñar; lo cuenta el paso siguiente
+    if actual not in esperas:
+        al_llegar()
+    guarda(actual)
 
 ult = pasos[-1]["linea"] if pasos else None
 termina = {"linea": ult, "eventos": []}
@@ -1077,6 +1248,13 @@ if senal:
         termina["linea"] = ms[0][1]
     termina["senal"] = senal
     termina["eventos"] = [e for e in limpia_eventos() if e["tipo"] == "lanza"]
+    try:
+        gdb.execute("kill", to_string=True)
+    except gdb.error:
+        pass
+elif interbloqueo:
+    termina["interbloqueo"] = True
+    termina["eventos"] = limpia_eventos()
     try:
         gdb.execute("kill", to_string=True)
     except gdb.error:
@@ -1118,8 +1296,12 @@ def sin_rebotes(ps):
 
 
 pasos = sin_rebotes(pasos)
+if varios[0]:
+    for p in pasos:
+        p.setdefault("hilo", 1)
+        p.setdefault("hilos", [])
 resto = lo_escrito() if os.path.exists(SALIDA) else ""
 with open(SALIDA, "rb") as f:
     todo = f.read().decode("utf-8", "replace")
 with open(os.environ["RASTRO_JSON"], "w", encoding="utf-8") as f:
-    json.dump({"pasos": pasos, "fin": termina, "cortado": cortado, "salida": todo, "codigo_salida": None if senal else fin.get("codigo")}, f, ensure_ascii=False)
+    json.dump({"hilos": varios[0], "pasos": pasos, "fin": termina, "cortado": cortado, "salida": todo, "codigo_salida": None if senal else fin.get("codigo")}, f, ensure_ascii=False)

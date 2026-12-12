@@ -31,6 +31,11 @@ pre.tc-codigo{ margin:0; font:400 14px/1.85 var(--mono); overflow-x:auto; backgr
 .tc .ln.activa .fl{ color:var(--acento); }
 .tc .ln.error{ background:#F3E3E6; border-left-color:var(--acento); }
 .tc .ln.aviso{ background:#FBF0D5; border-left-color:#B8862B; }
+.tc .ln.otro{ border-left-color:var(--monton); background:var(--montonsuave); }
+.tc .ln.otro .fl{ color:var(--monton); font-weight:700; }
+.tc-hilo{ font:600 10.5px/1.3 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--monton); margin:12px 0 4px; }
+.tc-hilo:first-child{ margin-top:0; }
+.tc-hilo.toca{ color:var(--acento); }
 .tc .ln.archivo{ font-weight:600; color:var(--acento); background:rgba(0,0,0,.035); margin-top:2px; }
 .tc .kw{ color:var(--acento); font-weight:600; } .tc .ty{ color:var(--oscuro); } .tc .str{ color:#4A5A2A; }
 .tc .num{ color:#1E4A6B; } .tc .com{ color:var(--filete); font-style:italic; } .tc .pp{ color:#7A5A1F; }
@@ -188,13 +193,15 @@ function texto(v) {
     case "variante": return texto(v.dentro);
     case "mapa": return "{" + v.nodos.map(x => texto(x.clave) + ("valor" in x ? ": " + texto(x.valor) : "")).join(", ") + "}";
     case "char": return "'" + v.valor + "'";
+    case "cerrojo": return v.cogido ? "cogido por el hilo " + v.de : "libre";
+    case "hilo": return v.unido ? "sin hilo" : v.hilo ? "hilo " + v.hilo : "hilo terminado";
     default: return String(v.valor);
   }
 }
 const pares = b => (b || "").match(/../g) || [];
 const bytesHtml = (b, max = 8) => { const p = pares(b); return '<span class="bytes">' + p.slice(0, max).map(x => "<span>" + x + "</span>").join("") + (p.length > max ? "…" : "") + "</span>"; };
 const simple = v => ["entero", "real", "bool", "char", "otro"].includes(v.clase);
-const apunta = v => ["puntero", "ref", "dueno", "compartido"].includes(v.clase);
+const apunta = v => ["puntero", "ref", "dueno", "compartido", "guarda"].includes(v.clase);
 const clave = v => v.nombre + ":" + v.linea;
 
 function render({ model, el }) {
@@ -242,6 +249,10 @@ function dibuja(el, C, D) {
   const enlaza = errores.length > 0 && errores.every(p => p.enlazador);
   const total = compila ? pasos.length + 1 : marcas.length + 1;
   let k = 0, timer = null;
+  // varios hilos: cada paso es el turno de uno (paso.hilo); los demás van en paso.hilos, con su pila
+  const HILOS = pasos.some(p => p.hilo);
+  const todas = paso => paso.pila.concat(...(paso.hilos || []).map(h => h.pila));
+  const deHilo = (j, h) => { const P = pasos[j]; if (!P) return null; if (P.hilo === h) return P.pila; const x = (P.hilos || []).find(y => y.hilo === h); return x ? x.pila : null; };
 
   // ── quién es quién ──
   function destino(dir, paso, crudo) {
@@ -254,7 +265,7 @@ function dibuja(el, C, D) {
       if (v.clase === "array" && v.elementos.length) return nombre + "[" + Math.floor((dir - v.dir) / v.elementos[0].tam) + "]";
       return nombre;
     };
-    for (const m of paso.pila) for (const v of m.variables) { const n = dentro(v, v.nombre); if (n) return { nombre: n, muerta: v.muerta, funcion: m.funcion }; }
+    for (const m of todas(paso)) for (const v of m.variables) { const n = dentro(v, v.nombre); if (n) return { nombre: n, muerta: v.muerta, funcion: m.funcion }; }
     const n = (paso.monton || []).findIndex(b => dir >= b.dir && dir < b.dir + Math.max(b.tam, 1));
     if (n < 0) { const h = historia.find(e => dir >= e.dir && dir < e.dir + Math.max(e.tam, 1)); return h ? { nombre: h.nombre, funcion: h.funcion, muerta: true } : null; }
     const b = paso.monton[n];
@@ -323,14 +334,15 @@ function dibuja(el, C, D) {
   }
 
   // ── el programa y la terminal ──
-  function pintaCodigo(linea, clase) {
+  function pintaCodigo(linea, clase, otros) {
     const hasta = compila ? 0 : k;
     q(".tc-codigo").innerHTML = lineas.map((l, n) => {
+      const ot = !clase && otros && otros[n + 1] && n + 1 !== linea ? otros[n + 1] : null;
       const act = n + 1 === linea, es = p => p.marcas.some(m => m.principal && m.linea === n + 1);
       const error = !compila && errores.some(es), aviso = D.compilacion.piezas.some(es);
       const arch = /^\/\/ ── (\S+) ──$/.exec(l);
       let h = arch ? '<span class="ln archivo"><span class="fl"></span><span class="no"></span><span>▤ ' + esc(arch[1]) + "</span></span>"
-        : '<span class="ln' + (act ? " " + (clase || "activa") : error ? " error" : aviso ? " aviso" : "") + '"><span class="fl">' + (act ? "▶" : error || aviso ? "!" : "") + '</span><span class="no">' + (varios && ARCH[n + 1] ? ARCH[n + 1].k : n + 1) + "</span><span>" + (colorea(l) || " ") + "</span></span>";
+        : '<span class="ln' + (act ? " " + (clase || "activa") : ot ? " otro" : error ? " error" : aviso ? " aviso" : "") + '"><span class="fl">' + (act ? "▶" : ot ? ot.join("") : error || aviso ? "!" : "") + '</span><span class="no">' + (varios && ARCH[n + 1] ? ARCH[n + 1].k : n + 1) + "</span><span>" + (colorea(l) || " ") + "</span></span>";
       marcas.slice(0, hasta).forEach((m, i) => {
         if (m.linea !== n + 1) return;
         const e = m.etiqueta.length > 70 ? m.etiqueta.slice(0, 68) + "…" : m.etiqueta;
@@ -357,7 +369,7 @@ function dibuja(el, C, D) {
     if (fin) {
       h += esc(D.ejecucion.salida.slice(escrito.length));
       if (!h.endsWith("\n")) h += "\n";
-      h += '<span class="fin">' + (D.ejecucion.senal ? "(el programa se para: " + esc(D.ejecucion.senal) + ")" : "(el programa termina con el código " + D.ejecucion.codigo_salida + ")") + "</span>";
+      h += '<span class="fin">' + (D.fin && D.fin.interbloqueo ? "(el programa se queda colgado: hay que pararlo a mano)" : D.ejecucion.senal ? "(el programa se para: " + esc(D.ejecucion.senal) + ")" : "(el programa termina con el código " + D.ejecucion.codigo_salida + ")") + "</span>";
     }
     q(".tc-term").innerHTML = h;
   }
@@ -400,9 +412,11 @@ function dibuja(el, C, D) {
   function pintaMemoria(paso, antes) {
     const previa = {};
     if (antes) antes.pila.forEach(m => m.variables.forEach(v => { previa[m.marco + m.funcion + clave(v)] = v; }));
+    if (antes && HILOS) (antes.hilos || []).forEach(x => x.pila.forEach(m => m.variables.forEach(v => { previa[m.marco + m.funcion + clave(v)] = v; })));
     let h = '<p class="tc-sec">Pila</p>';
-    paso.pila.forEach((m, i) => {
-      h += '<div class="tc-marco' + (i ? " viejo" : "") + '"><div class="tc-marco-cab"><span>' + esc(m.funcion) + "</span><span>" + (i ? "esperando en la línea " : "línea ") + LN(m.linea) + "</span></div>";
+    const espera = e => e.tipo === "cerrojo" ? "espera " + ((destino(e.dir, paso) || {}).nombre || "un cerrojo") : "espera al hilo " + e.de;
+    const deUno = (pila, apagado) => pila.forEach((m, i) => {
+      h += '<div class="tc-marco' + (i || apagado ? " viejo" : "") + '"><div class="tc-marco-cab"><span>' + esc(m.funcion) + "</span><span>" + (i ? "esperando en la línea " : "línea ") + LN(m.linea) + "</span></div>";
       if (!m.variables.length) h += '<div class="tc-var"><span class="tc-vacio">sin variables</span></div>';
       m.variables.forEach(v => {
         const ant = previa[m.marco + m.funcion + clave(v)];
@@ -414,6 +428,15 @@ function dibuja(el, C, D) {
       });
       h += "</div>";
     });
+    if (!HILOS) deUno(paso.pila, false);
+    else {
+      h += '<p class="tc-hilo toca">Hilo ' + paso.hilo + (paso.hilo === 1 ? " · main" : "") + " · " + (paso.espera ? espera(paso.espera) : "le toca") + "</p>";
+      deUno(paso.pila, false);
+      (paso.hilos || []).forEach(x => {
+        h += '<p class="tc-hilo">Hilo ' + x.hilo + (x.hilo === 1 ? " · main" : "") + " · " + (x.nuevo ? "todavía no ha empezado" : x.espera ? espera(x.espera) : "espera su turno") + "</p>";
+        deUno(x.pila, true);
+      });
+    }
     const bs = paso.monton || [];
     if (bs.length) h += '<p class="tc-sec">Montón</p>';
     bs.forEach((b, i) => {
@@ -434,7 +457,7 @@ function dibuja(el, C, D) {
     });
     q(".tc-mem").innerHTML = h;
     const nv = bs.filter(b => b.vivo).length;
-    q(".tc-mem-tam").textContent = paso.pila.length + (paso.pila.length === 1 ? " marco" : " marcos") + (nv ? " · " + nv + " en el montón" : "");
+    q(".tc-mem-tam").textContent = (HILOS ? (1 + (paso.hilos || []).length) + ((paso.hilos || []).length ? " hilos" : " hilo") : paso.pila.length + (paso.pila.length === 1 ? " marco" : " marcos")) + (nv ? " · " + nv + " en el montón" : "");
   }
 
   // ── la narración ──
@@ -529,7 +552,7 @@ function dibuja(el, C, D) {
   // el objeto de tipo «clase» que vive en dir: una variable o un campo (el primer campo comparte dirección con su objeto)
   function objetoEn(dir, clase, paso) {
     const tipo = s => String(s || "").replace(/^const /, "");
-    for (const m of paso.pila) for (const v of m.variables) {
+    for (const m of todas(paso)) for (const v of m.variables) {
       if (v.muerta || v.clase === "ref" || v.nombre === "this") continue;
       if (v.dir === dir && tipo(v.tipo) === clase) return { nombre: v.nombre };
       for (const f of v.campos || []) if (f.dir === dir && tipo(f.tipo) === clase) return { nombre: v.nombre + "." + f.nombre };
@@ -557,6 +580,9 @@ function dibuja(el, C, D) {
     if (v.clase === "puntero") return v.ptr ? ", un puntero a " + cod(d ? d.nombre : hex(v.ptr)) : ", un puntero que no señala a nada";
     if (v.clase === "objeto" && v.lambda) return ", una <b>lambda</b>" + (v.campos.length ? ", que se lleva " + lista(v.campos.map(c => c.clase === "ref" ? cod(c.nombre) + " por referencia: guarda su dirección" : "su propia copia de " + cod(c.nombre + " = " + texto(c)))) : ": no se lleva nada, solo sabe qué hacer");
     if (v.clase === "objeto") return ", un objeto de tipo " + cod(v.tipo) + (v.campos.length ? ", con " + lista(v.campos.map(c => cod(c.nombre + " = " + (apunta(c) ? (c.ptr ? "→ " + ((destino(c.ptr, paso, true) || {}).nombre || hex(c.ptr)).replace(/^(bloque \d+)\[0\]$/, "$1") : "vacío") : texto(c))))) : "") + v.campos.filter(c => apunta(c) && c.ptr).map(c => { const dd = destino(c.ptr, paso, true); return dd && (dd.muerta || dd.libre) ? ". Ojo: " + cod(v.nombre + "." + c.nombre) + " <b>cuelga</b>: señala " + (dd.libre ? "un bloque ya liberado" : "el " + cod(dd.nombre) + (dd.funcion ? " de " + cod(dd.funcion) : "") + ", que ya no existe") : ""; }).join("");
+    if (v.clase === "hilo") return ", de tipo " + cod(v.tipo) + (v.hilo ? ": pone en marcha el <b>hilo " + v.hilo + "</b>, con su propia pila. Todavía no ha empezado: avanzará cuando le toque" : "");
+    if (v.clase === "cerrojo") return ", de tipo " + cod(v.tipo) + ", " + (v.cogido ? "cogido por el hilo " + v.de : "libre") + ": un <b>cerrojo</b>, que solo puede tenerlo un hilo a la vez";
+    if (v.clase === "guarda") return ", que coge el cerrojo " + cod(d ? d.nombre : "?") + ": mientras " + cod(v.nombre) + " exista, ningún otro hilo puede cogerlo";
     if (v.clase === "string" && v.local && C.sso) return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + ": el texto cabe dentro de la propia variable, sin tocar el montón";
     if ((v.clase === "string" && !v.local) || (v.clase === "vector" && v.ptr)) mencionados.add(v.ptr);
     if ((v.clase === "string" && !v.local) || (v.clase === "vector" && v.ptr)) return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + ". En la pila ocupa " + v.tam + " bytes; lo que guarda está en " + bloqueDe(v.ptr, paso) + " del montón";
@@ -573,6 +599,10 @@ function dibuja(el, C, D) {
     if (!compila) return narraError(i);
     if (i === pasos.length) {
       const F = D.fin, ult = pasos[pasos.length - 1];
+      if (F.interbloqueo) {
+        const est = [{ hilo: ult.hilo, espera: ult.espera }, ...(ult.hilos || [])].filter(h => h.espera).sort((x, y) => x.hilo - y.hilo);
+        return "Nadie puede avanzar: " + lista(est.map(h => "el hilo " + h.hilo + " espera " + (h.espera.tipo === "cerrojo" ? (d => cod(d ? d.nombre : "un cerrojo"))(destino(h.espera.dir, ult)) + ", que tiene el hilo " + h.espera.de : "a que termine el hilo " + h.espera.de))) + ". Cada uno espera algo que tiene otro: es un <b>interbloqueo</b>, y el programa se queda parado para siempre. El visualizador lo corta aquí.";
+      }
       if ((F.senal || D.ejecucion.senal) && enVuelo(pasos.length + 1)) { const l = (F.eventos || []).find(e => e.tipo === "lanza"); return (l ? (l.linea ? "Línea " + LN(l.linea) + ": " : "") + "<b>se lanza una excepción</b>, un " + cod(l.clase) + (l.que ? " con el mensaje " + cod('"' + l.que + '"') : "") + ". " : "") + "Nadie la recoge: cuando sale de " + cod("main") + ", se llama a " + cod("std::terminate") + ", que para el programa con la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || "."); }
       if (F.senal || D.ejecucion.senal) return "El programa se para" + (F.linea ? " en la línea " + LN(F.linea) + (ult.pila.length > 1 ? ", dentro de " + cod(ult.pila[0].funcion) : "") : "") + ": el sistema le manda la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || ".");
       const mueren = (F.eventos || []).filter(e => e.tipo === "muere" && !/^std::/.test(e.clase)), libera = (F.eventos || []).filter(e => e.tipo === "libera").length;
@@ -581,9 +611,30 @@ function dibuja(el, C, D) {
       return (mueren.length ? "Termina el último destructor. " : "") + cod("main") + " ha terminado: su marco desaparece de la pila" + (ult.pila[ult.pila.length - 1].variables.length ? ", y con él todas sus variables" : "") + (libera ? ". Se " + (libera === 1 ? "libera el bloque" : "liberan los " + libera + " bloques") + " del montón, sin que nadie lo pida" : "") + (perdidos ? ". En el montón " + (perdidos === 1 ? "queda un bloque" : "quedan " + perdidos + " bloques") + " <b>sin liberar</b>" : "") + "." +
         (salida ? " En la terminal escribe " + cod(salida.replace(/\n/g, "↵")) + "." : "") + " El programa acaba con el código de salida " + cod(D.ejecucion.codigo_salida) + ".";
     }
-    const p = pasos[i], a = i ? pasos[i - 1] : null, out = [];
+    const p = pasos[i], out = [], pre = [];
+    let a = i ? pasos[i - 1] : null, arranca = false;
     TX = p;
     if (!a) return "El programa empieza por " + cod("main") + ". Su <b>marco</b> ya está en la pila, todavía sin variables.";
+    if (HILOS) {
+      // se compara con cómo estaba ESTE hilo justo antes de su turno: lo que han cambiado los otros ya lo contaron ellos
+      const antes = a, vivos = new Set([p.hilo, ...(p.hilos || []).map(h => h.hilo)]);
+      [antes.hilo, ...(antes.hilos || []).map(h => h.hilo)].forEach(h => { if (!vivos.has(h)) pre.push("El <b>hilo " + h + "</b> ha terminado: su pila desaparece."); });
+      const suya = deHilo(i - 1, p.hilo);
+      let ult = null;
+      for (let j = i - 1; j >= 0 && !ult; j--) if (pasos[j].hilo === p.hilo) ult = pasos[j];
+      if (!suya || !suya.length) { arranca = true; a = { pila: [], monton: antes.monton, linea: p.linea, hilos: [] }; pre.push("Turno del <b>hilo " + p.hilo + "</b>, que arranca: tiene su propia pila."); }
+      else {
+        if (p.hilo !== antes.hilo) pre.push("<b>Turno del hilo " + p.hilo + "</b>" + (p.hilo === 1 ? ", el de " + cod("main") : "") + ".");
+        a = { pila: suya, monton: antes.monton, linea: suya[0].linea, hilos: [], vuelve: p.hilo === antes.hilo ? antes.vuelve : undefined };
+      }
+      if (ult && ult.espera && !p.espera) pre.push(ult.espera.tipo === "cerrojo" ? (() => { const d = destino(ult.espera.dir, p); return "Ya puede seguir: " + cod(d ? d.nombre : "el cerrojo") + " está libre, y ahora lo coge él."; })() : vivos.has(ult.espera.de) || !pre.some(x => x.includes("hilo " + ult.espera.de + "</b> ha terminado")) ? "Ya puede seguir: el hilo " + ult.espera.de + " ha terminado." : "Ya puede seguir.");
+      if (p.espera) {
+        const e = p.espera;
+        if (e.tipo === "cerrojo") { const d = destino(e.dir, p); return pre.concat("Línea " + LN(p.linea) + ": quiere coger " + cod(d ? d.nombre : "el cerrojo") + ", pero lo tiene el hilo " + e.de + ": se queda <b>esperando</b>, sin avanzar, hasta que lo suelte.").join(" "); }
+        const j = p.pila.flatMap(m => m.variables).find(v => v.clase === "hilo" && v.hilo === e.de);
+        return pre.concat("Línea " + LN(p.linea) + ": " + (j ? cod(j.nombre) + " va a morir, y su destructor espera a que termine el hilo " + e.de : "espera a que termine el hilo " + e.de) + ": el hilo " + p.hilo + " se queda <b>esperando</b>.").join(" ");
+      }
+    }
     const sigueEn = a.pila.filter(m => p.pila.some(x => mismo(x, m)));
     const idas = a.pila.filter(m => !sigueEn.includes(m)), nuevos = p.pila.filter(m => !a.pila.some(x => mismo(x, m)));
     // el mismo destructor o constructor, llamado dos veces seguidas en el mismo sitio de la pila
@@ -681,6 +732,11 @@ function dibuja(el, C, D) {
         }
         if (v.clase === "opcional" && w.clase === "opcional" && v.tiene !== w.tiene) { hechos.push(cod(v.nombre) + (v.tiene ? " deja de estar vacío: pasa a valer " + cod(texto(v)) : " se queda vacío: el " + cod(texto(w)) + " que guardaba deja de existir")); return; }
         if (v.clase === "variante" && w.clase === "variante" && v.indice !== w.indice) { hechos.push(cod(v.nombre) + " pasa a guardar un " + cod(v.tipos[v.indice]) + ", " + cod(texto(v)) + ": el " + cod(w.tipos[w.indice]) + " que había deja de existir y su sitio es ahora del " + cod(v.tipos[v.indice])); return; }
+        if (HILOS && v.clase === "ref" && w.clase === "ref" && v.ptr === w.ptr && v.vale && w.vale && simple(v.vale) && texto(v.vale) !== texto(w.vale) && !p.pila.some(x => x.variables.some(u => u.dir === v.ptr))) {
+          const r = destino(v.ptr, p);
+          hechos.push("a través de " + cod(v.nombre) + ", " + (r ? "el " + cod(r.nombre) + " de " + cod(r.funcion) : "lo que señala") + " pasa a valer " + cod(texto(v.vale)));
+          return;
+        }
         if (v.bytes === w.bytes) return;
         if (v.clase === "objeto" && m !== p.pila[0] && p.pila[0].variables.some(r => r.nombre === "this" && r.ptr === v.dir)) return;
         if (v.clase === "objeto" && w.campos) v.campos.forEach((c, j) => { if (w.campos[j] && c.bytes !== w.campos[j].bytes) hechos.push(cod(v.nombre + "." + c.nombre) + nuevoValor(c, w.campos[j], p, false)); });
@@ -694,7 +750,7 @@ function dibuja(el, C, D) {
           hechos.push((via && via.nombre === v.nombre ? "a través de la referencia, el " + cod(v.nombre) + " de " + cod(m.funcion) : (via ? "a través de la referencia " + cod(via.nombre) + ", " : "") + cod(v.nombre) + (tocayo ? " (el de " + cod(m.funcion) + ")" : "")) + " pasa a valer " + cod(texto(v)) + (otro && !via ? ", y el " + cod(v.nombre) + " de " + cod(tocayo.funcion) + " sigue valiendo " + cod(texto(otro)) : ""));
         }
       });
-      if (salen.length) { const dl = (lineas[salen[0].linea - 1] || "").trim(); adios = lista(salen.map(v => cod(v.nombre))) + (salen.length === 1 ? " desaparece" : " desaparecen") + (salen.length === 1 && /^for \(/.test(dl) ? ": vivía solo dentro del bucle" : salen.length === 1 && /^if \(/.test(dl) ? ": vivía solo dentro del " + cod("if") : ": se han cerrado las { } en las que " + (salen.length === 1 ? "vivía" : "vivían")); }
+      if (salen.length) { const dl = (lineas[salen[0].linea - 1] || "").trim(), suelta = salen.filter(v => v.clase === "guarda").map(v => { const r = destino(v.ptr, a); return r ? cod(r.nombre) : "el cerrojo"; }); adios = lista(salen.map(v => cod(v.nombre))) + (salen.length === 1 ? " desaparece" : " desaparecen") + (suelta.length ? " y suelta " + lista(suelta) : "") + (salen.length === 1 && /^for \(/.test(dl) ? ": vivía solo dentro del bucle" : salen.length === 1 && /^if \(/.test(dl) ? ": vivía solo dentro del " + cod("if") : ": se han cerrado las { } en las que " + (salen.length === 1 ? "vivía" : "vivían")); }
     });
     hechos.push(...cambiosDelMonton(a, p));
     (p.monton || []).forEach((b, n) => {
@@ -719,8 +775,11 @@ function dibuja(el, C, D) {
     if (tarde) out.push("Después, " + adios + ".");
     if (!out.length && base && /[{]$/.test((lineas[a.linea - 1] || "").trim()) && a.pila[0].linea === a.linea && (i === 1 || !pasos[i - 2].pila.some(m => mismo(m, a.pila[0])) || (a.vuelve && a.pila.length > 1 && partes(a.pila[0].funcion) && pasos[i - 2].pila.length === a.pila.length)))
       out.push("Empieza " + (partes(p.pila[0].funcion) ? "el cuerpo " + (partes(p.pila[0].funcion).muere ? "del destructor" : "del constructor") : p.pila[0].funcion === "la lambda" ? "el cuerpo de la lambda" : cod(p.pila[0].funcion)) + ".");
+    // con hilos: el paso de después de llegar a la función es la llave de apertura, como en un solo hilo
+    if (!out.length && HILOS && !arranca && a.pila.length && /[{]$/.test((lineas[a.linea - 1] || "").trim()) && mismo(a.pila[0], p.pila[0]) && (() => { for (let j = i - 1; j >= 0; j--) if (pasos[j].hilo === p.hilo) { for (let k2 = j - 1; k2 >= 0; k2--) if (pasos[k2].hilo === p.hilo) return !pasos[k2].pila.some(m => mismo(m, a.pila[0])); return true; } return false; })())
+      out.push("Empieza " + (partes(p.pila[0].funcion) ? "el cuerpo " + (partes(p.pila[0].funcion).muere ? "del destructor" : "del constructor") : p.pila[0].funcion === "la lambda" ? "el cuerpo de la lambda" : cod(p.pila[0].funcion)) + ".");
     if (!out.length) out.push("Línea " + LN(a.linea) + ": no cambia nada de lo que se ve en la memoria.");
-    return out.join(" ");
+    return pre.concat(arranca ? out.map(s => s.replace(": encima del marco de antes aparece el suyo", ": es el primer marco de su pila")) : out).join(" ");
   }
 
   function pinta() {
@@ -731,15 +790,18 @@ function dibuja(el, C, D) {
       q(".tc-donde").textContent = enlaza ? "no enlaza" : "no compila";
       pintaTerminal(0, false);
     } else {
-      const fin = k === pasos.length, paso = pasos[Math.min(k, pasos.length - 1)], roto = fin && (D.fin.senal || D.ejecucion.senal);
-      pintaCodigo(fin ? (roto ? D.fin.linea : null) : paso.linea, roto ? "error" : null);
-      q(".tc-donde").textContent = fin ? (roto ? "se para" : "ha terminado") : "va a ejecutar la línea " + LN(paso.linea);
+      const fin = k === pasos.length, paso = pasos[Math.min(k, pasos.length - 1)], roto = fin && (D.fin.senal || D.ejecucion.senal), colgado = fin && D.fin.interbloqueo;
+      const otros = {};
+      if (HILOS) (paso.hilos || []).forEach(x => { if (x.pila.length) (otros[x.pila[0].linea] = otros[x.pila[0].linea] || []).push(x.hilo); });
+      pintaCodigo(fin ? (roto ? D.fin.linea : colgado ? paso.linea : null) : paso.linea, roto || colgado ? "error" : null, fin && !colgado ? null : otros);
+      q(".tc-donde").textContent = colgado ? "se queda colgado" : fin ? (roto ? "se para" : "ha terminado") : (HILOS ? "hilo " + paso.hilo + " · " : "") + (HILOS && paso.espera ? "espera en la línea " : "va a ejecutar la línea ") + LN(paso.linea);
       pintaTerminal(fin ? pasos.length : k + 1, fin);
-      if (fin) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La memoria está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
+      if (colgado) pintaMemoria(paso, null);
+      else if (fin) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La memoria está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
       else pintaMemoria(paso, k > 0 ? pasos[k - 1] : null);
     }
     n.innerHTML = narra(k) + (notas[k + 1] ? " " + notas[k + 1] : "");
-    n.classList.toggle("error", !compila || (k === pasos.length && !!D.ejecucion.senal));
+    n.classList.toggle("error", !compila || (k === pasos.length && (!!D.ejecucion.senal || !!D.fin.interbloqueo)));
     q(".tc-cuenta").textContent = "paso " + (k + 1) + " de " + total;
     q(".atras").disabled = k === 0;
     q(".paso").disabled = k === total - 1;

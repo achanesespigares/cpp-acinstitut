@@ -125,8 +125,15 @@ def ejecuta(entrada, programa="./programa"):
     with open(entrada or os.devnull, "rb") as e:
         p = subprocess.Popen([programa], cwd=RUTA, stdin=e, stdout=esclavo, stderr=esclavo, env={})
     os.close(esclavo)
-    trozos = []
+    import select
+    import time
+    trozos, hasta, colgado = [], time.monotonic() + 20, False
     while True:
+        listo, _, _ = select.select([maestro], [], [], max(0, hasta - time.monotonic()))
+        if not listo:
+            colgado = True   # un programa que no acaba (dos hilos que se esperan el uno al otro)
+            p.kill()
+            break
         try:
             b = os.read(maestro, 4096)
         except OSError:
@@ -136,6 +143,8 @@ def ejecuta(entrada, programa="./programa"):
         trozos.append(b)
     os.close(maestro)
     rc = p.wait(timeout=20)
+    if colgado:
+        return {"salida": b"".join(trozos).decode("utf-8", "replace").replace("\r\n", "\n"), "codigo_salida": None, "colgado": True}
     out = {"salida": b"".join(trozos).decode("utf-8", "replace").replace("\r\n", "\n"), "codigo_salida": rc}
     if rc < 0:
         out.update(senal=signal.Signals(-rc).name, codigo_salida=None)
@@ -176,7 +185,13 @@ def traza(ruta):
             sys.exit(f"{ruta.name}: gdb no ha escrito la traza\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
         dentro = json.loads((RUTA / "traza.json").read_text(encoding="utf-8"))
         t.update({k: dentro[k] for k in ("pasos", "fin", "cortado")})
-        if dentro["salida"] != t["ejecucion"]["salida"] or dentro["codigo_salida"] != t["ejecucion"]["codigo_salida"]:
+        if dentro.get("hilos"):
+            # con varios hilos, cada ejecución de verdad reparte los turnos a su manera: lo que se enseña es la
+            # ejecución de la traza, con sus turnos fijos (una línea cada hilo)
+            t["ejecucion"] = {"salida": dentro["salida"], "codigo_salida": dentro["codigo_salida"], "turnos": True}
+            if dentro["fin"].get("interbloqueo"):
+                t["ejecucion"]["colgado"] = True
+        elif dentro["salida"] != t["ejecucion"]["salida"] or dentro["codigo_salida"] != t["ejecucion"]["codigo_salida"]:
             sys.exit(f"{ruta.name}: dentro de gdb hace otra cosa:\n{dentro['salida']!r} {dentro['codigo_salida']}\n{t['ejecucion']}\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
     destino = RAIZ / "datos" / "trazas" / (ruta.stem + ".json")
     destino.parent.mkdir(parents=True, exist_ok=True)

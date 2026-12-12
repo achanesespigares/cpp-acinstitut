@@ -1,0 +1,24 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+Vendidas: 2000000
+(código de salida 0)
+$ printf '#include <thread>\nvoid ensayar() {}\nint main() {\n    std::thread ana{ensayar};\n}\n' > sj.cpp && g++-15 -std=c++23 sj.cpp -o sj && sh -c ./sj 2>&1 | head -1
+terminate called without an active exception
+$ printf '#include <print>\n#include <thread>\n\nint main() {\n    int vendidas = 0;\n    const auto vender = [&vendidas] {\n        for (int i = 0; i < 1'\''000'\''000; i++) {\n            vendidas++;\n        }\n    };\n    {\n        std::jthread ana{vender};\n        std::jthread luis{vender};\n    }\n    std::println("Vendidas: {}", vendidas);\n}\n' > carrera.cpp && g++-15 -std=c++23 carrera.cpp -o c && for i in 1 2 3 4 5; do ./c; done | awk '{ if ($2 < 2000000) menos = 1 } END { print (menos ? "alguna vez se pierden ventas" : "no se ha perdido ninguna") }'
+alguna vez se pierden ventas
+$ g++-15 -std=c++23 -O2 carrera.cpp -o c2 && ./c2
+Vendidas: 2000000
+$ g++-15 -std=c++23 -g -fsanitize=thread carrera.cpp -o ct && setarch -R ./ct 2>&1 | grep -oE 'WARNING: ThreadSanitizer: data race' | head -1
+WARNING: ThreadSanitizer: data race
+$ printf '#include <mutex>\n#include <print>\n#include <thread>\n\nint main() {\n    std::mutex luces;\n    std::mutex sonido;\n    const auto ensaya_ana = [&luces, &sonido] {\n        const std::scoped_lock ambos{luces, sonido};\n        std::println("Ana tiene luces y sonido");\n    };\n    const auto ensaya_luis = [&luces, &sonido] {\n        const std::scoped_lock ambos{sonido, luces};\n        std::println("Luis tiene luces y sonido");\n    };\n    for (int i = 0; i < 2000; i++) {\n        std::jthread ana{ensaya_ana};\n        std::jthread luis{ensaya_luis};\n    }\n    std::println("Fin del ensayo");\n}\n' > fix.cpp && g++-15 -std=c++23 fix.cpp -o fix && timeout 60 ./fix | tail -1
+Fin del ensayo
+$ printf '#include <atomic>\nstd::atomic<int> v{0};\nvoid f() { v.fetch_add(1); }\n' > at.cpp && g++-15 -std=c++23 -O2 -c at.cpp && objdump -d -M intel --no-show-raw-insn at.o | grep -oE 'lock add'
+lock add
+$ printf '#include <numeric>\n#include <print>\n#include <thread>\n#include <vector>\n\nint main() {\n    std::vector<long> v(2'\''000'\''000, 1);\n    long a = 0;\n    long b = 0;\n    {\n        const auto mitad = v.begin() + v.size() / 2;\n        std::jthread primero{[&v, &a, mitad] { a = std::accumulate(v.begin(), mitad, 0L); }};\n        std::jthread segundo{[&v, &b, mitad] { b = std::accumulate(mitad, v.end(), 0L); }};\n    }\n    std::println("{}", a + b);\n}\n' > suma.cpp && g++-15 -std=c++23 -Wall -Wextra -O2 suma.cpp -o suma && ./suma
+2000000
+$ printf 'use std::thread;\nfn main() {\n    let mut vendidas = 0;\n    thread::scope(|s| {\n        s.spawn(|| vendidas += 1);\n        s.spawn(|| vendidas += 1);\n    });\n    println!("{vendidas}");\n}\n' > r1.rs && rustc r1.rs 2>&1 | grep -E '^error\['
+error[E0499]: cannot borrow `vendidas` as mutable more than once at a time
+$ printf 'use std::thread;\nfn main() {\n    let mut vendidas = 0;\n    let h = thread::spawn(|| vendidas += 1);\n    h.join().unwrap();\n}\n' > r3.rs && rustc r3.rs 2>&1 | grep -E '^error\['
+error[E0373]: closure may outlive the current function, but it borrows `vendidas`, which is owned by the current function
+$ printf '#include <stdio.h>\n#include <threads.h>\nmtx_t taquilla;\nint vendidas = 0;\nint vender(void *arg) {\n    (void) arg;\n    mtx_lock(&taquilla);\n    vendidas++;\n    mtx_unlock(&taquilla);\n    return 0;\n}\nint main(void) {\n    mtx_init(&taquilla, mtx_plain);\n    thrd_t ana, luis;\n    thrd_create(&ana, vender, NULL);\n    thrd_create(&luis, vender, NULL);\n    thrd_join(ana, NULL);\n    thrd_join(luis, NULL);\n    printf("Vendidas: %%d\\n", vendidas);\n}\n' > c1.c && gcc-15 -std=c23 -Wall -Wextra c1.c -o c1 && ./c1
+Vendidas: 2
