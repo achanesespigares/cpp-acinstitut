@@ -24,6 +24,8 @@ RUTA = pathlib.Path("/tmp/mirar-y-ver-cpp")
 GXX = os.environ.get("GXX", "g++-15")
 ORDEN = [GXX, "-std=c++23", "-Wall", "-Wextra", "programa.cpp", "-o", "programa"]
 MUESTRA = ["g++"] + ORDEN[1:]          # como se enseña en el libro
+MARCA = re.compile(r"^// ── (\S+) ──$")   # separa los archivos de un programa de varios
+DESPLAZA = {"programa.cpp": 0}            # cada archivo, con su desplazamiento en el listado del libro
 ENTORNO = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/root"), "LC_ALL": "C"}
 
 
@@ -31,9 +33,10 @@ def region(sitio):
     """La línea y las columnas de un sitio del programa; None si es de la biblioteca."""
     f = sitio.get("physicalLocation", {})
     r = f.get("region", {})
-    if f.get("artifactLocation", {}).get("uri") != "programa.cpp" or "startColumn" not in r:
+    uri = f.get("artifactLocation", {}).get("uri")
+    if uri not in DESPLAZA or "startColumn" not in r:
         return None
-    return {"linea": r["startLine"], "col": r["startColumn"], "hasta": r.get("endColumn") if r.get("endLine", r["startLine"]) == r["startLine"] else None}
+    return {"linea": r["startLine"] + DESPLAZA[uri], "col": r["startColumn"], "hasta": r.get("endColumn") if r.get("endLine", r["startLine"]) == r["startLine"] else None}
 
 
 def sin_enlaces(t):
@@ -42,13 +45,58 @@ def sin_enlaces(t):
     return re.sub(r"\[([^\]]+)\]\(https?:[^)]*\)", r"\1", t)
 
 
+def partes(texto):
+    """Un programa de varios archivos llega en un solo bloque, con una línea «// ── nombre ──» delante de
+    cada archivo. Devuelve [(nombre, desplazamiento, texto)], o None si es de un solo archivo. La línea k
+    de un archivo es la línea desplazamiento + k del bloque."""
+    ls = texto.split("\n")
+    marcas = [(i, m.group(1)) for i, l in enumerate(ls) if (m := MARCA.match(l))]
+    if not marcas:
+        return None
+    out = []
+    for n, (i, nombre) in enumerate(marcas):
+        j = marcas[n + 1][0] if n + 1 < len(marcas) else len(ls)
+        cuerpo = ls[i + 1:j]
+        while cuerpo and not cuerpo[-1].strip():
+            cuerpo.pop()
+        out.append((nombre, i + 1, "\n".join(cuerpo) + "\n"))
+    return out
+
+
+def unidades():
+    """Los .cpp que se compilan, en orden; con un solo archivo, programa.cpp."""
+    return [n for n in DESPLAZA if n.endswith(".cpp")]
+
+
+def del_enlazador(texto):
+    """Los errores del enlazador no vienen en SARIF: se sacan del texto. Sin nombres de archivos temporales."""
+    piezas = []
+    for m in re.finditer(r"(?:(\S+?\.(?:cpp|o)):\(\.\w+[^)]*\): )?(undefined reference to `[^']+'|multiple definition of `[^']+')", texto):
+        msg = m.group(2).replace("`", "'")
+        if not any(p["mensaje"] == msg for p in piezas):
+            piezas.append({"nivel": "error", "codigo": None, "mensaje": msg, "marcas": [], "enlazador": True,
+                           "archivo": (m.group(1) or "").replace(".o", ".cpp") or None})
+    return piezas
+
+
 def compila(fuente):
     """(¿compila?, lo que dice GCC, sus avisos y errores en piezas)"""
+    global DESPLAZA
     if RUTA.exists():
         shutil.rmtree(RUTA)
     RUTA.mkdir(parents=True)
-    shutil.copy(fuente, RUTA / "programa.cpp")
-    r = subprocess.run(ORDEN + ["-fdiagnostics-add-output=sarif:file=piezas.sarif"], cwd=RUTA, capture_output=True, text=True, env=ENTORNO)
+    trozos = partes(pathlib.Path(fuente).read_text(encoding="utf-8"))
+    if trozos:
+        DESPLAZA = {}
+        for nombre, desp, texto in trozos:
+            (RUTA / nombre).write_text(texto, encoding="utf-8")
+            DESPLAZA[nombre] = desp
+        shutil.copy(fuente, RUTA / "programa-junto.cpp")
+    else:
+        DESPLAZA = {"programa.cpp": 0}
+        shutil.copy(fuente, RUTA / "programa.cpp")
+    orden = ORDEN[:4] + unidades() + ORDEN[-2:]
+    r = subprocess.run(orden + ["-fdiagnostics-add-output=sarif:file=piezas.sarif"], cwd=RUTA, capture_output=True, text=True, env=ENTORNO)
     piezas = []
     sarif = RUTA / "piezas.sarif"
     if sarif.exists():
@@ -64,7 +112,10 @@ def compila(fuente):
             piezas.append({"nivel": d["level"], "codigo": d["ruleId"] if d["ruleId"].startswith("-W") else None,
                            "mensaje": sin_enlaces(d["message"]["text"]), "marcas": marcas})
         sarif.unlink()
-    return r.returncode == 0, r.stderr, piezas
+    mensajes = re.sub(r"/tmp/cc\w+\.o", "(objeto)", r.stderr)
+    if r.returncode and not any(p["nivel"] == "error" for p in piezas):
+        piezas += del_enlazador(mensajes)
+    return r.returncode == 0, mensajes, piezas
 
 
 def ejecuta(entrada, programa="./programa"):
@@ -93,7 +144,7 @@ def ejecuta(entrada, programa="./programa"):
 
 def para_gdb():
     for orden in ([GXX, "-std=c++23", "-O1", "-c", str(RAIZ / "herramientas" / "vigia.cpp"), "-o", "vigia.o"],
-                  [GXX, "-std=c++23", "-g", "-O0", "programa.cpp", "vigia.o", "-o", "programa-gdb"]):
+                  [GXX, "-std=c++23", "-g", "-O0"] + unidades() + ["vigia.o", "-o", "programa-gdb"]):
         r = subprocess.run(orden, cwd=RUTA, capture_output=True, text=True, env=ENTORNO)
         if r.returncode:
             sys.exit("No compila para gdb:\n" + r.stderr)
@@ -105,13 +156,15 @@ def traza(ruta):
     entrada = entrada if entrada.exists() else None
     ok, mensajes, piezas = compila(ruta)
     t = {"codigo": ruta.read_text(encoding="utf-8"),
-         "compilacion": {"orden": " ".join(MUESTRA), "mensajes": mensajes, "piezas": piezas, "ok": ok}}
+         "compilacion": {"orden": " ".join(["g++"] + ORDEN[1:4] + unidades() + ORDEN[-2:]), "mensajes": mensajes, "piezas": piezas, "ok": ok}}
     if entrada:
         t["entrada"] = entrada.read_text(encoding="utf-8")
     if ok:
         t["ejecucion"] = ejecuta(entrada)
         para_gdb()
-        env = {"PATH": os.environ["PATH"], "RASTRO_FUENTE": str(RUTA / "programa.cpp"),
+        junto = RUTA / ("programa-junto.cpp" if (RUTA / "programa-junto.cpp").exists() else "programa.cpp")
+        env = {"PATH": os.environ["PATH"], "RASTRO_FUENTE": str(junto),
+               "RASTRO_ARCHIVOS": json.dumps({str(RUTA / n): d for n, d in DESPLAZA.items()}) if junto.name != "programa.cpp" else "",
                "RASTRO_SALIDA": str(RUTA / "salida.txt"), "RASTRO_JSON": str(RUTA / "traza.json"), "RASTRO_VER": os.environ.get("RASTRO_VER", "")}
         if entrada:
             env["RASTRO_ENTRADA"] = str(entrada.resolve())

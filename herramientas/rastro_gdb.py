@@ -25,6 +25,16 @@ import gdb
 
 
 FUENTE = os.path.realpath(os.environ["RASTRO_FUENTE"])
+# un programa de varios archivos: cada archivo con su desplazamiento dentro del listado que ve el lector
+# (las líneas «// ── nombre ──» separan los archivos); sin la variable, un solo archivo y desplazamiento 0
+ARCHIVOS = {os.path.realpath(k): v for k, v in json.loads(os.environ.get("RASTRO_ARCHIVOS") or "{}").items()} or {FUENTE: 0}
+
+
+def comb(symtab, linea):
+    """La línea de un archivo del programa, contada en el listado entero que ve el lector."""
+    if not linea or symtab is None:
+        return linea
+    return linea + ARCHIVOS.get(symtab.fullname(), 0)
 SALIDA = os.environ["RASTRO_SALIDA"]
 ENTRADA = os.environ.get("RASTRO_ENTRADA") or "/dev/null"
 MAX = int(os.environ.get("RASTRO_MAX", "1500"))
@@ -62,7 +72,7 @@ def registro(n):
 
 
 def del_programa(sal):
-    return sal is not None and sal.symtab is not None and sal.symtab.fullname() == FUENTE
+    return sal is not None and sal.symtab is not None and sal.symtab.fullname() in ARCHIVOS
 
 
 _lineas_fuente = None
@@ -96,7 +106,7 @@ def en_por_defecto(fr):
         fn = fr.function()
     except gdb.error:
         return False
-    return fn is not None and comparacion_por_defecto(fn.name, fn.line)
+    return fn is not None and comparacion_por_defecto(fn.name, comb(fn.symtab, fn.line))
 
 
 # ── el montón ───────────────────────────────────────────────────────────────────────────────────────
@@ -164,7 +174,7 @@ class Lanza(gdb.Breakpoint):
             except gdb.error:
                 break
             if del_programa(sal) and f.function() is not None:
-                ev["linea"], ev["funcion"] = sal.line, nombre_de(f)
+                ev["linea"], ev["funcion"] = comb(sal.symtab, sal.line), nombre_de(f)
                 break
             f = f.older()
         en_vuelo.append(ev)
@@ -597,26 +607,43 @@ def variante(v, t, dir_, hondo):
 
 
 # ── las funciones del programa y sus marcos ─────────────────────────────────────────────────────────
+def unidades():
+    """Las tablas de símbolos de cada .cpp del programa (con varios archivos, una por unidad)."""
+    out = [gdb.selected_frame().find_sal().symtab]
+    for ruta in ARCHIVOS:
+        if not ruta.endswith(".cpp") or ruta == out[0].fullname():
+            continue
+        for n in range(1, 500):
+            try:
+                sals = gdb.decode_line(f"{ruta}:{n}")[1]
+            except gdb.error:
+                continue
+            if sals and sals[0].symtab is not None:
+                out.append(sals[0].symtab)
+                break
+    return out
+
+
 def funciones_del_programa():
-    st = gdb.selected_frame().find_sal().symtab
     out, vistas = [], set()
-    for b in (st.global_block(), st.static_block()):
-        for s in b:
-            if s.is_function and s.symtab is not None and s.symtab.fullname() == FUENTE and (not re.match(r"(std|__gnu_cxx)::", s.name) or formatter_propio(s.name)) and (s.name, s.line) not in vistas and not comparacion_por_defecto(s.name, s.line):
-                vistas.add((s.name, s.line))
-                out.append(s)
-    # las lambdas no están en esos bloques: se buscan por las líneas del programa
-    try:
-        for x in st.linetable():
-            b = gdb.block_for_pc(x.pc)
-            while b is not None and b.function is None:
-                b = b.superblock
-            s = b.function if b is not None else None
-            if s is not None and (s.name or "").startswith("operator()") and s.symtab is not None and s.symtab.fullname() == FUENTE and (s.name, s.line) not in vistas:
-                vistas.add((s.name, s.line))
-                out.append(s)
-    except (RuntimeError, gdb.error):
-        pass
+    for st in unidades():
+        for b in (st.global_block(), st.static_block()):
+            for s in b:
+                if s.is_function and s.symtab is not None and s.symtab.fullname() in ARCHIVOS and (not re.match(r"(std|__gnu_cxx)::", s.name) or formatter_propio(s.name)) and (s.name, s.line) not in vistas and not comparacion_por_defecto(s.name, comb(s.symtab, s.line)):
+                    vistas.add((s.name, s.line))
+                    out.append(s)
+        # las lambdas no están en esos bloques: se buscan por las líneas del programa
+        try:
+            for x in st.linetable():
+                b = gdb.block_for_pc(x.pc)
+                while b is not None and b.function is None:
+                    b = b.superblock
+                s = b.function if b is not None else None
+                if s is not None and (s.name or "").startswith("operator()") and s.symtab is not None and s.symtab.fullname() in ARCHIVOS and (s.name, s.line) not in vistas:
+                    vistas.add((s.name, s.line))
+                    out.append(s)
+        except (RuntimeError, gdb.error):
+            pass
     return out
 
 
@@ -742,7 +769,7 @@ def marcos():
         except gdb.error:
             break
         if del_programa(sal) and f.function() is not None:
-            out.append((f, sal.line))
+            out.append((f, comb(sal.symtab, sal.line)))
             if f.name() == "main":
                 break
         f = f.older()
@@ -766,9 +793,10 @@ def variables(f, linea):
         for s in capa:
             if s.name.startswith("__") or s.name.startswith("<"):
                 continue
-            k = (marco, s.name, s.line)
+            sl = comb(s.symtab, s.line)
+            k = (marco, s.name, sl)
             if not s.is_argument and s.name != "this":
-                if linea != s.line and linea > s.line:
+                if linea != sl and linea > sl:
                     nacidas[k] = True
                 if k not in nacidas:
                     continue
@@ -779,12 +807,12 @@ def variables(f, linea):
                 continue
             if v["clase"] == "ref":
                 v["bytes"] = v["ptr"].to_bytes(8, "little").hex()
-            v.update(nombre=s.name, linea=s.line, argumento=s.is_argument)
+            v.update(nombre=s.name, linea=sl, argumento=s.is_argument)
             # dentro de una lambda, gdb enseña sus capturas como variables declaradas antes de la lambda
-            if nombre_de(f) == "la lambda" and not s.is_argument and (s.line == 0 or s.line < f.function().line):
+            if nombre_de(f) == "la lambda" and not s.is_argument and (s.line == 0 or sl < comb(f.function().symtab, f.function().line)):
                 v["captura"] = True
             # el objeto del método: en un constructor, sus campos no existen hasta pasar la primera línea
-            if s.name == "this" and linea != f.function().line:
+            if s.name == "this" and linea != comb(f.function().symtab, f.function().line):
                 try:
                     v["objeto"] = valor(s.value(f).dereference())
                 except (gdb.error, gdb.MemoryError):
@@ -802,7 +830,7 @@ def variables(f, linea):
             out.append(v)
     out.sort(key=lambda v: (not v["argumento"], v["linea"]))
     # las que ya no están a la vista (se ha cerrado su bloque) tendrán que volver a nacer
-    a_la_vista = {(marco, s.name, s.line) for capa in capas for s in capa}
+    a_la_vista = {(marco, s.name, comb(s.symtab, s.line)) for capa in capas for s in capa}
     for k in [k for k in nacidas if k[0] == marco and k not in a_la_vista]:
         del nacidas[k]
     return out

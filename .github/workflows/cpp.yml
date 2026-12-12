@@ -1,4 +1,4 @@
-# Comprobación con C++ de verdad. En cada push, GitHub instala GCC 15 y gdb y:
+# Comprobación con C++ de verdad. En cada push, GitHub instala GCC 15, gdb, CMake y Ninja y:
 #   1. saca de los capítulos los programas con visualizador (herramientas/extraer.py),
 #   2. los compila y los traza con gdb (herramientas/trazar.py), y ejecuta las comprobaciones
 #      de cada capítulo (herramientas/comprobar.py),
@@ -26,7 +26,7 @@ jobs:
         run: |
           sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends gcc-15 g++-15 gdb
+          sudo apt-get install -y -qq --no-install-recommends gcc-15 g++-15 gdb cmake ninja-build
           g++-15 --version | head -1
           gdb --version | head -1
           ldd --version | head -1

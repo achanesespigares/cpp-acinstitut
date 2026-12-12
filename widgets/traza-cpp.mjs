@@ -31,6 +31,7 @@ pre.tc-codigo{ margin:0; font:400 14px/1.85 var(--mono); overflow-x:auto; backgr
 .tc .ln.activa .fl{ color:var(--acento); }
 .tc .ln.error{ background:#F3E3E6; border-left-color:var(--acento); }
 .tc .ln.aviso{ background:#FBF0D5; border-left-color:#B8862B; }
+.tc .ln.archivo{ font-weight:600; color:var(--acento); background:rgba(0,0,0,.035); margin-top:2px; }
 .tc .kw{ color:var(--acento); font-weight:600; } .tc .ty{ color:var(--oscuro); } .tc .str{ color:#4A5A2A; }
 .tc .num{ color:#1E4A6B; } .tc .com{ color:var(--filete); font-style:italic; } .tc .pp{ color:#7A5A1F; }
 pre.tc-term{ margin:0; padding:10px 12px; font:400 13px/1.4 var(--mono); background:#1B1B1B; color:#EDEDED; overflow:auto; min-height:3em; max-height:22em; white-space:pre; }
@@ -127,6 +128,8 @@ const hex = n => "0x" + Number(n).toString(16);
 // los mensajes de GCC salen en inglés, como en el ordenador del lector; al lado va su traducción.
 // Lo que no está aquí se traduce en cada capítulo (config.traduce)
 const TRADUCE = [
+  [/^undefined reference to '(.*)'$/, "nadie define `$1`: se usa, pero ningún archivo trae su cuerpo"],
+  [/^multiple definition of '(.*)'$/, "`$1` está definido más de una vez: lo trae más de un archivo"],
   [/^expected '(.)' before .*$/, "falta un `$1` antes de esto"],
   [/^expected primary-expression before .*$/, "aquí tendría que haber un valor"],
   [/^'(.*)' was not declared in this scope.*$/, "nadie ha presentado a `$1` hasta aquí"],
@@ -209,6 +212,11 @@ function dibuja(el, C, D) {
   el.innerHTML = "<style>" + ESTILOS + '</style><div class="tc">' + PLANTILLA + "</div>";
   const q = s => el.querySelector(s);
   const lineas = D.codigo.replace(/\n$/, "").split("\n");
+  // con varios archivos, cada línea del listado es la línea k de un archivo: se numera y se nombra así
+  const ARCH = [];
+  { let nom = null, k = 0; lineas.forEach((l, i) => { const m = /^\/\/ ── (\S+) ──$/.exec(l); if (m) { nom = m[1]; k = 0; ARCH[i + 1] = null; } else { k++; ARCH[i + 1] = nom ? { nom, k } : null; } }); }
+  const varios = lineas.some(l => /^\/\/ ── \S+ ──$/.test(l));
+  const LN = n => varios && ARCH[n] ? ARCH[n].k + " de " + ARCH[n].nom : n;
   q(".tc-tit").textContent = C.titulo || "";
   q(".tc-etq").textContent = C.etiqueta || "";
   if (!C.etiqueta) q(".tc-etq").style.display = "none";
@@ -229,7 +237,9 @@ function dibuja(el, C, D) {
   };
   const errores = D.compilacion.piezas.filter(p => p.nivel === "error");
   const marcas = [];
-  errores.forEach(p => p.marcas.forEach(m => marcas.push(Object.assign({ pieza: p }, m))));
+  errores.forEach(p => p.enlazador ? marcas.push({ pieza: p, enlazador: true, etiqueta: p.mensaje, linea: null, archivo: p.archivo })
+    : p.marcas.forEach(m => marcas.push(Object.assign({ pieza: p }, m))));
+  const enlaza = errores.length > 0 && errores.every(p => p.enlazador);
   const total = compila ? pasos.length + 1 : marcas.length + 1;
   let k = 0, timer = null;
 
@@ -318,7 +328,9 @@ function dibuja(el, C, D) {
     q(".tc-codigo").innerHTML = lineas.map((l, n) => {
       const act = n + 1 === linea, es = p => p.marcas.some(m => m.principal && m.linea === n + 1);
       const error = !compila && errores.some(es), aviso = D.compilacion.piezas.some(es);
-      let h = '<span class="ln' + (act ? " " + (clase || "activa") : error ? " error" : aviso ? " aviso" : "") + '"><span class="fl">' + (act ? "▶" : error || aviso ? "!" : "") + '</span><span class="no">' + (n + 1) + "</span><span>" + (colorea(l) || " ") + "</span></span>";
+      const arch = /^\/\/ ── (\S+) ──$/.exec(l);
+      let h = arch ? '<span class="ln archivo"><span class="fl"></span><span class="no"></span><span>▤ ' + esc(arch[1]) + "</span></span>"
+        : '<span class="ln' + (act ? " " + (clase || "activa") : error ? " error" : aviso ? " aviso" : "") + '"><span class="fl">' + (act ? "▶" : error || aviso ? "!" : "") + '</span><span class="no">' + (varios && ARCH[n + 1] ? ARCH[n + 1].k : n + 1) + "</span><span>" + (colorea(l) || " ") + "</span></span>";
       marcas.slice(0, hasta).forEach((m, i) => {
         if (m.linea !== n + 1) return;
         const e = m.etiqueta.length > 70 ? m.etiqueta.slice(0, 68) + "…" : m.etiqueta;
@@ -331,7 +343,7 @@ function dibuja(el, C, D) {
     let h = '<span class="prompt">$ </span>' + esc(D.compilacion.orden) + "\n";
     (D.compilacion.mensajes || "").split("\n").forEach((m, i, xs) => {
       if (!m && i === xs.length - 1) return;
-      const c = /: (fatal )?error:/.test(m) ? "err" : /: warning:/.test(m) ? "avi" : "";
+      const c = /: (fatal )?error:|undefined reference|multiple definition/.test(m) ? "err" : /: warning:/.test(m) ? "avi" : "";
       h += (c ? '<span class="' + c + '">' + esc(m) + "</span>" : esc(m)) + "\n";
     });
     if (!compila) { q(".tc-term").innerHTML = h + '<span class="fin">(no se ha creado el programa)</span>'; return; }
@@ -390,7 +402,7 @@ function dibuja(el, C, D) {
     if (antes) antes.pila.forEach(m => m.variables.forEach(v => { previa[m.marco + m.funcion + clave(v)] = v; }));
     let h = '<p class="tc-sec">Pila</p>';
     paso.pila.forEach((m, i) => {
-      h += '<div class="tc-marco' + (i ? " viejo" : "") + '"><div class="tc-marco-cab"><span>' + esc(m.funcion) + "</span><span>" + (i ? "esperando en la línea " : "línea ") + m.linea + "</span></div>";
+      h += '<div class="tc-marco' + (i ? " viejo" : "") + '"><div class="tc-marco-cab"><span>' + esc(m.funcion) + "</span><span>" + (i ? "esperando en la línea " : "línea ") + LN(m.linea) + "</span></div>";
       if (!m.variables.length) h += '<div class="tc-var"><span class="tc-vacio">sin variables</span></div>';
       m.variables.forEach(v => {
         const ant = previa[m.marco + m.funcion + clave(v)];
@@ -430,11 +442,11 @@ function dibuja(el, C, D) {
   function control(desde, hasta) {
     const t = (lineas[desde - 1] || "").trim(), sigue = hasta === desde + 1;
     let m;
-    if ((m = t.match(/^(?:\} else )?if (?:constexpr )?\((.*)\) \{?$/))) return "la condición " + cod(m[1].split(";").pop().trim()) + (sigue ? " se cumple" : " no se cumple: la flecha salta a la línea " + hasta);
+    if ((m = t.match(/^(?:\} else )?if (?:constexpr )?\((.*)\) \{?$/))) return "la condición " + cod(m[1].split(";").pop().trim()) + (sigue ? " se cumple" : " no se cumple: la flecha salta a la línea " + LN(hasta));
     if ((m = t.match(/^while \((.*)\) \{?$/))) return "la condición " + cod(m[1]) + (sigue ? " se cumple: una vuelta más" : " no se cumple: el bucle termina");
     if (/^for \(.*:.*\) \{?$/.test(t)) return sigue ? "el bucle toma el siguiente elemento" : "no quedan elementos: el bucle termina";
     if ((m = t.match(/^for \([^;]*;\s*([^;]*);.*\) \{?$/))) return "la condición " + cod(m[1]) + (sigue ? " se cumple: una vuelta más" : " ya no se cumple: el bucle termina");
-    if ((m = t.match(/^switch \((.*)\) \{$/))) return cod("switch") + " mira " + cod(m[1]) + " y salta a la línea " + hasta;
+    if ((m = t.match(/^switch \((.*)\) \{$/))) return cod("switch") + " mira " + cod(m[1]) + " y salta a la línea " + LN(hasta);
     if (/^break;/.test(t)) return cod("break") + (envuelve(desde) === "switch" ? " sale del " + cod("switch") : " sale del bucle");
     if (/^continue;/.test(t)) return cod("continue") + " se salta el resto de la vuelta";
     if ((m = t.match(/^return (.+);$/))) return /^[\d.'"-]+$/.test(m[1]) ? cod("return") + " prepara el " + cod(m[1]) + " para devolverlo" : cod("return") + " calcula " + cod(m[1]) + ": es lo que va a devolver";
@@ -472,7 +484,7 @@ function dibuja(el, C, D) {
         if (c && c < hasta && /^\} else if/.test((lineas[c - 1] || "").trim())) { L = c; continue; }
         break;
       }
-      if ((m = t.match(/^switch \((.*)\) \{$/))) r.push([L, cod("switch") + " mira " + cod(m[1]) + " y salta a la línea " + hasta]);
+      if ((m = t.match(/^switch \((.*)\) \{$/))) r.push([L, cod("switch") + " mira " + cod(m[1]) + " y salta a la línea " + LN(hasta)]);
       break;
     }
     return r;
@@ -551,16 +563,18 @@ function dibuja(el, C, D) {
     return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + (simple(v) && v.clase !== "otro" && v.bytes && v.tam <= 8 ? (v.tam === 1 ? ": su byte es " : ": sus " + v.tam + " bytes son ") + cod(pares(v.bytes).join(" ")) : "");
   }
   function narraError(i) {
+    if (i === 0 && enlaza) return "El compilador ha traducido cada archivo por separado sin quejarse, pero el <b>enlazador</b>, que junta las piezas en un solo programa, no puede: " + (errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores") + ". No hay programa que ejecutar. Avanza para ver qué ha visto.";
     if (i === 0) return "El compilador ha leído el programa y no lo acepta: " + (errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores") + ". No hay programa que ejecutar. Avanza para ver qué ha visto.";
     const m = marcas[i - 1], es = traduce(m.etiqueta);
-    return "Línea " + m.linea + ": el compilador dice " + cod(m.etiqueta) + (es ? ", o sea: " + conCodigo(es) : "") + ".";
+    if (m.enlazador) return "El enlazador dice " + cod(m.etiqueta) + (m.archivo ? ", al juntar " + cod(m.archivo) : "") + (es ? ", o sea: " + conCodigo(es) : "") + ".";
+    return "Línea " + LN(m.linea) + ": el compilador dice " + cod(m.etiqueta) + (es ? ", o sea: " + conCodigo(es) : "") + ".";
   }
   function narra(i) {
     if (!compila) return narraError(i);
     if (i === pasos.length) {
       const F = D.fin, ult = pasos[pasos.length - 1];
-      if ((F.senal || D.ejecucion.senal) && enVuelo(pasos.length + 1)) { const l = (F.eventos || []).find(e => e.tipo === "lanza"); return (l ? (l.linea ? "Línea " + l.linea + ": " : "") + "<b>se lanza una excepción</b>, un " + cod(l.clase) + (l.que ? " con el mensaje " + cod('"' + l.que + '"') : "") + ". " : "") + "Nadie la recoge: cuando sale de " + cod("main") + ", se llama a " + cod("std::terminate") + ", que para el programa con la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || "."); }
-      if (F.senal || D.ejecucion.senal) return "El programa se para" + (F.linea ? " en la línea " + F.linea + (ult.pila.length > 1 ? ", dentro de " + cod(ult.pila[0].funcion) : "") : "") + ": el sistema le manda la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || ".");
+      if ((F.senal || D.ejecucion.senal) && enVuelo(pasos.length + 1)) { const l = (F.eventos || []).find(e => e.tipo === "lanza"); return (l ? (l.linea ? "Línea " + LN(l.linea) + ": " : "") + "<b>se lanza una excepción</b>, un " + cod(l.clase) + (l.que ? " con el mensaje " + cod('"' + l.que + '"') : "") + ". " : "") + "Nadie la recoge: cuando sale de " + cod("main") + ", se llama a " + cod("std::terminate") + ", que para el programa con la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || "."); }
+      if (F.senal || D.ejecucion.senal) return "El programa se para" + (F.linea ? " en la línea " + LN(F.linea) + (ult.pila.length > 1 ? ", dentro de " + cod(ult.pila[0].funcion) : "") : "") + ": el sistema le manda la señal " + cod(F.senal || D.ejecucion.senal) + (SENALES[F.senal || D.ejecucion.senal] || ".");
       const mueren = (F.eventos || []).filter(e => e.tipo === "muere" && !/^std::/.test(e.clase)), libera = (F.eventos || []).filter(e => e.tipo === "libera").length;
       const perdidos = (ult.monton || []).filter(b => b.vivo && !(F.eventos || []).some(e => e.tipo === "libera" && e.dir === b.dir)).length;
       const salida = D.ejecucion.salida.slice(pasos.reduce((s, p) => s + (p.escribe || ""), "").length);
@@ -578,7 +592,7 @@ function dibuja(el, C, D) {
     const porExc = !!lanza || enVuelo(i);
     if (lanza) {
       const pe = (p.eventos || []).find(e => e.tipo === "pide" && (p.monton || []).some(b => b.dir === e.dir && b.excepcion));
-      out.push((lanza.linea ? "Línea " + lanza.linea + ": " : "") + "<b>se lanza una excepción</b>, un " + cod(lanza.clase) + (lanza.que ? " con el mensaje " + cod('"' + lanza.que + '"') : "") + "." + (pe ? " El mensaje se guarda en " + bloqueDe(pe.dir, p) + " del montón: la excepción tiene que sobrevivir a las funciones que va a dejar atrás." : ""));
+      out.push((lanza.linea ? "Línea " + LN(lanza.linea) + ": " : "") + "<b>se lanza una excepción</b>, un " + cod(lanza.clase) + (lanza.que ? " con el mensaje " + cod('"' + lanza.que + '"') : "") + "." + (pe ? " El mensaje se guarda en " + bloqueDe(pe.dir, p) + " del montón: la excepción tiene que sobrevivir a las funciones que va a dejar atrás." : ""));
     }
     (otra ? [a.pila[0]] : idas).forEach(m => {
       const c = partes(m.funcion);
@@ -694,8 +708,8 @@ function dibuja(el, C, D) {
     const tarde = adios && p.escribe;
     if (adios && !tarde) hechos.push(adios);
     if (atrapa) { const k = hechos.findIndex(h => h.startsWith("aparece " + cod(atrapa.nombre))); if (k >= 0) hechos.splice(k, 1); }
-    if (hechos.length) out.push((recoge ? "Al salir del " + cod("try") + ", " : "Línea " + quien + ": ") + hechos.join("; ") + ".");
-    if (!nuevos.length && !idas.length && !otra && base && p.pila[0].marco === base.marco && !control(quien, p.linea)) saltadas(quien, p.linea).forEach(([L, s]) => out.push("Línea " + L + ": " + s + "."));
+    if (hechos.length) out.push((recoge ? "Al salir del " + cod("try") + ", " : "Línea " + LN(quien) + ": ") + hechos.join("; ") + ".");
+    if (!nuevos.length && !idas.length && !otra && base && p.pila[0].marco === base.marco && !control(quien, p.linea)) saltadas(quien, p.linea).forEach(([L, s]) => out.push("Línea " + LN(L) + ": " + s + "."));
     (p.eventos || []).filter(e => e.tipo === "pide" && !mencionados.has(e.dir)).forEach(e => {
       const b = (p.monton || []).find(x => x.dir === e.dir), ow = b ? duenos(b, p)[0] : null;
       if (b && b.excepcion && lanza) return;
@@ -705,7 +719,7 @@ function dibuja(el, C, D) {
     if (tarde) out.push("Después, " + adios + ".");
     if (!out.length && base && /[{]$/.test((lineas[a.linea - 1] || "").trim()) && a.pila[0].linea === a.linea && (i === 1 || !pasos[i - 2].pila.some(m => mismo(m, a.pila[0])) || (a.vuelve && a.pila.length > 1 && partes(a.pila[0].funcion) && pasos[i - 2].pila.length === a.pila.length)))
       out.push("Empieza " + (partes(p.pila[0].funcion) ? "el cuerpo " + (partes(p.pila[0].funcion).muere ? "del destructor" : "del constructor") : p.pila[0].funcion === "la lambda" ? "el cuerpo de la lambda" : cod(p.pila[0].funcion)) + ".");
-    if (!out.length) out.push("Línea " + a.linea + ": no cambia nada de lo que se ve en la memoria.");
+    if (!out.length) out.push("Línea " + LN(a.linea) + ": no cambia nada de lo que se ve en la memoria.");
     return out.join(" ");
   }
 
@@ -714,12 +728,12 @@ function dibuja(el, C, D) {
     if (!compila) {
       const m = k ? marcas[k - 1] : null;
       pintaCodigo(m ? m.linea : null, "error");
-      q(".tc-donde").textContent = "no compila";
+      q(".tc-donde").textContent = enlaza ? "no enlaza" : "no compila";
       pintaTerminal(0, false);
     } else {
       const fin = k === pasos.length, paso = pasos[Math.min(k, pasos.length - 1)], roto = fin && (D.fin.senal || D.ejecucion.senal);
       pintaCodigo(fin ? (roto ? D.fin.linea : null) : paso.linea, roto ? "error" : null);
-      q(".tc-donde").textContent = fin ? (roto ? "se para" : "ha terminado") : "va a ejecutar la línea " + paso.linea;
+      q(".tc-donde").textContent = fin ? (roto ? "se para" : "ha terminado") : "va a ejecutar la línea " + LN(paso.linea);
       pintaTerminal(fin ? pasos.length : k + 1, fin);
       if (fin) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La memoria está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
       else pintaMemoria(paso, k > 0 ? pasos[k - 1] : null);
