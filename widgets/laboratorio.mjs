@@ -176,11 +176,15 @@ export function enlaceCE(codigo, entrada) {
     estado = { sessions: [{ id: 1, language: "c++", source: codigo, compilers: [{ id: COMPILADOR, options: OPCIONES }],
       executors: [{ arguments: "", stdin: entrada || "", compiler: { id: COMPILADOR, libs: [], options: OPCIONES } }] }] };
   } else {
-    // varios archivos: un «árbol» de Compiler Explorer, con un archivo por sesión
-    const todos = [{ nombre: prep.principal, texto: prep.source }].concat(prep.files.map(f => ({ nombre: f.filename, texto: f.contents })));
+    // varios archivos: un «árbol» de Compiler Explorer, con un archivo por sesión. El árbol compila como
+    // archivo principal el que se llama example.cpp: así se llama allí el que tiene main.
+    const conOtros = [OPCIONES, ...prep.unidades.filter(u => u !== prep.principal)].join(" ");
+    const todos = [{ nombre: "example.cpp", texto: prep.source }].concat(prep.files.map(f => ({ nombre: f.filename, texto: f.contents })));
     estado = { sessions: todos.map((f, i) => sesion(i + 1, f.nombre, f.texto)),
       trees: [{ id: 1, compilerLanguageId: "c++", isCMakeProject: false, files: todos.map((f, i) => ({ id: i + 1, filename: f.nombre, isIncluded: true, isOpen: true, editorId: i + 1, langId: "c++" })),
-        compilers: [{ id: COMPILADOR, options: OPCIONES }], executors: [{ arguments: "", stdin: entrada || "", compiler: { id: COMPILADOR, libs: [], options: OPCIONES } }] }] };
+        // el código máquina, del principal; la ejecución, con los otros .cpp en las opciones (sin proyecto de
+        // CMake, el árbol solo compila example.cpp)
+        compilers: [{ id: COMPILADOR, options: OPCIONES }], executors: [{ arguments: "", stdin: entrada || "", compiler: { id: COMPILADOR, libs: [], options: conOtros } }] }] };
   }
   const json = JSON.stringify(estado).replace(/[\u007F-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
   return CE + "/clientstate/" + encodeURIComponent(btoa(json));

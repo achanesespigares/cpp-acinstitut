@@ -34,7 +34,7 @@ Para comprobarlo, cada programa del libro se ha ejecutado por este mismo camino 
 
 ## 2 · En Compiler Explorer
 
-El botón **Abrir en Compiler Explorer** lleva tu programa a su página, con GCC 15.2 y las opciones del libro. Allí ves además el código máquina que sale de cada línea, y puedes probar otros compiladores (Clang, MSVC, versiones anteriores de GCC) para comparar.
+El botón **Abrir en Compiler Explorer** lleva tu programa a su página, con GCC 15.2 y las opciones del libro. Allí ves además el código máquina que sale de cada línea, y puedes probar otros compiladores (Clang, MSVC, versiones anteriores de GCC) para comparar. Un programa de varios archivos llega como un proyecto, con un archivo en cada pestaña. Allí, el que tiene `main` se llama `example.cpp`, porque es el nombre que Compiler Explorer da siempre al archivo principal.
 
 ## 3 · En tu ordenador
 
