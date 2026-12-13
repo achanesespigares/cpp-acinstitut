@@ -1,0 +1,26 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+capacidad 1 (4 bytes)
+capacidad 2 (8 bytes)
+capacidad 4 (16 bytes)
+capacidad 8 (32 bytes)
+capacidad 16 (64 bytes)
+capacidad 32 (128 bytes)
+capacidad 64 (256 bytes)
+capacidad 128 (512 bytes)
+8 bloques para 100 números
+(código de salida 0)
+$ printf '#include <algorithm>\n#include <functional>\n#include <numeric>\n#include <vector>\n\nlong con_indices(const std::vector<int>& v) {\n    long s = 0;\n    for (std::size_t i = 0; i < v.size(); i++) {\n        s += v[i];\n    }\n    return s;\n}\n\nlong con_for(const std::vector<int>& v) {\n    long s = 0;\n    for (const int x : v) {\n        s += x;\n    }\n    return s;\n}\n\nlong con_fold(const std::vector<int>& v) {\n    return std::ranges::fold_left(v, 0L, std::plus{});\n}\n\nlong con_lambda(const std::vector<int>& v) {\n    long s = 0;\n    std::ranges::for_each(v, [&s](int x) { s += x; });\n    return s;\n}\n' > sumas.cpp && g++-15 -std=c++23 -O2 -c sumas.cpp -o s2.o && for f in con_for con_lambda con_indices con_fold; do echo "$f: $(objdump -d -M intel --no-show-raw-insn --disassemble=$(nm s2.o | grep " T .*$f" | cut -d' ' -f3) s2.o | grep -E '^ +[0-9a-f]+:' | sed -E 's/^ +[0-9a-f]+:\s+//' | tr -s ' ' | cut -d' ' -f1 | tr '\n' ' ')"; done
+con_for: endbr64 mov mov xor cmp je data16 nop movsxd add add cmp jne mov ret 
+con_lambda: endbr64 mov mov xor cmp je data16 nop movsxd add add cmp jne mov ret 
+con_indices: endbr64 mov mov sub je sar xor mov xor nop movsxd add add cmp jb ret 
+con_fold: endbr64 mov mov xor cmp je movsxd add cmp je xchg movsxd add add cmp jne mov ret 
+$ objdump -d s2.o | grep -c call || true
+0
+$ printf '#include <chrono>\n#include <print>\n#include <vector>\n\nint main() {\n    std::vector<int> v(100'\''000'\''000, 1);\n    const auto t = std::chrono::steady_clock::now();\n    long s = 0;\n    for (const int x : v) {\n        s += x;\n    }\n    const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();\n    std::println("{:.3f} ms", ms);\n}\n' > dce.cpp && g++-15 -std=c++23 -O2 dce.cpp -o dce && ./dce
+0.000 ms
+$ printf '#include <print>\n#include <vector>\n\nint main() {\n    std::vector<int> filas;\n    for (int i = 1; i <= 5; i++) {\n        filas.push_back(i * 10);\n    }\n    std::println("antes {}", filas.capacity());\n    filas.shrink_to_fit();\n    std::println("después {}", filas.capacity());\n}\n' > sh.cpp && g++-15 -std=c++23 sh.cpp -o sh && ./sh
+antes 8
+después 5
+$ printf '#include <algorithm>\n#include <cstdlib>\n#include <print>\n#include <random>\n#include <vector>\n\nint compara(const void* a, const void* b) {\n    const int x = *static_cast<const int*>(a);\n    const int y = *static_cast<const int*>(b);\n    return (x > y) - (x < y);\n}\n\nint main() {\n    std::mt19937 azar{1};\n    std::vector<int> a(100000);\n    for (auto& x : a) {\n        x = static_cast<int>(azar());\n    }\n    auto b = a;\n    std::qsort(a.data(), a.size(), sizeof(int), compara);\n    std::ranges::sort(b);\n    std::println("{}", a == b ? "qsort y sort dan lo mismo" : "distintos");\n}\n' > q.cpp && g++-15 -std=c++23 -Wall -Wextra -O2 q.cpp -o q && ./q
+qsort y sort dan lo mismo
