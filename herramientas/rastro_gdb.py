@@ -12,7 +12,8 @@ Antes de cada línea del programa guarda:
 Lo lee todo de la memoria del programa de verdad: no calcula nada.
 
 Variables de entorno: RASTRO_FUENTE, RASTRO_JSON, RASTRO_SALIDA, RASTRO_ENTRADA (opcional),
-RASTRO_MAX (pasos como mucho) y RASTRO_VER (1: cuenta por la consola lo que va viendo).
+RASTRO_MAX (pasos como mucho), RASTRO_SIN_ENTRAR (lista JSON de funciones en las que no se entra)
+y RASTRO_VER (1: cuenta por la consola lo que va viendo).
 """
 import json
 import math
@@ -39,6 +40,8 @@ SALIDA = os.environ["RASTRO_SALIDA"]
 ENTRADA = os.environ.get("RASTRO_ENTRADA") or "/dev/null"
 MAX = int(os.environ.get("RASTRO_MAX", "1500"))
 VER = os.environ.get("RASTRO_VER")
+# funciones en las que no se entra (ya vistas en otro visualizador): cada llamada es un solo paso
+SIN_ENTRAR = set(json.loads(os.environ.get("RASTRO_SIN_ENTRAR") or "[]"))
 
 for orden in ("set pagination off", "set confirm off", "set width 0", "set print pretty off", "set print asm-demangle on",
               "set disable-randomization on", "set debuginfod enabled off", "set auto-load no", "set breakpoint pending off",
@@ -1087,7 +1090,7 @@ monton.clear()
 eventos.clear()
 entradas = []
 for f in fs:
-    if f.name.split("(")[0] != "main":
+    if f.name.split("(")[0] != "main" and f.name.split("(")[0] not in SIN_ENTRAR:
         entradas.append(Entrada(f))
 
 senal = None

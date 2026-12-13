@@ -177,6 +177,10 @@ def traza(ruta):
                "RASTRO_SALIDA": str(RUTA / "salida.txt"), "RASTRO_JSON": str(RUTA / "traza.json"), "RASTRO_VER": os.environ.get("RASTRO_VER", "")}
         if entrada:
             env["RASTRO_ENTRADA"] = str(entrada.resolve())
+        opciones = ruta.with_suffix(".opciones")
+        if opciones.exists():
+            # funciones que ya se han visto en otro visualizador: cada llamada es un solo paso
+            env["RASTRO_SIN_ENTRAR"] = json.dumps(json.loads(opciones.read_text(encoding="utf-8")).get("sin_entrar", []))
         r = subprocess.run(["gdb", "-q", "-nx", "-batch", "-x", str(RAIZ / "herramientas" / "rastro_gdb.py"), "./programa-gdb"],
                            cwd=RUTA, capture_output=True, text=True, env=env, timeout=600)
         if os.environ.get("RASTRO_VER"):

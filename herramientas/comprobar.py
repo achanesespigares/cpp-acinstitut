@@ -11,13 +11,16 @@ en NN-nombre-x.txt:
     (código de salida, o la señal que lo para)
 
 Si junto al programa hay un NN-nombre-x.entrada, va a su entrada estándar. Si hay un
-NN-nombre-x.ordenes, cada línea es una orden de la terminal que se ejecuta en la carpeta del
-programa después de compilarlo, y su salida también se guarda.
+NN-nombre-x.copia, cada línea es un archivo del repositorio (por ejemplo, textos/quijote.txt) que se
+copia a la carpeta del programa antes de ejecutarlo. Si hay un NN-nombre-x.ordenes, cada línea es una
+orden de la terminal que se ejecuta en la carpeta del programa después de compilarlo, y su salida
+también se guarda; la variable LIBRO dice dónde está el repositorio.
 Después, herramientas/coincide.py compara los .txt con los guardados en el repositorio.
 
 Uso:  python3 herramientas/comprobar.py [comprobaciones/*.cpp]
 """
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -30,6 +33,10 @@ def comprueba(ruta):
     entrada = ruta.with_suffix(".entrada")
     ok, mensajes, _ = compila(ruta)
     texto = "$ " + " ".join(MUESTRA) + "\n" + mensajes
+    copia = ruta.with_suffix(".copia")
+    if copia.exists():
+        for linea in filter(None, (l.strip() for l in copia.read_text(encoding="utf-8").splitlines())):
+            shutil.copy(RAIZ / linea, RUTA / pathlib.Path(linea).name)
     if ok:
         r = ejecuta(entrada if entrada.exists() else None)
         texto += "$ ./programa\n" + r["salida"]
@@ -41,7 +48,7 @@ def comprueba(ruta):
     ordenes = ruta.with_suffix(".ordenes")
     if ordenes.exists():
         for orden in filter(None, (l.strip() for l in ordenes.read_text(encoding="utf-8").splitlines())):
-            r = subprocess.run(["sh", "-c", orden], cwd=RUTA, capture_output=True, text=True, env=ENTORNO)
+            r = subprocess.run(["sh", "-c", orden], cwd=RUTA, capture_output=True, text=True, env=dict(ENTORNO, LIBRO=str(RAIZ)))
             texto += "$ " + orden + "\n" + r.stdout + r.stderr
     ruta.with_suffix(".txt").write_text(texto, encoding="utf-8")
     print("Comprobación:", ruta.stem)

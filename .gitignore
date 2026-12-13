@@ -4,3 +4,4 @@ _templates/
 .DS_Store
 .Rhistory
 __pycache__/
+proyectos/*/build/

@@ -1,0 +1,198 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+== sección 5
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+== sección 8, contar según se parte
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+== sección 9
+mitad 1084144 · corte 1084148
+alrededor de la mitad: «e puede caber en
+p»
+== dos hilos
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+cortando en la mitad justa: 383634 palabras, 22944 distintas
+== sección 10, sin tabla
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+== ejercicio 1
+quijote: 2241 veces, puesto 21
+sancho: 2174 veces, puesto 22
+dulcinea: 286 veces, puesto 145
+rocinante: 207 veces, puesto 196
+trujamán: 1 veces, puesto 22420
+== ejercicio 2
+== sin minúsculas
+383633 palabras, 24484 distintas
+  20668 que
+  18145 de
+  17249 y
+  10331 la
+   9584 a
+   8014 el
+   7951 en
+   5798 no
+   4752 se
+   4702 los
+Que: 101 veces
+Sancho: 2171 veces
+== ejercicio 3
+bienintencionadamente, 21 bytes
+== ejercicio 4
+partial_sort, las diez primeras iguales: true
+== ejercicio 5
+una sola vez: 11151
+== ejercicio 7
+cortes en 722766 y 1445530
+== tres hilos
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+== ejercicio 8
+std::hash: 42043 cubetas, 24376 vacías, la más llena con 6, 0.546 palabras por cubeta
+djb2: 42043 cubetas, 24325 vacías, la más llena con 6, 0.546 palabras por cubeta
+al azar, vacías: 24361
+== con djb2
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+cubetas al crecer: 1 13 29 59 127 257 541 1109 2357 5087 10273 20753 42043 (12 ampliaciones)
+== conexiones: palabras distintas según se lee
+10000 palabras: 2567 distintas
+100000 palabras: 10597 distintas
+383633 palabras: 22943 distintas
+== tamaños
+string_view 16 bytes · string 32 bytes, 15 caben dentro
+palabras de más de 15 bytes: 73 veces, 48 distintas
+(código de salida 0)
+$ cp -r "$LIBRO/proyectos/palabras" proyecto && printf 'from collections import Counter\ntexto = open("quijote.txt", encoding="utf-8").read()\npalabras = "".join(c.lower() if c.isalpha() else " " for c in texto).split()\ncuenta = Counter(palabras)\nprint(len(palabras), "palabras,", len(cuenta), "distintas")\nfor p, n in cuenta.most_common(10):\n    print(f"{n:7d} {p}")\n' > ref.py && python3 ref.py > ref.txt && cat ref.txt
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+$ CXX=g++-15 cmake -S proyecto -B build -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null 2>&1 && cmake --build build > /dev/null 2>&1 && ./build/pruebas 2>&1 | grep -E 'All tests passed|FAILED' && cd build && ctest 2>&1 | grep 'tests passed'
+All tests passed (13 assertions in 4 test cases)
+100% tests passed, 0 tests failed out of 1
+$ ./build/palabras > salida.txt; cat salida.txt; diff salida.txt ref.txt && echo "igual que Python"
+383633 palabras, 22943 distintas
+  20769 que
+  18410 de
+  18272 y
+  10492 la
+   9876 a
+   8285 en
+   8265 el
+   6346 no
+   4769 los
+   4752 se
+igual que Python
+$ mkdir -p vacia && cd vacia && ../build/palabras; echo "código de salida: $?"
+No se puede leer quijote.txt
+código de salida: 1
+$ cp -r proyecto fallo && sed -i 's/ \&\& d != 0x97 \&\& d != 0xB7//' fallo/palabras.cpp && g++-15 -std=c++23 -O2 -Ifallo -I build/_deps/catch2-src/src -I build/_deps/catch2-build/generated-includes fallo/palabras.cpp fallo/pruebas.cpp build/_deps/catch2-build/src/libCatch2Main.a build/_deps/catch2-build/src/libCatch2.a -o fallo/pruebas && ./fallo/pruebas 2>&1 | grep -E 'FAILED|CHECK\(|expansion|^  2 == 0|test cases|assertions' | sed 's|^/.*/pruebas.cpp|pruebas.cpp|'; g++-15 -std=c++23 -O2 fallo/palabras.cpp fallo/main.cpp -o fallo/palabras && ./fallo/palabras | diff -q - ref.txt && echo "el libro entero no lo nota"
+fallo/pruebas.cpp:16: FAILED:
+  CHECK( letra(s, 10) == 0 )
+with expansion:
+  2 == 0
+test cases:  4 |  3 passed | 1 failed
+assertions: 13 | 12 passed | 1 failed
+el libro entero no lo nota
+$ g++-15 -std=c++23 -O1 -g -fsanitize=address proyecto/palabras.cpp proyecto/main.cpp -o asan && ./asan > asan-salida.txt 2> asan.txt; echo "ASan: $(grep -c 'ERROR: AddressSanitizer' asan.txt) errores"; diff -q asan-salida.txt ref.txt && echo "igual"
+ASan: 0 errores
+igual
+$ printf '#include <cstdio>\n#include <cstdlib>\n#include <new>\n\nstatic long reservas = 0;\n\nvoid* operator new(std::size_t n) {\n    reservas++;\n    if (void* p = std::malloc(n)) {\n        return p;\n    }\n    throw std::bad_alloc{};\n}\nvoid operator delete(void* p) noexcept { std::free(p); }\nvoid operator delete(void* p, std::size_t) noexcept { std::free(p); }\n\nstruct Informe {\n    ~Informe() { std::fprintf(stderr, "reservas con new: %%ld\\n", reservas); }\n} informe;\n' > nuevo.cpp && g++-15 -std=c++23 -O2 proyecto/palabras.cpp proyecto/main.cpp nuevo.cpp -o nuevo && ./nuevo > /dev/null
+reservas con new: 22979
+$ cp -r proyecto copias && cd copias && sed -i -e 's/std::vector<std::string_view>/std::vector<std::string>/g' -e 's/std::unordered_map<std::string_view, long>/std::unordered_map<std::string, long>/' -e 's/for (const std::string_view p : todas)/for (const std::string\& p : todas)/' -e 's/todas.push_back(t.substr(inicio, i - inicio));/todas.push_back(std::string{t.substr(inicio, i - inicio)});/' palabras.h palabras.cpp main.cpp && grep -c 'std::string_view palabra;' palabras.h && g++-15 -std=c++23 -Wall -Wextra -O1 -g -fsanitize=address palabras.cpp main.cpp -o trampa 2>&1 | grep -c 'warning'; cp ../quijote.txt . && ./trampa > /dev/null 2> asan.txt; grep -oE 'ERROR: AddressSanitizer: [a-z-]+' asan.txt | head -1
+1
+0
+ERROR: AddressSanitizer: heap-use-after-free
+$ printf 'use std::collections::HashMap;\n\nfn cuenta(todas: &[String]) -> Vec<(&str, i64)> {\n    let mut veces: HashMap<String, i64> = HashMap::new();\n    for p in todas {\n        *veces.entry(p.clone()).or_insert(0) += 1;\n    }\n    let mut lista: Vec<(&str, i64)> = veces.iter().map(|(p, n)| (p.as_str(), *n)).collect();\n    lista.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));\n    lista\n}\n\nfn main() {\n    let todas = vec![String::from("de"), String::from("que"), String::from("de")];\n    for (p, n) in cuenta(&todas) {\n        println!("{:7} {}", n, p);\n    }\n}\n' > trampa.rs && rustc trampa.rs 2>&1 | grep -E '^error\['
+error[E0515]: cannot return value referencing local variable `veces`
+$ printf 'use std::collections::HashMap;\nuse std::fs;\n\nfn main() {\n    let texto = fs::read_to_string("quijote.txt").unwrap().to_lowercase();\n    let mut veces: HashMap<&str, i64> = HashMap::new();\n    let mut total = 0;\n    for p in texto.split(|c: char| !c.is_alphabetic()).filter(|p| !p.is_empty()) {\n        *veces.entry(p).or_insert(0) += 1;\n        total += 1;\n    }\n    let mut lista: Vec<(&str, i64)> = veces.into_iter().collect();\n    lista.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));\n    println!("{} palabras, {} distintas", total, lista.len());\n    for (p, n) in lista.iter().take(10) {\n        println!("{:7} {}", n, p);\n    }\n}\n' > libro.rs && rustc -O libro.rs -o libro-rs 2>/dev/null && ./libro-rs > rs.txt && diff rs.txt ref.txt && echo "Rust, igual que Python"
+Rust, igual que Python
+$ g++-15 -std=c++23 -O1 -g -fsanitize=thread programa.cpp -o tsan && setarch -R ./tsan hilos > /dev/null 2> tsan.txt; echo "TSan: $(grep -c 'data race' tsan.txt) carreras"
+TSan: 0 carreras
+$ tr -cs A-Za-z '\n' < quijote.txt | tr A-Z a-z | sort | uniq -c | sort -rn | sed 20q
+  20769 que
+  18410 de
+  18280 y
+  15642 a
+  10528 la
+   8295 en
+   8271 el
+   7035 se
+   6387 no
+   4776 los
+   4275 con
+   4195 n
+   4116 s
+   3945 por
+   3707 lo
+   3702 le
+   3492 las
+   3389 su
+   3150 m
+   2714 don
+$ tr -cs A-Za-z '\n' < quijote.txt | tr A-Z a-z | grep -c .
+410289

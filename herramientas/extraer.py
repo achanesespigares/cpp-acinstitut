@@ -58,12 +58,20 @@ def main(archivos):
                 sys.exit(f"{ruta}: el visualizador {datos['archivo']} no tiene un programa encima")
             nombre = pathlib.Path(datos["archivo"]).stem
             (destino / f"{nombre}{EXTENSION[lengua]}").write_text(previo.rstrip("\n") + "\n", encoding="utf-8")
+            opciones = {}
             fichas = datos.get("config", {}).get("fichas")
             if fichas:                        # el de ensamblador: qué funciones, y con qué nivel
-                (destino / f"{nombre}.opciones").write_text(json.dumps({"ensamblador": [[f["fn"], f.get("nivel", "O")] for f in fichas]}) + "\n", encoding="utf-8")
+                opciones["ensamblador"] = [[f["fn"], f.get("nivel", "O")] for f in fichas]
             hilos = datos.get("config", {}).get("hilos")
             if hilos:                         # un programa con hilos: el orden en que se siguen
-                (destino / f"{nombre}.opciones").write_text(json.dumps({"hilos": hilos}) + "\n", encoding="utf-8")
+                opciones["hilos"] = hilos
+            if datos.get("sin_entrar"):       # funciones ya vistas: el rastreador pasa por encima de sus llamadas
+                opciones["sin_entrar"] = datos["sin_entrar"]
+            ruta_op = destino / f"{nombre}.opciones"
+            if opciones:
+                ruta_op.write_text(json.dumps(opciones) + "\n", encoding="utf-8")
+            elif ruta_op.exists():
+                ruta_op.unlink()
             escritos.append(nombre)
             previo = None
     print("Programas:", ", ".join(escritos) if escritos else "ninguno")
