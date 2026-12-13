@@ -51,6 +51,7 @@ project:
       children:
         - file: capitulos/22-cabeceras.md
         - file: capitulos/23-hilos.md
+        - file: capitulos/24-pruebas.md
 site:
   template: book-theme
   # Vuelta al hub (regla hub ↔ satélites de antonychanes.com), como en los otros libros de la colección.

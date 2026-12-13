@@ -184,6 +184,11 @@ def traza(ruta):
         if not (RUTA / "traza.json").exists():
             sys.exit(f"{ruta.name}: gdb no ha escrito la traza\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
         dentro = json.loads((RUTA / "traza.json").read_text(encoding="utf-8"))
+        # el ejecutable de gdb se llama programa-gdb, y assert escribe su nombre en el mensaje
+        dentro["salida"] = (dentro["salida"] or "").replace("programa-gdb:", "programa:")
+        for p in dentro["pasos"]:
+            if p.get("escribe"):
+                p["escribe"] = p["escribe"].replace("programa-gdb:", "programa:")
         t.update({k: dentro[k] for k in ("pasos", "fin", "cortado")})
         if dentro.get("hilos"):
             # con varios hilos, cada ejecución de verdad reparte los turnos a su manera: lo que se enseña es la

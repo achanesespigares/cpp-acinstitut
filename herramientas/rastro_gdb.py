@@ -517,6 +517,13 @@ def de_clase(v, t, nt, dir_, hondo):
         return opcional(v, t, dir_, hondo)
     if nt.startswith("std::variant<"):
         return variante(v, t, dir_, hondo)
+    if nt == "std::source_location":
+        # un puntero a lo que el compilador apuntó al llamar: archivo, función, línea y columna
+        imp = v["_M_impl"]
+        if int(imp) == 0:
+            return {"clase": "otro", "valor": "vacío"}
+        imp = imp.dereference()
+        return {"clase": "otro", "valor": "línea " + str(int(imp["_M_line"])) + ", en " + imp["_M_function_name"].string()}
     if nt == "std::mutex":
         # un pthread_mutex_t: __lock (0: libre) en +0 y __owner (el número del hilo del sistema) en +8
         cerrado, dueno = int.from_bytes(lee(dir_, 4), "little"), int.from_bytes(lee(dir_ + 8, 4), "little")

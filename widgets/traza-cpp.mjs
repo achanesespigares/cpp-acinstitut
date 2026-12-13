@@ -250,6 +250,15 @@ function dibuja(el, C, D) {
   const total = compila ? pasos.length + 1 : marcas.length + 1;
   let k = 0, timer = null;
   // varios hilos: cada paso es el turno de uno (paso.hilo); los demás van en paso.hilos, con su pila
+  // ¿empieza en la línea n la cabecera de una función, aunque sus parámetros sigan en las líneas de abajo?
+  const abreLlave = n => {
+    for (let j = n; j < n + 4; j++) {
+      const t = (lineas[j - 1] || "").trim();
+      if (/[{]$/.test(t)) return true;
+      if (!t || /[;}]$/.test(t)) return false;
+    }
+    return false;
+  };
   const HILOS = pasos.some(p => p.hilo);
   const todas = paso => paso.pila.concat(...(paso.hilos || []).map(h => h.pila));
   const deHilo = (j, h) => { const P = pasos[j]; if (!P) return null; if (P.hilo === h) return P.pila; const x = (P.hilos || []).find(y => y.hilo === h); return x ? x.pila : null; };
@@ -773,10 +782,10 @@ function dibuja(el, C, D) {
     });
     if (p.escribe) out.push("Escribe en la terminal " + cod(p.escribe.replace(/\n/g, "↵")) + ".");
     if (tarde) out.push("Después, " + adios + ".");
-    if (!out.length && base && /[{]$/.test((lineas[a.linea - 1] || "").trim()) && a.pila[0].linea === a.linea && (i === 1 || !pasos[i - 2].pila.some(m => mismo(m, a.pila[0])) || (a.vuelve && a.pila.length > 1 && partes(a.pila[0].funcion) && pasos[i - 2].pila.length === a.pila.length)))
+    if (!out.length && base && abreLlave(a.linea) && a.pila[0].linea === a.linea && (i === 1 || !pasos[i - 2].pila.some(m => mismo(m, a.pila[0])) || (a.vuelve && a.pila.length > 1 && partes(a.pila[0].funcion) && pasos[i - 2].pila.length === a.pila.length)))
       out.push("Empieza " + (partes(p.pila[0].funcion) ? "el cuerpo " + (partes(p.pila[0].funcion).muere ? "del destructor" : "del constructor") : p.pila[0].funcion === "la lambda" ? "el cuerpo de la lambda" : cod(p.pila[0].funcion)) + ".");
     // con hilos: el paso de después de llegar a la función es la llave de apertura, como en un solo hilo
-    if (!out.length && HILOS && !arranca && a.pila.length && /[{]$/.test((lineas[a.linea - 1] || "").trim()) && mismo(a.pila[0], p.pila[0]) && (() => { for (let j = i - 1; j >= 0; j--) if (pasos[j].hilo === p.hilo) { for (let k2 = j - 1; k2 >= 0; k2--) if (pasos[k2].hilo === p.hilo) return !pasos[k2].pila.some(m => mismo(m, a.pila[0])); return true; } return false; })())
+    if (!out.length && HILOS && !arranca && a.pila.length && abreLlave(a.linea) && mismo(a.pila[0], p.pila[0]) && (() => { for (let j = i - 1; j >= 0; j--) if (pasos[j].hilo === p.hilo) { for (let k2 = j - 1; k2 >= 0; k2--) if (pasos[k2].hilo === p.hilo) return !pasos[k2].pila.some(m => mismo(m, a.pila[0])); return true; } return false; })())
       out.push("Empieza " + (partes(p.pila[0].funcion) ? "el cuerpo " + (partes(p.pila[0].funcion).muere ? "del destructor" : "del constructor") : p.pila[0].funcion === "la lambda" ? "el cuerpo de la lambda" : cod(p.pila[0].funcion)) + ".");
     if (!out.length) out.push("Línea " + LN(a.linea) + ": no cambia nada de lo que se ve en la memoria.");
     return pre.concat(arranca ? out.map(s => s.replace(": encima del marco de antes aparece el suyo", ": es el primer marco de su pila")) : out).join(" ");
