@@ -39,6 +39,8 @@ jobs:
           # las trazas de los visualizadores y la lista de libros de la colección
           mkdir -p _build/html/datos
           cp -r datos/. _build/html/datos/
+          # el laboratorio carga el visualizador desde una dirección fija (MyST publica los widgets con un hash)
+          cp widgets/traza-cpp.mjs _build/html/datos/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./_build/html

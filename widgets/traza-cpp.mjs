@@ -828,4 +828,5 @@ function dibuja(el, C, D) {
   pinta();
 }
 
+export { dibuja };
 export default { render };

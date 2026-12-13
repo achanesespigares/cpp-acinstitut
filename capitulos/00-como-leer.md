@@ -89,10 +89,11 @@ int main() {
 
 ## Probar tu propio código
 
-Tienes dos formas, y las dos usan el compilador de verdad:
+Tienes tres formas, y las tres usan el compilador de verdad:
 
-- **En el navegador, sin instalar nada**: [Compiler Explorer](https://godbolt.org), una página que compila tu programa en su servidor. Elige C++, el compilador «x86-64 gcc 15.2», escribe `-std=c++23` en la casilla de las opciones y abre una ventana de ejecución (*Execution Only*).
-- **En tu ordenador**: hace falta GCC 15, o uno más moderno. La orden que compila está en el capítulo 1.
+- **En el [laboratorio](laboratorio.md) del libro**, sin instalar nada. Escribes tu programa, o cambias uno de los ejemplos, y lo compila GCC 15.2 en [Compiler Explorer](https://godbolt.org), con las opciones del libro. Si no compila, ves cada error sobre su línea, como en los visualizadores.
+- **En Compiler Explorer**, directamente: elige C++, el compilador «x86-64 gcc 15.2», escribe `-std=c++23 -Wall -Wextra` en la casilla de las opciones y abre una ventana de ejecución (*Execution Only*). El laboratorio tiene un botón que lo hace por ti.
+- **En tu ordenador**: hace falta GCC 15, o uno más moderno. Cómo instalarlo está en el laboratorio, y la orden que compila, en el capítulo 1.
 
 ## Comprobado con el compilador
 

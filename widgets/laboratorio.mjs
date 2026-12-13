@@ -1,0 +1,337 @@
+// laboratorio.mjs · el laboratorio de C++ (AC Institut · anywidget)
+//
+// Tu programa, con el mismo compilador que el libro: viaja a Compiler Explorer (godbolt.org), que lo compila
+// con GCC 15.2 y lo ejecuta. De allí vuelven los errores y avisos de GCC (en SARIF, como los guarda
+// herramientas/trazar.py, para marcarlos sobre sus líneas con el visualizador de los capítulos) y lo que
+// escribe el programa.
+//
+// Si ejecutas un ejemplo del libro sin cambiar nada, se dibuja su traza, la de los capítulos: hecha con
+// GCC 15.2 y gdb (herramientas/trazar.py).
+//
+// Las funciones que tocan texto (preparado, piezasDe, mensajesDe, ejecucionDe, traza) se exportan para
+// comprobarlas con los programas del libro: herramientas/laboratorio_prueba.mjs.
+
+export const CE = "https://godbolt.org";
+export const COMPILADOR = "g152";                 // x86-64 gcc 15.2 en Compiler Explorer
+export const OPCIONES = "-std=c++23 -Wall -Wextra";
+const MARCA = /^\/\/ ── (\S+) ──$/;
+
+// Un programa de varios archivos llega en un solo bloque, con una línea «// ── nombre ──» delante de cada
+// archivo (como en trazar.py). [{nombre, desp, texto}], o null si es de un solo archivo.
+export function partes(codigo) {
+  const ls = codigo.split("\n");
+  const marcas = [];
+  ls.forEach((l, i) => { const m = MARCA.exec(l); if (m) marcas.push([i, m[1]]); });
+  if (!marcas.length) return null;
+  return marcas.map(([i, nombre], n) => {
+    const j = n + 1 < marcas.length ? marcas[n + 1][0] : ls.length;
+    const cuerpo = ls.slice(i + 1, j);
+    while (cuerpo.length && !cuerpo[cuerpo.length - 1].trim()) cuerpo.pop();
+    return { nombre, desp: i + 1, texto: cuerpo.join("\n") + "\n" };
+  });
+}
+
+// Con la salida en un tubo, lo que escribe printf se queda en el búfer y se pierde si el programa se rompe.
+// En una terminal no: va línea a línea. Estas tres líneas, puestas al final del archivo (para no mover los
+// números de línea), hacen lo mismo que la terminal. Usan nombres propios, así que no chocan con los tuyos.
+const COMO_TERMINAL = `
+extern void* lab_salida__ asm("stdout");
+int lab_setvbuf__(void*, char*, int, unsigned long) asm("setvbuf");
+[[gnu::constructor]] static void lab_linea__() { lab_setvbuf__(lab_salida__, nullptr, 1, 0); }
+`;
+
+// Lo que se manda a Compiler Explorer: el archivo principal (source), los demás (files), qué .cpp se compilan
+// y dónde empieza cada archivo en el listado (desp), para devolver los errores a su línea.
+export function preparado(codigo) {
+  const ps = partes(codigo);
+  if (!ps) return { source: codigo, files: [], unidades: ["programa.cpp"], principal: "programa.cpp", desp: { "programa.cpp": 0 } };
+  const cpps = ps.filter(p => p.nombre.endsWith(".cpp"));
+  const main = cpps.find(p => /\bint\s+main\s*\(/.test(p.texto)) || cpps[cpps.length - 1];
+  return { source: main.texto, files: ps.filter(p => p !== main).map(p => ({ filename: p.nombre, contents: p.texto })),
+    unidades: cpps.map(p => p.nombre), principal: main.nombre, desp: Object.fromEntries(ps.map(p => [p.nombre, p.desp])) };
+}
+
+export function orden(prep) { return "g++ " + OPCIONES + " " + prep.unidades.join(" ") + " -o programa"; }
+
+// Los argumentos de GCC: los del libro, sin colores, y los otros .cpp (el principal ya lo pone Compiler Explorer)
+// El GCC de Ubuntu (el del libro) protege la pila y los saltos sin que se lo pidas, y avisa de los formatos
+// peligrosos; el de Compiler Explorer no. Se le pide lo mismo, para que el código máquina sea el de Ubuntu (el
+// enlazador cita posiciones de ese código) y el programa se comporte igual. No sale en la orden del libro.
+export const COMO_UBUNTU = "-fcf-protection=full -fstack-protector-strong -fstack-clash-protection -fPIE -pie -Wformat -Wformat-security";
+
+// (Compiler Explorer compila con -g: -g0 lo quita, porque con él el enlazador cita líneas y no posiciones del código)
+function argumentos(prep, extra) {
+  return [OPCIONES, COMO_UBUNTU, "-g0", "-fdiagnostics-color=never", extra || "", ...prep.unidades.filter(u => u !== prep.principal)].filter(Boolean).join(" ");
+}
+
+export function cuerpo(prep, { sarif = false, ejecuta = false, entrada = "" } = {}) {
+  const source = ejecuta ? prep.source + COMO_TERMINAL : prep.source;
+  return { source, lang: "c++", files: prep.files, allowStoreCodeDebug: true,
+    options: { userArguments: argumentos(prep, sarif ? "-fdiagnostics-format=sarif-stderr" : ""),
+      // binary: compila y enlaza, sin ejecutar (sin él, Compiler Explorer pide código máquina con -S, y con varios
+      // archivos GCC no puede)
+      compilerOptions: { skipAsm: true, executorRequest: ejecuta }, filters: ejecuta ? { execute: true } : { binary: true },
+      executeParameters: { args: [], stdin: entrada || "" }, tools: [], libraries: [] } };
+}
+
+const nombreDe = (uri, prep) => uri === "<source>" ? prep.principal : String(uri || "").replace(/^\/app\//, "");
+const sinEnlaces = t => t.replace(/\{\{/g, "{").replace(/\}\}/g, "}").replace(/\[([^\]]+)\]\(https?:[^)]*\)/g, "$1");
+
+// Los errores y avisos de GCC, como los guarda trazar.py: [{nivel, codigo, mensaje, marcas: [{linea, col, hasta,
+// principal, etiqueta}]}]. sarif es el texto que Compiler Explorer devuelve en stderr con -fdiagnostics-format=sarif-stderr.
+// Con varios archivos, GCC escribe un SARIF por archivo, uno detrás de otro.
+export function documentos(texto) {
+  const docs = [];
+  let nivel = 0, dentro = false, escape = false, desde = -1;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (dentro) { if (escape) escape = false; else if (c === "\\") escape = true; else if (c === '"') dentro = false; continue; }
+    if (c === '"') dentro = true;
+    else if (c === "{") { if (!nivel++) desde = i; }
+    else if (c === "}" && nivel && !--nivel) { try { docs.push(JSON.parse(texto.slice(desde, i + 1))); } catch {} }
+  }
+  return docs;
+}
+
+export function piezasDe(sarif, prep) {
+  const region = s => {
+    const f = s.physicalLocation || {}, r = f.region || {}, n = nombreDe((f.artifactLocation || {}).uri, prep);
+    if (!(n in prep.desp) || !("startColumn" in r)) return null;
+    return { linea: r.startLine + prep.desp[n], col: r.startColumn, hasta: (r.endLine || r.startLine) === r.startLine ? r.endColumn ?? null : null };
+  };
+  const piezas = [];
+  for (const d of documentos(sarif).flatMap(x => (x.runs || [{}])[0].results || [])) {
+    const sitios = (d.locations || []).map(region).filter(Boolean);
+    if (!["error", "warning"].includes(d.level) || !sitios.length) continue;
+    const marcas = [Object.assign(sitios[0], { principal: true, etiqueta: sinEnlaces(d.message.text) })];
+    for (const s of d.relatedLocations || []) {
+      const x = region(s);
+      if (x && s.message && s.message.text) marcas.push(Object.assign(x, { principal: false, etiqueta: sinEnlaces(s.message.text) }));
+    }
+    piezas.push({ nivel: d.level, codigo: String(d.ruleId || "").startsWith("-W") ? d.ruleId : null, mensaje: sinEnlaces(d.message.text), marcas });
+  }
+  return piezas;
+}
+
+// La biblioteca de C++ está en otra carpeta en Compiler Explorer: se escribe donde está en Ubuntu, como en el libro
+export const rutas = t => t
+  .replace(/\/cefs\/\S*?\/bin\/ld:/g, "/usr/bin/ld:")
+  .replace(/\/cefs\/[^\s:'"]*?\/include\/c\+\+\/15\.2\.0\/x86_64-linux-gnu\//g, "/usr/include/x86_64-linux-gnu/c++/15/")
+  .replace(/\/cefs\/[^\s:'"]*?\/include\/c\+\+\/15\.2\.0\//g, "/usr/include/c++/15/");
+
+// Lo que dice GCC en la terminal, con los nombres de archivo del libro
+export function mensajesDe(lineas, prep) {
+  const t = (lineas || []).map(x => x.text).join("\n");
+  if (!t) return "";
+  return rutas(t.replace(/<source>/g, prep.principal).replace(/\/app\//g, "").replace(/\bexample\.cpp\b/g, prep.principal).replace(/\/tmp\/[\w.]+\.o/g, "(objeto)")) + "\n";
+}
+
+// Los errores del enlazador no vienen en SARIF: se sacan del texto (como del_enlazador en trazar.py)
+export function delEnlazador(texto) {
+  const piezas = [];
+  for (const m of texto.matchAll(/(?:(\S+?\.(?:cpp|o)):\(\.\w+[^)]*\): )?(undefined reference to `[^']+'|multiple definition of `[^']+')/g)) {
+    const msg = m[2].replace(/`/g, "'");
+    if (!piezas.some(p => p.mensaje === msg))
+      piezas.push({ nivel: "error", codigo: null, mensaje: msg, marcas: [], enlazador: true, archivo: (m[1] || "").replace(/\.o$/, ".cpp") || null });
+  }
+  return piezas;
+}
+
+// Cómo ha acabado el programa, como ejecuta() en trazar.py: lo que escribe (stdout y luego stderr: Compiler
+// Explorer los da por separado) y el código de salida, o la señal.
+export function ejecucionDe(r, prep) {
+  const lineas = xs => (xs || []).map(x => x.text);
+  let err = lineas(r.stderr), senal = null;
+  err = err.filter(l => { const m = /^Program terminated with signal (SIG\w+)/.exec(l); if (m) { senal = m[1]; return false; } return true; });
+  // assert escribe el nombre del ejecutable y del archivo: allí se llaman output.s y /app/example.cpp
+  err = err.map(l => rutas(l.replace(/^output\.s: /, "programa: ").replace(/\/app\/example\.cpp/g, prep.principal).replace(/\/app\//g, "")));
+  const out = lineas(r.stdout).filter(l => l !== "[Truncated]");
+  const texto = xs => xs.length ? xs.join("\n") + "\n" : "";
+  const e = { salida: texto(out) + texto(err), codigo_salida: senal ? null : r.code };
+  if (senal) e.senal = senal;
+  if (r.truncated) e.cortada = true;
+  if (r.timedOut) e.colgado = true;
+  return e;
+}
+
+// Las respuestas de Compiler Explorer convertidas en la traza de siempre (datos/trazas/*.json), sin pasos
+export function traza(codigo, entrada, prep, texto, sarif, ejecucion) {
+  const mensajes = mensajesDe(texto.buildResult ? texto.buildResult.stderr : texto.stderr, prep);
+  let piezas = piezasDe(sarif.stderr ? sarif.stderr.map(x => x.text).join("\n") : "", prep);
+  const codigoCompila = (texto.buildResult || texto).code;
+  if (codigoCompila && !piezas.some(p => p.nivel === "error")) piezas = piezas.concat(delEnlazador(mensajes));
+  const t = { codigo, compilacion: { orden: orden(prep), mensajes, piezas, ok: !codigoCompila } };
+  if (entrada) t.entrada = entrada;
+  if (t.compilacion.ok && ejecucion) t.ejecucion = ejecucionDe(ejecucion, prep);
+  return t;
+}
+
+// Compiler Explorer abre un estado codificado en la dirección (/clientstate/<base64>), con GCC 15.2 y las
+// opciones del libro, y lo ejecuta. Los caracteres de fuera de ASCII van como \uXXXX (lo pide su documentación).
+export function enlaceCE(codigo, entrada) {
+  const prep = preparado(codigo);
+  const sesion = (id, nombre, source) => ({ id, language: "c++", source, filename: nombre });
+  let estado;
+  if (!prep.files.length) {
+    estado = { sessions: [{ id: 1, language: "c++", source: codigo, compilers: [{ id: COMPILADOR, options: OPCIONES }],
+      executors: [{ arguments: "", stdin: entrada || "", compiler: { id: COMPILADOR, libs: [], options: OPCIONES } }] }] };
+  } else {
+    // varios archivos: un «árbol» de Compiler Explorer, con un archivo por sesión
+    const todos = [{ nombre: prep.principal, texto: prep.source }].concat(prep.files.map(f => ({ nombre: f.filename, texto: f.contents })));
+    estado = { sessions: todos.map((f, i) => sesion(i + 1, f.nombre, f.texto)),
+      trees: [{ id: 1, compilerLanguageId: "c++", isCMakeProject: false, files: todos.map((f, i) => ({ id: i + 1, filename: f.nombre, isIncluded: true, isOpen: true, editorId: i + 1, langId: "c++" })),
+        compilers: [{ id: COMPILADOR, options: OPCIONES }], executors: [{ arguments: "", stdin: entrada || "", compiler: { id: COMPILADOR, libs: [], options: OPCIONES } }] }] };
+  }
+  const json = JSON.stringify(estado).replace(/[\u007F-￿]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  return CE + "/clientstate/" + encodeURIComponent(btoa(json));
+}
+
+// Compiler Explorer limita cuántas peticiones seguidas acepta: si contesta 429, se espera lo que pide (Retry-After)
+// y se vuelve a probar.
+export async function pide(c, fetcher = fetch, intentos = 2) {
+  for (let i = 0; ; i++) {
+    const r = await fetcher(CE + "/api/compiler/" + COMPILADOR + "/compile", { method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(c) });
+    if (r.ok) return r.json();
+    if (r.status !== 429 || i + 1 >= intentos) throw new Error("Compiler Explorer contesta " + r.status);
+    const espera = Math.min(60, Number(r.headers.get("Retry-After")) || 5);
+    await new Promise(ok => setTimeout(ok, espera * 1000));
+  }
+}
+
+// Las tres peticiones a la vez: GCC con su texto de siempre, GCC en SARIF (para las marcas) y el programa en marcha
+export async function compilaYEjecuta(codigo, entrada, fetcher = fetch, intentos = 2) {
+  const prep = preparado(codigo);
+  const [texto, sarif, ejecucion] = await Promise.all([
+    pide(cuerpo(prep), fetcher, intentos), pide(cuerpo(prep, { sarif: true }), fetcher, intentos),
+    pide(cuerpo(prep, { ejecuta: true, entrada }), fetcher, intentos).catch(() => null)]);
+  const t = traza(codigo, entrada, prep, texto, sarif, ejecucion);
+  if (t.compilacion.ok && !ejecucion) throw new Error("Compiler Explorer no ha podido ejecutar el programa");
+  return t;
+}
+
+const ESTILOS = `
+.lab{ --acento:#7A1F36; --tinta:#111; --sub:#333; --fila:#D4D4D4; --fondo:#F4F4F4; --si:#2D5A48; --sisuave:#E1EDE6;
+  --titulo:"Montserrat","Helvetica Neue",Arial,sans-serif; --texto:"Arimo","Liberation Sans",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  font:400 15px/1.55 var(--texto); color:var(--tinta); display:flex; flex-direction:column; gap:14px; margin:1.25rem 0; }
+.lab *{ box-sizing:border-box; min-width:0; }
+.lab label{ font:600 10.5px/1.2 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--acento); display:block; margin-bottom:6px; }
+.lab select{ font:400 14px/1.4 var(--texto); width:100%; padding:8px 10px; border:1.5px solid var(--tinta); border-radius:8px; background:#fff; color:var(--tinta); }
+.lab textarea{ width:100%; font:400 14px/1.7 var(--mono); padding:10px 12px; border:2px solid var(--tinta); border-radius:0;
+  background:var(--fondo); color:var(--tinta); resize:vertical; tab-size:4; white-space:pre; overflow-x:auto; }
+.lab textarea.entrada{ min-height:3.6em; }
+.lab-mandos{ display:flex; gap:10px; flex-wrap:wrap; }
+.lab button{ font:600 15px/1 var(--titulo); padding:12px 16px; border-radius:8px; border:2px solid var(--tinta); background:#fff; color:var(--tinta); cursor:pointer; }
+.lab button.pri{ background:var(--acento); border-color:var(--acento); color:#fff; }
+.lab button:disabled{ opacity:.5; cursor:wait; }
+.lab-estado{ margin:0; padding:10px 12px; border-left:4px solid var(--fila); color:var(--sub); }
+.lab-estado.si{ border-left-color:var(--si); background:var(--sisuave); }
+.lab-estado.aviso{ border-left-color:var(--acento); background:#F6F0EE; }
+.lab-estado:empty{ display:none; }
+.lab code{ font:400 .92em var(--mono); }
+.lab-term{ border:2px solid var(--tinta); }
+.lab-term .barra{ background:var(--tinta); color:#fff; padding:6px 12px; font:600 10.5px/1.2 var(--titulo); letter-spacing:.12em; text-transform:uppercase; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.lab-term pre{ margin:0; padding:10px 12px; font:400 13px/1.45 var(--mono); background:#1B1B1B; color:#EDEDED; white-space:pre-wrap; overflow-wrap:anywhere; max-height:28em; overflow:auto; }
+.lab-term .prompt{ color:#9A9A9A; } .lab-term .err{ color:#F2A7B6; } .lab-term .fin{ color:#9A9A9A; font-style:italic; }
+.lab-entrada[hidden]{ display:none; }
+`;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const BLANCO = '#include <print>\n\nint main() {\n    const int filas{20};\n    const int por_fila{12};\n    std::println("Caben {} personas", filas * por_fila);\n}\n';
+const LEE = /\b(std::)?(cin|getline|scanf|getchar|fgets)\b/;
+const SENALES = { SIGSEGV: "violación de segmento", SIGABRT: "abortar", SIGFPE: "error de cálculo", SIGILL: "instrucción ilegal" };
+
+async function render({ model, el }) {
+  const url = f => new URL("../datos/" + f, import.meta.url);
+  el.innerHTML = `<style>${ESTILOS}</style><div class="lab">
+    <div><label for="lab-ej">Empieza por un ejemplo del libro</label><select id="lab-ej"><option value="">Programa nuevo</option></select></div>
+    <div><label for="lab-cod">Tu programa</label><textarea id="lab-cod" class="codigo" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+    <div class="lab-entrada" hidden><label for="lab-ent">Entrada: lo que se teclea</label><textarea id="lab-ent" class="entrada" rows="2" spellcheck="false"></textarea></div>
+    <div class="lab-mandos"><button class="pri ejecuta">Ejecutar</button><button class="abre">Abrir en Compiler Explorer</button></div>
+    <p class="lab-estado" aria-live="polite"></p>
+    <div class="lab-res"></div></div>`;
+  const q = s => el.querySelector(s);
+  const cod = q("#lab-cod"), ent = q("#lab-ent"), estado = q(".lab-estado"), res = q(".lab-res"), sel = q("#lab-ej");
+  const pon = (clase, html) => { estado.className = "lab-estado " + (clase || ""); estado.innerHTML = html; };
+  const verEntrada = () => { q(".lab-entrada").hidden = !LEE.test(cod.value); };
+  const guarda = () => { try { localStorage.setItem("lab-cpp", JSON.stringify({ codigo: cod.value, entrada: ent.value })); } catch {} };
+  try { const g = JSON.parse(localStorage.getItem("lab-cpp") || "null"); cod.value = g && g.codigo ? g.codigo : BLANCO; ent.value = g && g.entrada || ""; } catch { cod.value = BLANCO; }
+  verEntrada();
+  cod.addEventListener("input", () => { verEntrada(); guarda(); });
+  ent.addEventListener("input", guarda);
+  cod.addEventListener("keydown", ev => {
+    if (ev.key !== "Tab" || ev.shiftKey) return;
+    ev.preventDefault();
+    const a = cod.selectionStart, b = cod.selectionEnd;
+    cod.value = cod.value.slice(0, a) + "    " + cod.value.slice(b);
+    cod.selectionStart = cod.selectionEnd = a + 4;
+    guarda();
+  });
+
+  // los ejemplos: los programas de los capítulos (datos/laboratorio.json, de herramientas/laboratorio.py), con su traza
+  let ejemplos = [], elegido = null, cargando = null;
+  fetch(url("laboratorio.json")).then(r => r.json()).then(lista => {
+    ejemplos = lista;
+    let grupo = null, cap = null;
+    lista.forEach((x, i) => {
+      if (x.capitulo !== cap) { cap = x.capitulo; grupo = document.createElement("optgroup"); grupo.label = x.capitulo; sel.appendChild(grupo); }
+      const o = document.createElement("option"); o.value = String(i); o.textContent = x.titulo + (x.no_compila ? " (no compila)" : ""); grupo.appendChild(o);
+    });
+  }).catch(() => {});
+  sel.addEventListener("change", () => {
+    const x = sel.value === "" ? null : ejemplos[+sel.value];
+    res.innerHTML = ""; pon("", "");
+    if (!x) { elegido = null; cod.value = BLANCO; ent.value = ""; verEntrada(); guarda(); return; }
+    q(".ejecuta").disabled = true;
+    cargando = fetch(new URL("../" + x.archivo, import.meta.url)).then(r => r.json()).then(t => {
+      elegido = t; cod.value = t.codigo; ent.value = t.entrada || ""; verEntrada(); guarda();
+    }).catch(() => pon("aviso", "No se ha podido cargar el ejemplo.")).finally(() => { q(".ejecuta").disabled = false; cargando = null; });
+  });
+
+  const terminal = (t, cola) => {
+    const c = t.compilacion, e = t.ejecucion || {};
+    let h = '<span class="prompt">$ </span>' + esc(c.orden) + "\n" + (c.mensajes ? '<span class="err">' + esc(c.mensajes) + "</span>" : "");
+    if (c.ok) {
+      h += '<span class="prompt">$ </span>./programa\n' + esc(e.salida || "");
+      if (e.cortada) h += '<span class="fin">(Compiler Explorer corta lo que escribe un programa a partir de unos 32 KB)</span>\n';
+      h += '<span class="fin">' + (e.colgado ? "(el programa no ha acabado a tiempo: Compiler Explorer lo ha parado)" : e.senal ? "(el programa se para: el sistema le manda la señal " + e.senal + (SENALES[e.senal] ? ", " + SENALES[e.senal] : "") + ")"
+        : "(el programa termina con el código de salida " + e.codigo_salida + ")") + "</span>";
+    }
+    return '<div class="lab-term"><div class="barra"><span>Terminal</span><span>' + esc(cola) + "</span></div><pre>" + h + "</pre></div>";
+  };
+
+  q(".ejecuta").addEventListener("click", async () => {
+    if (cargando) await cargando;
+    const codigo = cod.value.replace(/\s+$/, "") + "\n", entrada = LEE.test(codigo) ? ent.value.replace(/\s+$/, "") + "\n" : "";
+    const botones = el.querySelectorAll("button"); botones.forEach(b => (b.disabled = true));
+    res.innerHTML = "";
+    const caja = document.createElement("div");
+    const C = { titulo: "Tu programa", etiqueta: "laboratorio" };
+    try {
+      const { dibuja } = await import(url("traza-cpp.mjs"));
+      // un ejemplo del libro tal cual: su traza de los capítulos
+      if (elegido && elegido.codigo === codigo && (elegido.entrada || "") === entrada) {
+        pon("si", "Es un ejemplo del libro tal cual: lo que ves es su traza, hecha con GCC 15.2 y gdb, la misma que en su capítulo.");
+        res.appendChild(caja); dibuja(caja, C, elegido); return;
+      }
+      pon("", "Enviando el programa a GCC 15.2, en Compiler Explorer…");
+      let t;
+      try { t = await compilaYEjecuta(codigo, entrada); }
+      catch (x) { pon("aviso", "No se ha podido llegar a Compiler Explorer (" + esc(x && x.message || x) + "). Vuelve a probar en un momento, o ábrelo allí con el botón de arriba."); return; }
+      if (!t.compilacion.ok) {
+        pon("", "GCC no ha creado el programa. Recorre lo que ha visto, error a error, con <b>Paso ▶</b>.");
+        res.appendChild(caja); dibuja(caja, C, t); return;
+      }
+      pon("si", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer. Lo que ves es lo que dice el compilador y lo que escribe el programa. El dibujo paso a paso de un programa cambiado todavía no está: de momento, solo lo tienen los ejemplos del libro tal cual.");
+      res.innerHTML = terminal(t, "GCC 15.2 en Compiler Explorer");
+    } finally { botones.forEach(b => (b.disabled = false)); }
+  });
+
+  q(".abre").addEventListener("click", () => {
+    const codigo = cod.value.replace(/\s+$/, "") + "\n";
+    window.open(enlaceCE(codigo, LEE.test(codigo) ? ent.value : ""), "_blank", "noopener");
+  });
+}
+
+export default { render };

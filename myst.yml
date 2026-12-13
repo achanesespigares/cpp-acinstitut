@@ -20,6 +20,7 @@ project:
   toc:
     - file: index.md
     - file: capitulos/00-como-leer.md
+    - file: capitulos/laboratorio.md
     - title: Parte I · Primeros pasos
       children:
         - file: capitulos/01-compilar.md

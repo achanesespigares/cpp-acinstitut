@@ -1,0 +1,807 @@
+[
+ {
+  "capitulo": "Cómo leer este libro",
+  "titulo": "Entrar y salir de escena",
+  "archivo": "datos/trazas/00-como-leer-1.json"
+ },
+ {
+  "capitulo": "Cómo leer este libro",
+  "titulo": "Lo que ve el compilador",
+  "archivo": "datos/trazas/00-como-leer-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "1 · Compilar y ejecutar",
+  "titulo": "Hola, mundo",
+  "archivo": "datos/trazas/01-compilar-1.json"
+ },
+ {
+  "capitulo": "1 · Compilar y ejecutar",
+  "titulo": "Números en println",
+  "archivo": "datos/trazas/01-compilar-2.json"
+ },
+ {
+  "capitulo": "1 · Compilar y ejecutar",
+  "titulo": "Un error al compilar",
+  "archivo": "datos/trazas/01-compilar-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "1 · Compilar y ejecutar",
+  "titulo": "println, a secas",
+  "archivo": "datos/trazas/01-compilar-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "1 · Compilar y ejecutar",
+  "titulo": "Dividir entre cero",
+  "archivo": "datos/trazas/01-compilar-5.json"
+ },
+ {
+  "capitulo": "1 · Compilar y ejecutar",
+  "titulo": "Un hueco de más",
+  "archivo": "datos/trazas/01-compilar-6.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Cuatro variables",
+  "archivo": "datos/trazas/02-variables-1.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Un valor que cambia",
+  "archivo": "datos/trazas/02-variables-2.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Cuatro sietes",
+  "archivo": "datos/trazas/02-variables-3.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Un cambio de papel",
+  "archivo": "datos/trazas/02-variables-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Un 7.9 en un entero",
+  "archivo": "datos/trazas/02-variables-5.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Las llaves vigilan",
+  "archivo": "datos/trazas/02-variables-6.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "const",
+  "archivo": "datos/trazas/02-variables-7.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Empezar de cero",
+  "archivo": "datos/trazas/02-variables-8.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "Dar la vuelta",
+  "archivo": "datos/trazas/02-variables-9.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto y const",
+  "titulo": "El comendador",
+  "archivo": "datos/trazas/02-variables-10.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "Dos finales",
+  "archivo": "datos/trazas/03-decidir-1.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "El precio de la entrada",
+  "archivo": "datos/trazas/03-decidir-2.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "La pregunta que cambia la respuesta",
+  "archivo": "datos/trazas/03-decidir-3.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "La estatua se defiende",
+  "archivo": "datos/trazas/03-decidir-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "¿50 está entre 1 y 10?",
+  "archivo": "datos/trazas/03-decidir-5.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "Ensayar hasta que salga",
+  "archivo": "datos/trazas/03-decidir-6.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "Una obra en tres actos",
+  "archivo": "datos/trazas/03-decidir-7.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "Ya ha salido de escena",
+  "archivo": "datos/trazas/03-decidir-8.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "¿91 es primo?",
+  "archivo": "datos/trazas/03-decidir-9.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "La escena que se cuela",
+  "archivo": "datos/trazas/03-decidir-10.json"
+ },
+ {
+  "capitulo": "3 · Decidir y repetir",
+  "titulo": "En la taquilla",
+  "archivo": "datos/trazas/03-decidir-11.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "El aforo de la sala",
+  "archivo": "datos/trazas/04-funciones-1.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Subir el precio, sin subirlo",
+  "archivo": "datos/trazas/04-funciones-2.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Subir el precio de verdad",
+  "archivo": "datos/trazas/04-funciones-3.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Un nombre para nadie",
+  "archivo": "datos/trazas/04-funciones-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Cambiar de camerino",
+  "archivo": "datos/trazas/04-funciones-5.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Un 42 que no llega",
+  "archivo": "datos/trazas/04-funciones-6.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Todavía no la conozco",
+  "archivo": "datos/trazas/04-funciones-7.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Dos dobles",
+  "archivo": "datos/trazas/04-funciones-8.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Cuatro actores saludan",
+  "archivo": "datos/trazas/04-funciones-9.json"
+ },
+ {
+  "capitulo": "4 · Funciones y referencias",
+  "titulo": "Dos candidatas",
+  "archivo": "datos/trazas/04-funciones-10.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Tres noches",
+  "archivo": "datos/trazas/05-contenedores-1.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "La mudanza",
+  "archivo": "datos/trazas/05-contenedores-2.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Noche a noche",
+  "archivo": "datos/trazas/05-contenedores-3.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "La cuarta noche",
+  "archivo": "datos/trazas/05-contenedores-4.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Pedirlo con cuidado",
+  "archivo": "datos/trazas/05-contenedores-5.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Subir los precios",
+  "archivo": "datos/trazas/05-contenedores-6.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Un título que crece",
+  "archivo": "datos/trazas/05-contenedores-7.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Muñoz",
+  "archivo": "datos/trazas/05-contenedores-8.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Copiar o prestar",
+  "archivo": "datos/trazas/05-contenedores-9.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Sin mudanzas",
+  "archivo": "datos/trazas/05-contenedores-10.json"
+ },
+ {
+  "capitulo": "5 · vector y string",
+  "titulo": "Una referencia que se queda atrás",
+  "archivo": "datos/trazas/05-contenedores-11.json"
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "La ficha de Leo",
+  "archivo": "datos/trazas/06-clases-1.json"
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "La taquillera",
+  "archivo": "datos/trazas/06-clases-2.json"
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "Detrás del cristal",
+  "archivo": "datos/trazas/06-clases-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "Una sala sin aforo",
+  "archivo": "datos/trazas/06-clases-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "La taquilla cerrada",
+  "archivo": "datos/trazas/06-clases-5.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "Butacas",
+  "archivo": "datos/trazas/06-clases-6.json"
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "Una sala que nadie ha pedido",
+  "archivo": "datos/trazas/06-clases-7.json"
+ },
+ {
+  "capitulo": "6 · Clases",
+  "titulo": "Solo si lo pides",
+  "archivo": "datos/trazas/06-clases-8.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "Dos salas",
+  "archivo": "datos/trazas/07-destructor-1.json"
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "Tres salas en un vector",
+  "archivo": "datos/trazas/07-destructor-2.json"
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "Una sala de un rato",
+  "archivo": "datos/trazas/07-destructor-3.json"
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "El teatro y sus salas",
+  "archivo": "datos/trazas/07-destructor-4.json"
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "Llaves",
+  "archivo": "datos/trazas/07-destructor-5.json"
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "Un baúl olvidado",
+  "archivo": "datos/trazas/07-destructor-6.json"
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "Un baúl que vuelve al almacén",
+  "archivo": "datos/trazas/07-destructor-7.json"
+ },
+ {
+  "capitulo": "7 · Nacer y morir",
+  "titulo": "Dos baúles, un bloque",
+  "archivo": "datos/trazas/07-destructor-8.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "La suplente",
+  "archivo": "datos/trazas/08-copiar-1.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "Un baúl de verdad",
+  "archivo": "datos/trazas/08-copiar-2.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "La asignación olvidada",
+  "archivo": "datos/trazas/08-copiar-3.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "Asignar bien",
+  "archivo": "datos/trazas/08-copiar-4.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "Siete copias",
+  "archivo": "datos/trazas/08-copiar-5.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "Un baúl con un vector",
+  "archivo": "datos/trazas/08-copiar-6.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "Prohibido copiar",
+  "archivo": "datos/trazas/08-copiar-7.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "Devolver sin copiar",
+  "archivo": "datos/trazas/08-copiar-8.json"
+ },
+ {
+  "capitulo": "8 · Copiar",
+  "titulo": "Asignarse a sí mismo",
+  "archivo": "datos/trazas/08-copiar-9.json"
+ },
+ {
+  "capitulo": "9 · Mover: std::move",
+  "titulo": "Entregar el baúl",
+  "archivo": "datos/trazas/09-mover-1.json"
+ },
+ {
+  "capitulo": "9 · Mover: std::move",
+  "titulo": "El baúl vacío",
+  "archivo": "datos/trazas/09-mover-2.json"
+ },
+ {
+  "capitulo": "9 · Mover: std::move",
+  "titulo": "Cambiar de baúl",
+  "archivo": "datos/trazas/09-mover-3.json"
+ },
+ {
+  "capitulo": "9 · Mover: std::move",
+  "titulo": "Dos copias",
+  "archivo": "datos/trazas/09-mover-4.json"
+ },
+ {
+  "capitulo": "9 · Mover: std::move",
+  "titulo": "La gira se lo lleva todo",
+  "archivo": "datos/trazas/09-mover-5.json"
+ },
+ {
+  "capitulo": "9 · Mover: std::move",
+  "titulo": "Mover de más",
+  "archivo": "datos/trazas/09-mover-6.json"
+ },
+ {
+  "capitulo": "9 · Mover: std::move",
+  "titulo": "La estatua no se deja vaciar",
+  "archivo": "datos/trazas/09-mover-7.json"
+ },
+ {
+  "capitulo": "10 · Punteros con dueño",
+  "titulo": "El responsable",
+  "archivo": "datos/trazas/10-duenos-1.json"
+ },
+ {
+  "capitulo": "10 · Punteros con dueño",
+  "titulo": "Cambia el nombre de la etiqueta",
+  "archivo": "datos/trazas/10-duenos-2.json"
+ },
+ {
+  "capitulo": "10 · Punteros con dueño",
+  "titulo": "El foco que cambia de dueño",
+  "archivo": "datos/trazas/10-duenos-3.json"
+ },
+ {
+  "capitulo": "10 · Punteros con dueño",
+  "titulo": "Dos dueños, un foco",
+  "archivo": "datos/trazas/10-duenos-4.json"
+ },
+ {
+  "capitulo": "10 · Punteros con dueño",
+  "titulo": "Un ciclo",
+  "archivo": "datos/trazas/10-duenos-5.json"
+ },
+ {
+  "capitulo": "11 · Referencias que sobreviven",
+  "titulo": "Una dirección de un marco que ya no existe",
+  "archivo": "datos/trazas/11-referencias-1.json"
+ },
+ {
+  "capitulo": "11 · Referencias que sobreviven",
+  "titulo": "La mudanza",
+  "archivo": "datos/trazas/11-referencias-2.json"
+ },
+ {
+  "capitulo": "11 · Referencias que sobreviven",
+  "titulo": "El programa de mano viejo",
+  "archivo": "datos/trazas/11-referencias-3.json"
+ },
+ {
+  "capitulo": "12 · Herencia y virtual",
+  "titulo": "Un foco es una luz",
+  "archivo": "datos/trazas/12-herencia-1.json"
+ },
+ {
+  "capitulo": "12 · Herencia y virtual",
+  "titulo": "El cartel manda",
+  "archivo": "datos/trazas/12-herencia-2.json"
+ },
+ {
+  "capitulo": "12 · Herencia y virtual",
+  "titulo": "El actor manda",
+  "archivo": "datos/trazas/12-herencia-3.json"
+ },
+ {
+  "capitulo": "12 · Herencia y virtual",
+  "titulo": "Que se enciendan las luces",
+  "archivo": "datos/trazas/12-herencia-4.json"
+ },
+ {
+  "capitulo": "12 · Herencia y virtual",
+  "titulo": "La fotocopia de medio actor",
+  "archivo": "datos/trazas/12-herencia-5.json"
+ },
+ {
+  "capitulo": "13 · Operadores propios",
+  "titulo": "Rojo más verde",
+  "archivo": "datos/trazas/13-operadores-1.json"
+ },
+ {
+  "capitulo": "13 · Operadores propios",
+  "titulo": "Comparar sin escribir nada",
+  "archivo": "datos/trazas/13-operadores-2.json"
+ },
+ {
+  "capitulo": "13 · Operadores propios",
+  "titulo": "Que println sepa escribirlo",
+  "archivo": "datos/trazas/13-operadores-3.json"
+ },
+ {
+  "capitulo": "13 · Operadores propios",
+  "titulo": "En pareja",
+  "archivo": "datos/trazas/13-operadores-4.json"
+ },
+ {
+  "capitulo": "14 · Lo que puede faltar: optional y variant",
+  "titulo": "Buscar sin -1",
+  "archivo": "datos/trazas/14-opcional-1.json"
+ },
+ {
+  "capitulo": "14 · Lo que puede faltar: optional y variant",
+  "titulo": "La casilla del suplente",
+  "archivo": "datos/trazas/14-opcional-2.json"
+ },
+ {
+  "capitulo": "14 · Lo que puede faltar: optional y variant",
+  "titulo": "Butaca o zona",
+  "archivo": "datos/trazas/14-opcional-3.json"
+ },
+ {
+  "capitulo": "14 · Lo que puede faltar: optional y variant",
+  "titulo": "Cada caso, su función",
+  "archivo": "datos/trazas/14-opcional-4.json"
+ },
+ {
+  "capitulo": "15 · Excepciones",
+  "titulo": "Lanzar y recoger",
+  "archivo": "datos/trazas/15-excepciones-1.json"
+ },
+ {
+  "capitulo": "15 · Excepciones",
+  "titulo": "Todos salen en orden",
+  "archivo": "datos/trazas/15-excepciones-2.json"
+ },
+ {
+  "capitulo": "15 · Excepciones",
+  "titulo": "Un constructor a medias",
+  "archivo": "datos/trazas/15-excepciones-3.json"
+ },
+ {
+  "capitulo": "15 · Excepciones",
+  "titulo": "La familia de las excepciones",
+  "archivo": "datos/trazas/15-excepciones-4.json"
+ },
+ {
+  "capitulo": "16 · Lambdas",
+  "titulo": "Ordenar con una nota al margen",
+  "archivo": "datos/trazas/16-lambdas-1.json"
+ },
+ {
+  "capitulo": "16 · Lambdas",
+  "titulo": "Capturar por copia",
+  "archivo": "datos/trazas/16-lambdas-2.json"
+ },
+ {
+  "capitulo": "16 · Lambdas",
+  "titulo": "Capturar por referencia",
+  "archivo": "datos/trazas/16-lambdas-3.json"
+ },
+ {
+  "capitulo": "17 · Plantillas",
+  "titulo": "Un papel para cualquiera",
+  "archivo": "datos/trazas/17-plantillas-1.json"
+ },
+ {
+  "capitulo": "17 · Plantillas",
+  "titulo": "Dos actores para un papel",
+  "archivo": "datos/trazas/17-plantillas-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "17 · Plantillas",
+  "titulo": "Lo que el papel pide",
+  "archivo": "datos/trazas/17-plantillas-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "17 · Plantillas",
+  "titulo": "Una clase con el tipo en blanco",
+  "archivo": "datos/trazas/17-plantillas-4.json"
+ },
+ {
+  "capitulo": "18 · Conceptos",
+  "titulo": "El requisito en la cabecera",
+  "archivo": "datos/trazas/18-conceptos-1.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "18 · Conceptos",
+  "titulo": "Un concepto propio",
+  "archivo": "datos/trazas/18-conceptos-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "18 · Conceptos",
+  "titulo": "Cumplir el requisito",
+  "archivo": "datos/trazas/18-conceptos-3.json"
+ },
+ {
+  "capitulo": "18 · Conceptos",
+  "titulo": "Elegir según el tipo",
+  "archivo": "datos/trazas/18-conceptos-4.json"
+ },
+ {
+  "capitulo": "19 · Contenedores",
+  "titulo": "Un map: el libro de reservas",
+  "archivo": "datos/trazas/19-asociativos-1.json"
+ },
+ {
+  "capitulo": "19 · Contenedores",
+  "titulo": "El cepo de [ ]",
+  "archivo": "datos/trazas/19-asociativos-2.json"
+ },
+ {
+  "capitulo": "19 · Contenedores",
+  "titulo": "Un set: la lista de la puerta",
+  "archivo": "datos/trazas/19-asociativos-3.json"
+ },
+ {
+  "capitulo": "19 · Contenedores",
+  "titulo": "Un unordered_map: los casilleros",
+  "archivo": "datos/trazas/19-asociativos-4.json"
+ },
+ {
+  "capitulo": "19 · Contenedores",
+  "titulo": "El árbol se reequilibra",
+  "archivo": "datos/trazas/19-asociativos-5.json"
+ },
+ {
+  "capitulo": "20 · Algoritmos y rangos",
+  "titulo": "La proyección: mirar un campo",
+  "archivo": "datos/trazas/20-algoritmos-1.json"
+ },
+ {
+  "capitulo": "20 · Algoritmos y rangos",
+  "titulo": "Buscar en lo ordenado",
+  "archivo": "datos/trazas/20-algoritmos-2.json"
+ },
+ {
+  "capitulo": "20 · Algoritmos y rangos",
+  "titulo": "Quitar repetidos: unique no borra",
+  "archivo": "datos/trazas/20-algoritmos-3.json"
+ },
+ {
+  "capitulo": "20 · Algoritmos y rangos",
+  "titulo": "Una vista: el apuntador",
+  "archivo": "datos/trazas/20-algoritmos-4.json"
+ },
+ {
+  "capitulo": "20 · Algoritmos y rangos",
+  "titulo": "Guardar el resultado y plegar",
+  "archivo": "datos/trazas/20-algoritmos-5.json"
+ },
+ {
+  "capitulo": "21 · Calcular al compilar: constexpr",
+  "titulo": "La misma función, dos momentos",
+  "archivo": "datos/trazas/21-constexpr-1.json"
+ },
+ {
+  "capitulo": "21 · Calcular al compilar: constexpr",
+  "titulo": "Comprobar al compilar",
+  "archivo": "datos/trazas/21-constexpr-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "21 · Calcular al compilar: constexpr",
+  "titulo": "consteval: solo al compilar",
+  "archivo": "datos/trazas/21-constexpr-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "21 · Calcular al compilar: constexpr",
+  "titulo": "Una tabla hecha antes del estreno",
+  "archivo": "datos/trazas/21-constexpr-4.json"
+ },
+ {
+  "capitulo": "21 · Calcular al compilar: constexpr",
+  "titulo": "El compilador como detector",
+  "archivo": "datos/trazas/21-constexpr-5.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "22 · Cabeceras, módulos y CMake",
+  "titulo": "Tres archivos",
+  "archivo": "datos/trazas/22-cabeceras-1.json",
+  "varios": true
+ },
+ {
+  "capitulo": "22 · Cabeceras, módulos y CMake",
+  "titulo": "El enlazador protesta",
+  "archivo": "datos/trazas/22-cabeceras-2.json",
+  "varios": true,
+  "no_compila": true
+ },
+ {
+  "capitulo": "22 · Cabeceras, módulos y CMake",
+  "titulo": "Una definición por programa",
+  "archivo": "datos/trazas/22-cabeceras-3.json",
+  "varios": true,
+  "no_compila": true
+ },
+ {
+  "capitulo": "22 · Cabeceras, módulos y CMake",
+  "titulo": "Una clase en dos archivos",
+  "archivo": "datos/trazas/22-cabeceras-4.json",
+  "varios": true
+ },
+ {
+  "capitulo": "23 · Hilos",
+  "titulo": "Dos actores a la vez",
+  "archivo": "datos/trazas/23-hilos-1.json"
+ },
+ {
+  "capitulo": "23 · Hilos",
+  "titulo": "Dos hilos, una variable",
+  "archivo": "datos/trazas/23-hilos-2.json"
+ },
+ {
+  "capitulo": "23 · Hilos",
+  "titulo": "El cerrojo",
+  "archivo": "datos/trazas/23-hilos-3.json"
+ },
+ {
+  "capitulo": "23 · Hilos",
+  "titulo": "Atómicos",
+  "archivo": "datos/trazas/23-hilos-4.json"
+ },
+ {
+  "capitulo": "23 · Hilos",
+  "titulo": "El abrazo mortal",
+  "archivo": "datos/trazas/23-hilos-5.json"
+ },
+ {
+  "capitulo": "24 · Pruebas y sanitizers",
+  "titulo": "assert: comprobar o parar",
+  "archivo": "datos/trazas/24-pruebas-1.json"
+ },
+ {
+  "capitulo": "24 · Pruebas y sanitizers",
+  "titulo": "Un banco de pruebas propio",
+  "archivo": "datos/trazas/24-pruebas-2.json"
+ },
+ {
+  "capitulo": "24 · Pruebas y sanitizers",
+  "titulo": "Arreglar con la prueba delante",
+  "archivo": "datos/trazas/24-pruebas-3.json"
+ },
+ {
+  "capitulo": "25 · Rendimiento: abstraer sin pagar",
+  "titulo": "Pedir memoria cinco veces",
+  "archivo": "datos/trazas/25-rendimiento-1.json"
+ },
+ {
+  "capitulo": "25 · Rendimiento: abstraer sin pagar",
+  "titulo": "Pedir memoria una vez",
+  "archivo": "datos/trazas/25-rendimiento-2.json"
+ },
+ {
+  "capitulo": "25 · Rendimiento: abstraer sin pagar",
+  "titulo": "Copias sin querer",
+  "archivo": "datos/trazas/25-rendimiento-3.json"
+ },
+ {
+  "capitulo": "26 · Proyecto: contar palabras, de C a C++",
+  "titulo": "Una letra, uno o dos bytes",
+  "archivo": "datos/trazas/26-palabras-1.json"
+ },
+ {
+  "capitulo": "26 · Proyecto: contar palabras, de C a C++",
+  "titulo": "Minúsculas en su sitio",
+  "archivo": "datos/trazas/26-palabras-2.json"
+ },
+ {
+  "capitulo": "26 · Proyecto: contar palabras, de C a C++",
+  "titulo": "Partir sin copiar",
+  "archivo": "datos/trazas/26-palabras-3.json"
+ },
+ {
+  "capitulo": "26 · Proyecto: contar palabras, de C a C++",
+  "titulo": "Contar y ordenar",
+  "archivo": "datos/trazas/26-palabras-4.json"
+ },
+ {
+  "capitulo": "27 · Proyecto: un trazador de rayos",
+  "titulo": "Un rayo contra una esfera",
+  "archivo": "datos/trazas/27-rayos-1.json"
+ },
+ {
+  "capitulo": "27 · Proyecto: un trazador de rayos",
+  "titulo": "Luz y sombra",
+  "archivo": "datos/trazas/27-rayos-2.json"
+ },
+ {
+  "capitulo": "27 · Proyecto: un trazador de rayos",
+  "titulo": "La imagen más pequeña",
+  "archivo": "datos/trazas/27-rayos-3.json"
+ }
+]

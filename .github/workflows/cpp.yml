@@ -22,6 +22,10 @@ jobs:
           python3 herramientas/extraer.py
           git add -N programas
           git diff --stat --exit-code programas || { echo "::error::programas/ no está al día con los capítulos"; exit 1; }
+      - name: La lista de ejemplos del laboratorio, al día
+        run: |
+          python3 herramientas/laboratorio.py
+          git diff --exit-code datos/laboratorio.json || { echo "::error::datos/laboratorio.json no está al día: python3 herramientas/laboratorio.py"; exit 1; }
       - name: Instalar GCC 15, gdb y Rust (para la caja de tres lenguajes)
         run: |
           sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
