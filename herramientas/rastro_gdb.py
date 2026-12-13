@@ -736,6 +736,7 @@ class Entrada(gdb.Breakpoint):
             llamadas[marco] = llamadas.get(marco, 0) + 1
             for k in [k for k in nacidas if k[0] == marco]:
                 del nacidas[k]
+            visitadas.pop(marco, None)
         except (gdb.error, RuntimeError):
             pass
         return True
@@ -767,6 +768,24 @@ class AlVolver(gdb.FinishBreakpoint):
 
 ultimo_valor = {}  # (marco, dir, nombre) → su último valor en vida
 nacidas = {}       # (marco, nombre, línea) → True: ya se ha pasado por su declaración
+visitadas = {}     # marco → líneas en las que se ha parado esta llamada
+
+
+def llave_final(b):
+    """La última línea de la función del bloque b: la de su llave final."""
+    try:
+        sal = gdb.find_pc_line(b.end - 1)
+        return comb(sal.symtab, sal.line)
+    except (AttributeError, RuntimeError, gdb.error):
+        return None
+
+
+def con_codigo(s):
+    """Si la línea de la declaración tiene código: si no lo tiene (int x;), la flecha nunca se para en ella."""
+    try:
+        return s.symtab.linetable().has_line(s.line)
+    except (AttributeError, RuntimeError, gdb.error):
+        return False
 
 
 def sin_restricciones(n):
@@ -855,6 +874,8 @@ def variables(f, linea):
         if b.function is not None:
             break
         b = b.superblock
+    # (en main no: GCC lleva a su llave final la limpieza de una lista de inicialización, y sin_rebotes quita ese paso)
+    fin = llave_final(b) if nombre_de(f) != "main" else None
     for capa in capas:
         for s in capa:
             if s.name.startswith("__") or s.name.startswith("<"):
@@ -862,7 +883,8 @@ def variables(f, linea):
             sl = comb(s.symtab, s.line)
             k = (marco, s.name, sl)
             if not s.is_argument and s.name != "this":
-                if linea != sl and linea > sl:
+                # nace al pasar por su declaración; un return que salta a la llave final no pasa por ella
+                if linea != sl and linea > sl and not (linea == fin and sl not in visitadas.get(marco, ()) and con_codigo(s)):
                     nacidas[k] = True
                 if k not in nacidas:
                     continue
@@ -896,6 +918,7 @@ def variables(f, linea):
             out.append(v)
     out.sort(key=lambda v: (not v["argumento"], v["linea"]))
     # las que ya no están a la vista (se ha cerrado su bloque) tendrán que volver a nacer
+    visitadas.setdefault(marco, set()).add(linea)
     a_la_vista = {(marco, s.name, comb(s.symtab, s.line)) for capa in capas for s in capa}
     for k in [k for k in nacidas if k[0] == marco and k not in a_la_vista]:
         del nacidas[k]

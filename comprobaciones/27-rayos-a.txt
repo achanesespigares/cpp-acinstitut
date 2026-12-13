@@ -1,0 +1,50 @@
+$ g++ -std=c++23 -Wall -Wextra programa.cpp -o programa
+$ ./programa
+base: huella 081b7b0f1e054013, media 44.6
+sección 7: píxeles de fondo arriba 108848 y abajo 6329, de 115200 en cada mitad
+sección 7: con 2 hilos alternos, igual: true; con 4 hilos, igual: true
+== sección 8 y ejercicio 8: espejos
+rebotes 0: huella 081b7b0f1e054013, igual que sin espejos: true, distintos de 3 rebotes: 9302
+rebotes 1: huella f27fafad50d6548c, igual que sin espejos: false, distintos de 3 rebotes: 0
+rebotes 3: huella f27fafad50d6548c, igual que sin espejos: false, distintos de 3 rebotes: 0
+rebotes 10: huella f27fafad50d6548c, igual que sin espejos: false, distintos de 3 rebotes: 0
+== ejercicio 1: otro actor
+píxeles que cambian: 3658
+== ejercicio 2: sin separar el rayo de sombra
+píxeles distintos: 0 de 230400, media 44.6
+y con umbral 0: píxeles distintos 0, media 44.6
+umbral 0 separando la sombra: píxeles distintos 0
+== ejercicio 3: dos focos
+píxeles distintos: 110826, media 43.0
+== ejercicio 4: gamma
+media 90.8 (antes 44.6)
+== ejercicio 5: 2 × 2 rayos por píxel
+píxeles distintos: 1714
+(código de salida 0)
+$ R="$LIBRO/proyectos/rayos"; for f in rayos rapido espejos plano-variant plano-virtual; do g++-15 -std=c++23 -Wall -Wextra -O2 "$R/$f.cpp" -o $f 2>&1 | grep -c warning; done
+0
+0
+0
+0
+0
+$ ./rayos > escena.ppm && wc -c < escena.ppm && sha256sum escena.ppm | cut -c1-16 && head -c 15 escena.ppm | head -2
+1950931
+e0ab02336d84fc1b
+P3
+640 360
+$ g++-15 -std=c++23 -O0 "$LIBRO/proyectos/rayos/rayos.cpp" -o r0 && g++-15 -std=c++23 -O2 -march=native "$LIBRO/proyectos/rayos/rayos.cpp" -o rn 2>/dev/null && ./r0 | cmp - escena.ppm && ./rn | cmp - escena.ppm && echo "-O0, -O2 y -march=native: mismos bytes"
+-O0, -O2 y -march=native: mismos bytes
+$ ./rapido > rapido.ppm && wc -c < rapido.ppm && python3 "$LIBRO/proyectos/rayos/compara.py" escena.ppm rapido.ppm
+691215
+P3: 691200 bytes de color; P6: 691200 ; iguales: True
+$ ./espejos | sha256sum | cut -c1-16; ./plano-variant > pv.ppm && ./plano-virtual | cmp - pv.ppm && echo "variant y virtual: mismos bytes"
+129cdabcfd6215a4
+variant y virtual: mismos bytes
+$ g++-15 -std=c++23 -O1 -g -fsanitize=thread "$LIBRO/proyectos/rayos/rapido.cpp" -o tsan && setarch -R ./tsan 2> tsan.txt | cmp - rapido.ppm && echo "TSan: $(grep -c "data race" tsan.txt) carreras"
+TSan: 0 carreras
+$ gcc -std=c17 -O2 "$LIBRO/proyectos/rayos/caja/choca.c" -lm -o choca-c && ./choca-c; rustc -O "$LIBRO/proyectos/rayos/caja/choca.rs" -o choca-rs 2>&1 | grep -c warning; ./choca-rs
+1 4
+0
+Some(4.0) Vec3 { x: 0.0, y: 1.0, z: 4.0 }
+$ sed "s/#\[derive(Clone, Copy, Debug)\]/#[derive(Debug)]/" "$LIBRO/proyectos/rayos/caja/choca.rs" > sin-copy.rs && rustc sin-copy.rs 2>&1 | grep -oE "^error\[E[0-9]+\]" | sort -u
+error[E0382]

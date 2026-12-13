@@ -58,6 +58,7 @@ project:
     - title: Proyectos
       children:
         - file: capitulos/26-palabras.md
+        - file: capitulos/27-rayos.md
 site:
   template: book-theme
   # Vuelta al hub (regla hub ↔ satélites de antonychanes.com), como en los otros libros de la colección.
