@@ -119,7 +119,7 @@ Un argumento por defecto se calcula **en el sitio de la llamada**. Por eso `dond
 
 Ese código de salida importa. Cualquier herramienta que ejecute las pruebas, como CMake o el servidor que compila el proyecto en cada cambio, entiende 0 como «todo bien» y cualquier otro número como «algo falla». Es lo mismo que hace el CI de este libro: si un programa no escribe lo esperado, la publicación se para.
 
-Bibliotecas como GoogleTest o Catch2 hacen lo mismo que la clase `Pruebas`, con más comodidades: escriben los dos valores que no coinciden, agrupan las pruebas por nombre y dejan ejecutar solo algunas.
+Las bibliotecas de pruebas, como GoogleTest o Catch2, hacen lo mismo que la clase `Pruebas`, con más comodidades. La sección 5 prueba Catch2.
 
 ### 3 · Arreglar con la prueba delante
 
@@ -211,7 +211,66 @@ The following tests FAILED:
 Errors while running CTest
 ```
 
-### 5 · Los vigilantes
+### 5 · Una biblioteca de pruebas: Catch2
+
+Catch2 es una de las bibliotecas de pruebas más usadas en C++. No viene con el compilador: CMake la descarga de GitHub y la compila junto al proyecto con `FetchContent`:
+
+```cmake
+cmake_minimum_required(VERSION 3.28)
+project(teatro LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+
+include(FetchContent)
+FetchContent_Declare(Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG v3.8.1)
+FetchContent_MakeAvailable(Catch2)
+
+add_executable(pruebas pruebas.cpp)
+target_link_libraries(pruebas PRIVATE Catch2::Catch2WithMain)
+
+enable_testing()
+add_test(NAME pruebas COMMAND pruebas)
+```
+
+`Catch2WithMain` trae el `main`: el archivo de pruebas solo tiene las funciones y las pruebas, agrupadas con nombre en `TEST_CASE`. Con la versión de `es_bisiesto` que olvida los siglos:
+
+```cpp
+#include <catch2/catch_test_macros.hpp>
+
+bool es_bisiesto(int anio) {
+    return anio % 4 == 0;
+}
+
+int dias_de_febrero(int anio) {
+    return es_bisiesto(anio) ? 29 : 28;
+}
+
+TEST_CASE("los años normales") {
+    CHECK(dias_de_febrero(2024) == 29);
+    CHECK(dias_de_febrero(2023) == 28);
+}
+
+TEST_CASE("la regla de los siglos") {
+    CHECK(dias_de_febrero(1900) == 28);
+    CHECK(dias_de_febrero(2000) == 29);
+}
+```
+
+```text
+pruebas.cpp:17: FAILED:
+  CHECK( dias_de_febrero(1900) == 28 )
+with expansion:
+  29 == 28
+
+test cases: 2 | 1 passed | 1 failed
+assertions: 4 | 3 passed | 1 failed
+```
+
+Lo que más se agradece es la línea *with expansion*: Catch2 escribe la comprobación tal como está en el código y también **los dos valores** que ha comparado, 29 y 28. `CHECK`, como `comprueba`, apunta el fallo y sigue; `REQUIRE` para el `TEST_CASE` en el primer fallo, como `assert`. El programa acaba con un código distinto de 0 (aquí, 42), y `ctest` lo cuenta como prueba fallida. La primera vez, descargar y compilar Catch2 lleva menos de un minuto; después, solo se recompilan las pruebas.
+
+### 6 · Los vigilantes
 
 Hay errores que ninguna prueba escrita a mano encuentra, porque el resultado puede salir bien por casualidad: salirse de un `vector`, desbordar un `int`, la carrera de datos. Para esos, el compilador añade vigilancia. Cada vigilante se pide con una opción al compilar:
 
@@ -239,7 +298,7 @@ cc1plus: all warnings being treated as errors
 ::::{div}
 :class: afondo
 
-### 6 · Probar al azar
+### 7 · Probar al azar
 
 Las pruebas escritas a mano solo prueban los casos que se le ocurren a quien las escribe. Otra forma: generar datos al azar y comparar con algo que se sabe correcto, aunque sea más lento o venga de otro sitio. Desde C++20, la biblioteca ya sabe qué años son bisiestos: `std::chrono::year{anio}.is_leap()`.
 
@@ -272,7 +331,7 @@ Vuelta 12: falla con el año 1000
 
 En la vuelta 12 sale un año acabado en 00, y la versión sin la regla de los siglos falla. La **semilla** fija (42) hace que los años «al azar» sean siempre los mismos: si una prueba falla, se puede repetir. Llevado al extremo, con datos construidos para romper el programa y los sanitizers vigilando, esto se llama *fuzzing*.
 
-### 7 · Lo que las pruebas no tocan
+### 8 · Lo que las pruebas no tocan
 
 ¿Qué partes del programa no ha ejecutado ninguna prueba? Compilando con `--coverage`, el programa apunta cuántas veces se ejecuta cada línea, y `gcov` lo enseña. Con solo dos pruebas, 2024 y 2023, sobre la versión arreglada:
 
@@ -292,7 +351,7 @@ Las líneas marcadas con `#####` no se han ejecutado nunca: sin las pruebas de 1
 | | C | C++ | Rust |
 |---|---|---|---|
 | Comprobar y parar | `assert` (`<assert.h>`) | `assert` (`<cassert>`) | `assert!`, `assert_eq!` |
-| Pruebas | a mano, o una biblioteca | a mano, una biblioteca (GoogleTest, Catch2) y `ctest` | incluidas: `#[test]` y `cargo test` |
+| Pruebas | a mano, o una biblioteca | a mano, una biblioteca (Catch2, GoogleTest) y `ctest` | incluidas: `#[test]` y `cargo test` |
 | Fallo de una prueba | lo que escriba la prueba | lo que escriba la prueba | *test result: FAILED. 1 passed; 1 failed* |
 | Vigilantes | los mismos `-fsanitize=` | los mismos `-fsanitize=` | el préstamo ya evita muchos errores de memoria al compilar; desbordar un entero para el programa en modo depuración |
 
@@ -336,7 +395,7 @@ Las pruebas dicen que el programa hace lo que debe, y los vigilantes, que no com
 
 ::::{div}
 :class: afondo
-7. **Al azar con otra semilla.** En la sección 6, ¿por qué conviene escribir la semilla en el mensaje del fallo cuando se usa una distinta en cada ejecución?
+7. **Al azar con otra semilla.** En la sección 7, ¿por qué conviene escribir la semilla en el mensaje del fallo cuando se usa una distinta en cada ejecución?
 
 8. **Cobertura completa.** ¿Qué pruebas hay que añadir a las de 2024 y 2023 para que `gcov` no marque ninguna línea de `es_bisiesto` con `#####`?
 ::::

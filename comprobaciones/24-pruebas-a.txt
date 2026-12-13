@@ -41,3 +41,11 @@ $ printf 'fn main() {\n    let mut aforo: i32 = i32::MAX;\n    aforo += 1;\n    
 attempt to add with overflow
 $ printf 'int main() { return 256; }\n' > e.cpp && g++-15 e.cpp -o e && ./e; echo "código de salida: $?"
 código de salida: 0
+$ mkdir -p c2 && cd c2 && printf 'cmake_minimum_required(VERSION 3.28)\nproject(teatro LANGUAGES CXX)\n\nset(CMAKE_CXX_STANDARD 23)\n\ninclude(FetchContent)\nFetchContent_Declare(Catch2\n    GIT_REPOSITORY https://github.com/catchorg/Catch2.git\n    GIT_TAG v3.8.1)\nFetchContent_MakeAvailable(Catch2)\n\nadd_executable(pruebas pruebas.cpp)\ntarget_link_libraries(pruebas PRIVATE Catch2::Catch2WithMain)\n\nenable_testing()\nadd_test(NAME pruebas COMMAND pruebas)\n' > CMakeLists.txt && printf '#include <catch2/catch_test_macros.hpp>\n\nbool es_bisiesto(int anio) {\n    return anio %% 4 == 0;\n}\n\nint dias_de_febrero(int anio) {\n    return es_bisiesto(anio) ? 29 : 28;\n}\n\nTEST_CASE("los años normales") {\n    CHECK(dias_de_febrero(2024) == 29);\n    CHECK(dias_de_febrero(2023) == 28);\n}\n\nTEST_CASE("la regla de los siglos") {\n    CHECK(dias_de_febrero(1900) == 28);\n    CHECK(dias_de_febrero(2000) == 29);\n}\n' > pruebas.cpp && CXX=g++-15 cmake -S . -B build -G Ninja > /dev/null 2>&1 && cmake --build build > /dev/null && ./build/pruebas 2>&1 | grep -E 'FAILED:|CHECK\(|expansion|^  [0-9]+ ==|test cases|assertions' | sed 's|^/.*/pruebas.cpp|pruebas.cpp|'; ./build/pruebas > /dev/null 2>&1; echo "código de salida: $?"
+pruebas.cpp:17: FAILED:
+  CHECK( dias_de_febrero(1900) == 28 )
+with expansion:
+  29 == 28
+test cases: 2 | 1 passed | 1 failed
+assertions: 4 | 3 passed | 1 failed
+código de salida: 42
