@@ -57,7 +57,8 @@ export function orden(prep) { return "g++ " + OPCIONES + " " + prep.unidades.joi
 // El GCC de Ubuntu (el del libro) protege la pila y los saltos sin que se lo pidas, y avisa de los formatos
 // peligrosos; el de Compiler Explorer no. Se le pide lo mismo, para que el código máquina sea el de Ubuntu (el
 // enlazador cita posiciones de ese código) y el programa se comporte igual. No sale en la orden del libro.
-export const COMO_UBUNTU = "-fcf-protection=full -fstack-protector-strong -fstack-clash-protection -fPIE -pie -Wformat -Wformat-security";
+// También enlaza como Ubuntu (-z relro -z now): las funciones de las bibliotecas quedan resueltas antes de main.
+export const COMO_UBUNTU = "-fcf-protection=full -fstack-protector-strong -fstack-clash-protection -fPIE -pie -Wformat -Wformat-security -Wl,-z,relro,-z,now";
 
 // (Compiler Explorer compila con -g: -g0 lo quita, porque con él el enlazador cita líneas y no posiciones del código)
 function argumentos(prep, extra) {
@@ -214,6 +215,71 @@ export async function compilaYEjecuta(codigo, entrada, fetcher = fetch, intentos
   return t;
 }
 
+// ── el dibujo paso a paso de un programa cualquiera: el trujamán ────────────────────────────────────────────
+// lab/trujaman.cpp viaja con el programa a Compiler Explorer, se compila con él (con -g: necesita saber qué línea
+// es cada instrucción y dónde vive cada variable) y lo hace andar paso a paso, como gdb en herramientas/trazar.py.
+// Lo que ve sale por la terminal, comprimido; widgets/trujaman.mjs lo convierte en la traza de siempre.
+
+// La primera línea de la entrada es para el trujamán: dónde empieza cada archivo en el listado, en qué funciones
+// no se entra, qué líneas tienen «= default» y qué clases son del programa (como prepara en lab/comparar_paradas.py).
+export function configTrujaman(codigo, prep, sinEntrar = []) {
+  const arch = Object.entries(prep.desp).map(([n, d]) => n + ":" + d);
+  const ls = codigo.split("\n");
+  const defecto = ls.map((l, i) => /=\s*default/.test(l) ? String(i + 1) : null).filter(Boolean);
+  const clases = [...new Set([...codigo.matchAll(/\b(?:class|struct)\s+(\w+)/g)].map(m => m[1]))].sort();
+  let c = "#trujaman archivos=" + arch.join(";");
+  if (sinEntrar.length) c += " sin_entrar=" + sinEntrar.join(";");
+  if (defecto.length) c += " default=" + defecto.join(";");
+  if (clases.length) c += " clases=" + clases.join(";");
+  return c;
+}
+
+// El trujamán va como archivo principal (Compiler Explorer lo llama example.cpp y lo pone el último en la orden) y
+// los del programa, con su nombre, en el orden de siempre. Así, cuando el programa y el trujamán usan la misma
+// función de la biblioteca (vector<int>::operator[], por ejemplo), el enlazador se queda con la del programa,
+// como sin el trujamán: un assert de la biblioteca escribe lo mismo.
+export function cuerpoTrujaman(prep, entrada, fuente, config) {
+  const otros = prep.unidades.filter(u => u !== prep.principal);
+  return { source: fuente, lang: "c++", files: [{ filename: prep.principal, contents: prep.source }].concat(prep.files), allowStoreCodeDebug: true,
+    options: { userArguments: [OPCIONES, COMO_UBUNTU, "-g", "-O0", "-w", "-fdiagnostics-color=never", ...otros, prep.principal].join(" "),
+      compilerOptions: { skipAsm: true, executorRequest: true }, filters: { execute: true },
+      executeParameters: { args: [], stdin: config + "\n" + (entrada || "") }, tools: [], libraries: [] } };
+}
+
+// Lo que escribe el trujamán: «#trujaman <largo>» (lo que mide el JSON, en bytes) y el JSON comprimido, en base64,
+// en líneas. null si no está.
+export function trozoTrujaman(lineas) {
+  const t = (lineas || []).map(x => x.text);
+  const i = t.findIndex(l => /^#trujaman \d+$/.test(l));
+  if (i < 0) return null;
+  const b64 = t.slice(i + 1).filter(l => /^[A-Za-z0-9+/=]+$/.test(l)).join("");
+  return b64 ? { largo: +t[i].split(" ")[1], b64 } : null;
+}
+
+// El programa, con el trujamán: la traza con sus pasos, o null (y por qué) si no se puede dibujar
+export async function trazaTrujaman(t, entrada, { fuente, sinEntrar = [], fetcher = fetch, intentos = 2, rehaz, descomprime }) {
+  const prep = preparado(t.codigo);
+  const r = await pide(cuerpoTrujaman(prep, entrada, fuente, configTrujaman(t.codigo, prep, sinEntrar)), fetcher, intentos);
+  if ((r.buildResult || r).code) return { motivo: "no compila con el trujamán" };
+  const trozo = trozoTrujaman(r.stdout);
+  const porque = r.truncated ? "lo que ve el trujamán no cabe en lo que devuelve Compiler Explorer (unos 32 KB)"
+    : r.timedOut ? "el programa tarda demasiado para ir paso a paso" : "el trujamán no ha terminado";
+  if (!trozo) return { motivo: porque };
+  let texto;
+  try { texto = await descomprime(trozo.b64); } catch { return { motivo: porque }; }
+  if (new TextEncoder().encode(texto).length !== trozo.largo) return { motivo: porque };
+  const tj = JSON.parse(texto);
+  if (tj.fin && tj.fin.hilos) return { motivo: "el programa crea hilos, y el trujamán todavía no sabe seguirlos" };
+  const hecho = rehaz(tj, { codigo: t.codigo, sinEntrar });
+  // lo que escribe el programa, con los nombres de allí cambiados por los del libro (como ejecucionDe)
+  const nombres = x => rutas(x.replace(/^output\.s: /gm, "programa: ").replace(/\/app\/example\.cpp/g, prep.principal).replace(/\/app\//g, ""));
+  const salida = nombres(hecho.salida);
+  for (const p of hecho.pasos) if (p.escribe) p.escribe = nombres(p.escribe);
+  const e = t.ejecucion || {};
+  if (salida !== (e.salida || "")) return { motivo: "con el trujamán, el programa no ha escrito lo mismo que sin él" };
+  return { traza: Object.assign({}, t, { pasos: hecho.pasos, fin: hecho.fin, cortado: hecho.cortado }) };
+}
+
 const ESTILOS = `
 .lab{ --acento:#7A1F36; --tinta:#111; --sub:#333; --fila:#D4D4D4; --fondo:#F4F4F4; --si:#2D5A48; --sisuave:#E1EDE6;
   --titulo:"Montserrat","Helvetica Neue",Arial,sans-serif; --texto:"Arimo","Liberation Sans",Arial,sans-serif;
@@ -246,6 +312,8 @@ const BLANCO = '#include <print>\n\nint main() {\n    const int filas{20};\n    
 const LEE = /\b(std::)?(cin|getline|scanf|getchar|fgets)\b/;
 const SENALES = { SIGSEGV: "violación de segmento", SIGABRT: "abortar", SIGFPE: "error de cálculo", SIGILL: "instrucción ilegal" };
 
+let trujaman = null;   // el texto de lab/trujaman.cpp, que se pide una vez
+
 async function render({ model, el }) {
   const url = f => new URL("../datos/" + f, import.meta.url);
   el.innerHTML = `<style>${ESTILOS}</style><div class="lab">
@@ -274,7 +342,7 @@ async function render({ model, el }) {
   });
 
   // los ejemplos: los programas de los capítulos (datos/laboratorio.json, de herramientas/laboratorio.py), con su traza
-  let ejemplos = [], elegido = null, cargando = null;
+  let ejemplos = [], elegido = null, cargando = null, sinEntrar = [];
   fetch(url("laboratorio.json")).then(r => r.json()).then(lista => {
     ejemplos = lista;
     let grupo = null, cap = null;
@@ -286,6 +354,7 @@ async function render({ model, el }) {
   sel.addEventListener("change", () => {
     const x = sel.value === "" ? null : ejemplos[+sel.value];
     res.innerHTML = ""; pon("", "");
+    sinEntrar = x && x.sin_entrar || [];
     if (!x) { elegido = null; cod.value = BLANCO; ent.value = ""; verEntrada(); guarda(); return; }
     q(".ejecuta").disabled = true;
     cargando = fetch(new URL("../" + x.archivo, import.meta.url)).then(r => r.json()).then(t => {
@@ -327,8 +396,21 @@ async function render({ model, el }) {
         pon("", "GCC no ha creado el programa. Recorre lo que ha visto, error a error, con <b>Paso ▶</b>.");
         res.appendChild(caja); dibuja(caja, C, t); return;
       }
-      pon("si", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer. Lo que ves es lo que dice el compilador y lo que escribe el programa. El dibujo paso a paso de un programa cambiado todavía no está: de momento, solo lo tienen los ejemplos del libro tal cual.");
       res.innerHTML = terminal(t, "GCC 15.2 en Compiler Explorer");
+      // y ahora, el dibujo paso a paso: el programa vuelve a Compiler Explorer con el trujamán
+      pon("", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer. Ahora vuelve allí con el trujamán, que lo recorre paso a paso para dibujarlo…");
+      let r;
+      try {
+        const [fuente, mod] = await Promise.all([trujaman || (trujaman = fetch(url("trujaman.cpp")).then(x => { if (!x.ok) throw new Error(x.status); return x.text(); })),
+          import(url("trujaman.mjs"))]);
+        r = await trazaTrujaman(t, entrada, { fuente, sinEntrar, rehaz: mod.rehaz, descomprime: mod.descomprime });
+      } catch (x) { trujaman = null; r = { motivo: "no se ha podido hablar con Compiler Explorer (" + esc(x && x.message || x) + ")" }; }
+      if (r.traza) {
+        pon("si", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer. El dibujo lo hace el trujamán: va con tu programa y lo recorre paso a paso, como gdb en los capítulos.");
+        res.innerHTML = ""; res.appendChild(caja); dibuja(caja, C, r.traza);
+      } else {
+        pon("", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer: esto es lo que dice el compilador y lo que escribe el programa. No hay dibujo paso a paso: " + r.motivo + ".");
+      }
     } finally { botones.forEach(b => (b.disabled = false)); }
   });
 
