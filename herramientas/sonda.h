@@ -21,12 +21,12 @@
 //
 // Lo que escribe (una línea por registro, todas empiezan por "@@"):
 //   @@T {…}                       una vez: las funciones, sus variables y los tipos (JSON)
-//   @@P linea rsp f:cfa:linea:n …  una parada: la línea, el tope de la pila y la pila, de dentro afuera
-//                                 (función, marco, línea, llamada)
+//   @@P linea rsp f:cfa:linea:n:pc …  una parada: la línea, el tope de la pila y la pila, de dentro afuera
+//                                 (función, marco, línea, llamada, la instrucción en la que está)
 //   @@M dir hex                   bytes que han cambiado (pila y montón)
 //   @@N dir tam / @@L dir         un bloque nuevo del montón / un bloque liberado (en el momento en que pasa)
 //   @@W hex                       lo que el programa ha escrito por stdout desde la parada anterior
-//   @@X lanza dir clase mensaje f linea / @@X recoge
+//   @@X lanza dir clase msj f linea [texto] / @@X recoge   (msj: dónde está el texto del mensaje; texto: en hex)
 //   @@V nace|muere clase dir marco [copia|movimiento desde]   un constructor o un destructor llamado por el programa
 //   @@R f rax xmm0               lo que devuelve una función en la que se ha entrado
 //   @@C dir hex                   el texto de una cadena fija del programa a la que señala algo
@@ -72,7 +72,7 @@ enum : uint16_t {
     DW_TAG_union_type = 0x17, DW_TAG_inheritance = 0x1c, DW_TAG_inlined_subroutine = 0x1d, DW_TAG_subrange_type = 0x21,
     DW_TAG_base_type = 0x24, DW_TAG_const_type = 0x26, DW_TAG_enumerator = 0x28, DW_TAG_subprogram = 0x2e,
     DW_TAG_template_type_param = 0x2f, DW_TAG_template_value_param = 0x30, DW_TAG_variable = 0x34, DW_TAG_volatile_type = 0x35,
-    DW_TAG_namespace = 0x39, DW_TAG_variant_part = 0x33, DW_TAG_rvalue_reference_type = 0x42,
+    DW_TAG_namespace = 0x39, DW_TAG_variant_part = 0x33, DW_TAG_rvalue_reference_type = 0x42, DW_TAG_GNU_template_parameter_pack = 0x4107,
 };
 enum : uint16_t {
     DW_AT_location = 0x02, DW_AT_name = 0x03, DW_AT_byte_size = 0x0b, DW_AT_low_pc = 0x11, DW_AT_high_pc = 0x12,
@@ -1062,8 +1062,13 @@ static void nombre_calificado(uint32_t d, char* out, std::size_t n) {
 }
 static void pon_tipo(uint32_t t) {
     uint16_t e = etiqueta(t);
-    char nombre[512];
+    char nombre[2048];
     nombre_calificado(t, nombre, sizeof nombre);
+    // de los tipos de la biblioteca solo hacen falta el nombre, el tamaño y los argumentos de la plantilla (el
+    // laboratorio conoce por dentro string, vector, map…); sus miembros harían la descripción enorme
+    bool biblioteca = (!strncmp(nombre, "std::", 5) || !strncmp(nombre, "__gnu_cxx::", 11)) && strncmp(nombre, "std::pair<", 10);
+    int argumentos = 0;
+    bool todos = !strncmp(nombre, "std::variant<", 13);
     pon("[");
     pond(dies[t].off);
     pon(",");
@@ -1082,11 +1087,17 @@ static void pon_tipo(uint32_t t) {
     pon(",[");
     // miembros, bases, parámetros de plantilla, enumeradores, dimensiones
     bool primero = true;
-    for (int32_t h = dies[t].hijo; h >= 0; h = dies[h].hermano) {
+    int32_t paquete = -1;           // los argumentos de una plantilla variádica van dentro de un paquete (0x4107)
+    for (int32_t h = dies[t].hijo; h >= 0 || paquete >= 0; h = h >= 0 ? dies[h].hermano : -1) {
+        if (h < 0) { h = dies[paquete].hermano; paquete = -1; if (h < 0) break; }
         uint16_t eh = etiqueta((uint32_t)h);
+        if (eh == DW_TAG_GNU_template_parameter_pack && dies[h].hijo >= 0 && paquete < 0) { paquete = h; h = dies[h].hijo; eh = etiqueta((uint32_t)h); }
         if (eh != DW_TAG_member && eh != DW_TAG_inheritance && eh != DW_TAG_template_type_param && eh != DW_TAG_template_value_param &&
             eh != DW_TAG_enumerator && eh != DW_TAG_subrange_type && eh != DW_TAG_variant_part)
             continue;
+        if (biblioteca && eh != DW_TAG_template_type_param && eh != DW_TAG_template_value_param) continue;
+        bool pide = !biblioteca || eh != DW_TAG_template_type_param || todos || argumentos < 2;
+        if (eh == DW_TAG_template_type_param) argumentos++;
         if (eh == DW_TAG_member && atributo((uint32_t)h, DW_AT_external).hay) continue;        // static
         if (!primero) pon(",");
         primero = false;
@@ -1104,7 +1115,7 @@ static void pon_tipo(uint32_t t) {
         if (loc.hay) { if (loc.p && !loc.n) pon("0"); else pond(loc.u); } else pon("-1");
         pon(",");
         int32_t ht = ref((uint32_t)h, DW_AT_type);
-        if (ht >= 0) { pond(dies[ht].off); pide_tipo(ht); } else pon("0");
+        if (ht >= 0 && pide) { pond(dies[ht].off); pide_tipo(ht); } else if (ht >= 0) pond(dies[ht].off); else pon("0");
         pon(",");
         pond(atributo((uint32_t)h, DW_AT_artificial).hay ? 1 : 0);
         pon("]");
@@ -1243,6 +1254,7 @@ static void libera(void* p) {
 // ── el seguimiento ───────────────────────────────────────────────────────────────────────────────────────
 struct Marco {
     uint64_t cfa, lo, hi, entrada;
+    uint64_t pc;           // la última instrucción suya que se ha ejecutado (en los de fuera, la llamada)
     int32_t func;
     int32_t ref;           // la línea de la última parada en él (−1: todavía ninguna)
     int32_t linea;         // la línea de la última instrucción suya que se ha ejecutado
@@ -1348,6 +1360,8 @@ static void para(int32_t linea) {
         pond((uint64_t)(m.linea > 0 ? m.linea : 0));
         pon(":");
         pond(m.llamada);
+        pon(":");
+        ponx(m.pc);
     }
     pon("\n");
     // el montón: los bytes de los bloques nuevos y lo que ha cambiado en los vivos
@@ -1403,6 +1417,16 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
         pond(nmarcos ? (uint64_t)marcos[nmarcos - 1].func : 0);
         pon(" ");
         pond(nmarcos && marcos[nmarcos - 1].linea > 0 ? (uint64_t)marcos[nmarcos - 1].linea : 0);
+        // el mensaje de las de la biblioteca (runtime_error…): una cadena con su cabecera delante (longitud,
+        // capacidad, cuenta), en un bloque del montón que sigue vivo; solo se lee si el bloque es del programa
+        uint64_t msj = *(const uint64_t*)(obj + 8);
+        for (uint32_t i = 0; i < nbloques; i++) {
+            const Bloque& b = bloques[i];
+            if (!b.vivo || msj < b.dir + 24 || msj >= b.dir + b.tam) continue;
+            uint64_t k = *(const uint64_t*)(msj - 24);
+            if (k < 4096 && msj + k < b.dir + b.tam && ((const char*)msj)[k] == 0) { pon(" "); ponhex((const unsigned char*)msj, (std::size_t)k); }
+            break;
+        }
         pon("\n");
         return;
     }
@@ -1444,6 +1468,7 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
     Marco& m = marcos[nmarcos - 1];
     if (!(m.lo <= rip && rip < m.hi)) return;
     m.rsp = rsp;
+    m.pc = rip;
     const unsigned char* ins = (const unsigned char*)rip;
     uint64_t rbp = (uint64_t)uc->uc_mcontext.gregs[REG_RBP];
     // la vuelta de una llamada a un constructor o un destructor: el evento
