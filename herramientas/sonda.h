@@ -22,14 +22,14 @@
 // Lo que escribe (una línea por registro, todas empiezan por "@@"):
 //   @@T {…}                       una vez: las funciones, sus variables y los tipos (JSON)
 //   @@P linea rsp f:cfa:linea:n:pc …  una parada: la línea, el tope de la pila y la pila, de dentro afuera
-//                                 (función, marco, línea, llamada, la instrucción en la que está)
-//   @@M dir hex                   bytes que han cambiado (pila y montón)
+//                                 (función, marco, línea, llamada, la instrucción en la que está, desde el principio de la función)
+//   @@M dir b64                   bytes que han cambiado (pila y montón), en base64 (como todos los bytes)
 //   @@N dir tam / @@L dir         un bloque nuevo del montón / un bloque liberado (en el momento en que pasa)
-//   @@W hex                       lo que el programa ha escrito por stdout desde la parada anterior
-//   @@X lanza dir clase msj f linea [texto] / @@X recoge   (msj: dónde está el texto del mensaje; texto: en hex)
+//   @@W b64                       lo que el programa ha escrito por stdout desde la parada anterior
+//   @@X lanza dir msj f linea texto|- clase / @@X recoge   (msj: dónde está el mensaje; texto: en base64)
 //   @@V nace|muere clase dir marco [copia|movimiento desde]   un constructor o un destructor llamado por el programa
 //   @@R f rax xmm0               lo que devuelve una función en la que se ha entrado
-//   @@C dir hex                   el texto de una cadena fija del programa a la que señala algo
+//   @@C dir b64                   el texto de una cadena fija del programa a la que señala algo
 //   @@S señal / @@F fin / @@K cortado
 
 #include <csignal>
@@ -60,6 +60,10 @@
 #endif
 
 extern "C" char __executable_start, etext;
+extern "C" void* __libc_malloc(std::size_t);
+extern "C" void __libc_free(void*);
+extern "C" void* __libc_calloc(std::size_t, std::size_t);
+extern "C" void* __libc_realloc(void*, std::size_t);
 
 namespace sonda_ {
 
@@ -75,7 +79,7 @@ enum : uint16_t {
     DW_TAG_namespace = 0x39, DW_TAG_variant_part = 0x33, DW_TAG_rvalue_reference_type = 0x42, DW_TAG_GNU_template_parameter_pack = 0x4107,
 };
 enum : uint16_t {
-    DW_AT_location = 0x02, DW_AT_name = 0x03, DW_AT_byte_size = 0x0b, DW_AT_low_pc = 0x11, DW_AT_high_pc = 0x12,
+    DW_AT_location = 0x02, DW_AT_declaration = 0x3c, DW_AT_name = 0x03, DW_AT_byte_size = 0x0b, DW_AT_low_pc = 0x11, DW_AT_high_pc = 0x12,
     DW_AT_const_value = 0x1c, DW_AT_upper_bound = 0x2f, DW_AT_abstract_origin = 0x31, DW_AT_artificial = 0x34,
     DW_AT_count = 0x37, DW_AT_data_member_location = 0x38, DW_AT_decl_file = 0x3a, DW_AT_decl_line = 0x3b,
     DW_AT_encoding = 0x3e, DW_AT_external = 0x3f, DW_AT_specification = 0x47, DW_AT_type = 0x49, DW_AT_ranges = 0x55,
@@ -104,6 +108,24 @@ static void* reserva(std::size_t n) {
     void* p = mmap(nullptr, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     return p == MAP_FAILED ? nullptr : p;
 }
+
+// ── malloc durante el trabajo de la sonda: de su propia memoria ──────────────────────────────────────────
+// __cxa_demangle pide y suelta memoria con malloc; esos trozos sueltos se los llevaría después el programa y
+// sus bloques del montón saldrían en otros sitios y con otros restos que con gdb. Mientras trabaja la sonda,
+// malloc sale de una reserva aparte; el resto del tiempo es el de glibc.
+static bool propia;
+static unsigned char* arena;
+static std::size_t uarena, tarena;
+static void* de_arena(std::size_t n) {
+    if (!arena) { tarena = 1u << 26; arena = (unsigned char*)reserva(tarena); if (!arena) return nullptr; }
+    n = (n + 15) & ~(std::size_t)15;
+    if (uarena + n + 16 > tarena) return nullptr;
+    unsigned char* p = arena + uarena;
+    *(std::size_t*)p = n;
+    uarena += n + 16;
+    return p + 16;
+}
+static bool en_arena(const void* p) { return arena && (const unsigned char*)p >= arena && (const unsigned char*)p < arena + tarena; }
 
 // ── la salida: un búfer que se vacía en stderr ────────────────────────────────────────────────────────────
 static char* sal;
@@ -143,15 +165,20 @@ static void ponx(uint64_t x) {
     do { b[--i] = "0123456789abcdef"[x & 15]; x >>= 4; } while (x);
     pon(b + i);
 }
-static void ponhex(const unsigned char* p, std::size_t n) {
-    char b[256];
+// los bytes, en base64 (un tercio menos que en hexadecimal: Compiler Explorer corta la salida hacia los 32 KB)
+static void ponb64(const unsigned char* p, std::size_t n) {
+    static const char* A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    char b[132];
     while (n) {
-        std::size_t k = n > 128 ? 128 : n;
-        for (std::size_t i = 0; i < k; i++) {
-            b[2 * i] = "0123456789abcdef"[p[i] >> 4];
-            b[2 * i + 1] = "0123456789abcdef"[p[i] & 15];
+        std::size_t k = n > 96 ? 96 : n, m = 0;
+        for (std::size_t i = 0; i < k; i += 3) {
+            uint32_t x = (uint32_t)p[i] << 16 | (i + 1 < k ? (uint32_t)p[i + 1] << 8 : 0) | (i + 2 < k ? p[i + 2] : 0);
+            b[m++] = A[x >> 18 & 63];
+            b[m++] = A[x >> 12 & 63];
+            b[m++] = i + 1 < k ? A[x >> 6 & 63] : '=';
+            b[m++] = i + 2 < k ? A[x & 63] : '=';
         }
-        pon(b, 2 * k);
+        pon(b, m);
         p += k, n -= k;
     }
 }
@@ -636,12 +663,14 @@ static int32_t* linea_de;        // línea combinada de la fila que contiene la 
 static int32_t* llamada_de;      // dentro de código de una cabecera metido en una línea del lector: esa línea
 static uint8_t* marca;           // 1: principio de línea (como gdb) · 2: principio de una función del programa
 static uint64_t tam_texto;
-enum { INICIO = 1, FUNCION = 2 };
+enum { INICIO = 1, FUNCION = 2, PROGRAMA = 4 };   // PROGRAMA: código de una función del lector (también de las que no se entra)
+static uint64_t sin_lo[512], sin_hi[512];
+static uint32_t nsin;
 
 struct Funcion {
     uint64_t lo, hi, entrada;    // en memoria
     int32_t die;                 // el DIE concreto (con low_pc)
-    char nombre[256];            // como lo da gdb: sin el tipo de retorno
+    char nombre[1024];           // como lo da gdb: sin el tipo de retorno
     bool es_main;
 };
 static Funcion* funcs;
@@ -706,7 +735,7 @@ static int32_t decl_archivo(uint32_t d) {
 
 static void lee_funciones() {
     funcs = (Funcion*)reserva(sizeof(Funcion) * 4096);
-    struct Cand { uint32_t die; uint64_t lo, hi; int32_t linea; bool d0; char nombre[256]; };
+    struct Cand { uint32_t die; uint64_t lo, hi; int32_t linea; bool d0; char nombre[1024]; };
     Cand* cand = (Cand*)reserva(sizeof(Cand) * 4096);
     uint32_t ncand = 0;
     for (uint32_t i = 0; i < ndies && ncand < 4096; i++) {
@@ -751,7 +780,10 @@ static void lee_funciones() {
         const char* paren = strchr(c.nombre, '(');
         std::size_t base = paren ? (std::size_t)(paren - c.nombre) : strlen(c.nombre);
         bool es_main = base == 4 && !strncmp(c.nombre, "main", 4);
-        if (!es_main && en_lista(SONDA_SIN_ENTRAR, c.nombre, base)) continue;
+        if (!es_main && en_lista(SONDA_SIN_ENTRAR, c.nombre, base)) {
+            if (nsin < 512) sin_lo[nsin] = en_memoria(c.lo), sin_hi[nsin++] = en_memoria(c.hi);
+            continue;
+        }
         Funcion& f = funcs[nfuncs++];
         f.lo = en_memoria(c.lo), f.hi = en_memoria(c.hi), f.die = (int32_t)c.die, f.es_main = es_main;
         memcpy(f.nombre, c.nombre, sizeof f.nombre);
@@ -796,6 +828,11 @@ static void prepara_mapas() {
             for (uint64_t x = en_memoria(r[k].lo); x < en_memoria(r[k].hi) && x < fin_texto; x++)
                 if (x >= ini_texto && !llamada_de[x - ini_texto]) llamada_de[x - ini_texto] = (int32_t)cl.u + archivos[a].desp;
     }
+    // el código del lector, para ver sus llamadas a constructores y destructores (como vigila_vidas de rastro)
+    for (uint32_t i = 0; i < nfuncs + nsin; i++) {
+        uint64_t lo = i < nfuncs ? funcs[i].lo : sin_lo[i - nfuncs], hi = i < nfuncs ? funcs[i].hi : sin_hi[i - nfuncs];
+        for (uint64_t x = lo; x < hi; x++) if (x >= ini_texto && x < fin_texto) marca[x - ini_texto] |= PROGRAMA;
+    }
     for (uint64_t x = 0; x < tam_texto; x++) func_en[x] = -1;
     for (uint32_t i = 0; i < nfuncs; i++)
         if (funcs[i].lo >= ini_texto && funcs[i].lo < fin_texto) {
@@ -822,15 +859,11 @@ static bool partes_de(const char* nombre, char* clase, std::size_t nc, char* met
         n[k++] = *c;
     }
     n[k] = 0;
-    char* paren = nullptr;
+    // desde el primer paréntesis, como rastro_gdb (re.sub(r"\(.*$", "")): un constructor con un paréntesis en sus
+    // argumentos de plantilla («variant<char const (&) [11]>») se queda sin reconocer, también allí
+    char* paren = strchr(n, '(');
+    if (paren && paren != n) *paren = 0;
     int nivel = 0;
-    for (char* c = n; *c; c++) {           // el primer paréntesis fuera de los <>
-        if (*c == '<') nivel++;
-        else if (*c == '>') nivel--;
-        else if (*c == '(' && nivel == 0) { paren = c; break; }
-    }
-    if (paren) *paren = 0;
-    nivel = 0;
     int corte = -1;
     for (int i = 0; n[i]; i++) {
         if (n[i] == '<') nivel++;
@@ -885,8 +918,21 @@ static uint8_t especial_de(const char* nombre, const char* clase_base, const cha
     if (!strncmp(arg, "const", 5) && acaba("&")) return 1;
     return 0;
 }
+static uint64_t vetos[4096];
+static uint32_t nvetos;
 static void apunta_vida(uint64_t dir, const char* decorado) {
     if (nvidas >= 16384) return;
+    // un constructor con requires (C++20, «Q…» detrás del nombre decorado): el desenredador de gdb no lo
+    // entiende y rastro_gdb no lo ve; aquí tampoco, para que las trazas cuenten lo mismo
+    for (const char* c = decorado; *c; c++)
+        if (c[0] == 'C' && (c[1] == '1' || c[1] == '2' || c[1] == '4') && (c[2] == 'E' || c[2] == 'I')) {
+            for (const char* q = c + 3; *q; q++)
+                if (q[0] == 'Q' && ((q[1] >= '0' && q[1] <= '9') || q[1] == 'X' || q[1] == 'L' || q[1] == 'N' || q[1] == 'S')) {
+                    if (nvetos < 4096) vetos[nvetos++] = dir;     // gdb lo nombra así aunque tenga otro nombre sin requires
+                    return;
+                }
+            break;
+        }
     int st = -1;
     char* dem = abi::__cxa_demangle(decorado, nullptr, nullptr, &st);
     if (!dem || st) { free(dem); return; }
@@ -895,7 +941,16 @@ static void apunta_vida(uint64_t dir, const char* decorado) {
     sin_plantilla(clase, base_, sizeof base_);
     const char* ult = base_;
     for (const char* c = base_; *c; c++) if (c[0] == ':' && c[1] == ':') ult = c + 2;
-    sin_plantilla(metodo, mb, sizeof mb);
+    {   // re.sub(r"<.*>", "", metodo): del primer < al último >
+        const char* l = strchr(metodo, '<');
+        const char* r = strrchr(metodo, '>');
+        std::size_t k = 0;
+        for (const char* c = metodo; *c && k < sizeof mb - 1; c++) {
+            if (l && r && r > l && c >= l && c <= r) continue;
+            mb[k++] = *c;
+        }
+        mb[k] = 0;
+    }
     uint8_t que = metodo[0] == '~' ? 2 : (*ult && !strcmp(mb, ult) ? 1 : 0);
     if (!que || !strcmp(ult, "allocator") || !strcmp(ult, "new_allocator") || !strcmp(ult, "__new_allocator") ||
         !strcmp(ult, "basic_format_string") || !strcmp(ult, "initializer_list")) { free(dem); return; }
@@ -920,7 +975,8 @@ static void lee_vidas() {
         for (std::size_t i = 0; i < symtab.n / sizeof(Elf64_Sym); i++)
             if (ELF64_ST_TYPE(sy[i].st_info) == STT_FUNC && sy[i].st_value) {
                 const char* n = (const char*)strtab.p + sy[i].st_name;
-                if (!strncmp(n, "_Z", 2) && (strstr(n, "C1E") || strstr(n, "C2E") || strstr(n, "D1E") || strstr(n, "D2E") || strstr(n, "D0E") || strstr(n, "C4E") || strstr(n, "D4E")))
+                if (!strncmp(n, "_Z", 2) && (strstr(n, "C1E") || strstr(n, "C2E") || strstr(n, "D1E") || strstr(n, "D2E") || strstr(n, "D0E") || strstr(n, "C4E") || strstr(n, "D4E") ||
+                                          strstr(n, "C1I") || strstr(n, "C2I") || strstr(n, "C4I")))
                     apunta_vida(en_memoria(sy[i].st_value), n);
             }
     }
@@ -955,7 +1011,17 @@ static void lee_vidas() {
                         break;
                     }
         }
+    uint32_t quedan = 0;
+    for (uint32_t i = 0; i < nvidas; i++) {
+        bool vetada = false;
+        for (uint32_t k = 0; k < nvetos && !vetada; k++) vetada = vetos[k] == vidas[i].dir;
+        if (!vetada) vidas[quedan++] = vidas[i];
+    }
+    nvidas = quedan;
     qsort(vidas, nvidas, sizeof(Vida), cmp_vida);
+#ifdef SONDA_DEPURA
+    for (uint32_t i = 0; i < nvidas; i++) { pon("@@D vida "); ponx(vidas[i].dir); pon(" "); pond(vidas[i].que); pon(" "); pon(vidas[i].clase); pon("\n"); }
+#endif
 }
 static const Vida* vida_en(uint64_t dir) {
     uint32_t lo = 0, hi = nvidas;
@@ -1060,6 +1126,91 @@ static void nombre_calificado(uint32_t d, char* out, std::size_t n) {
     }
     out[m] = 0;
 }
+// los tipos por su nombre: algunas clases de la biblioteca (vector) no traen sus argumentos de plantilla en el
+// DWARF; se sacan de su nombre y se buscan aquí
+static int32_t* indice_nombres;
+static uint32_t nindice;
+static uint32_t hash_de(const char* s) { uint32_t h = 2166136261u; for (; *s; s++) h = (h ^ (unsigned char)*s) * 16777619u; return h; }
+static bool es_tipo_con_nombre(uint32_t d) {
+    uint16_t e = etiqueta(d);
+    if (e != DW_TAG_class_type && e != DW_TAG_structure_type && e != DW_TAG_union_type && e != DW_TAG_enumeration_type &&
+        e != DW_TAG_base_type && e != DW_TAG_typedef) return false;
+    if (!texto(d, DW_AT_name)) return false;
+    return e == DW_TAG_typedef || e == DW_TAG_base_type || !atributo(d, DW_AT_declaration).hay;
+}
+static void prepara_indice() {
+    nindice = 1;
+    while (nindice < 2 * ndies) nindice <<= 1;
+    indice_nombres = (int32_t*)reserva(sizeof(int32_t) * nindice);
+    for (uint32_t i = 0; i < nindice; i++) indice_nombres[i] = -1;
+    char nombre[2048];
+    for (uint32_t d = 0; d < ndies; d++) {
+        if (!es_tipo_con_nombre(d)) continue;
+        nombre_calificado(d, nombre, sizeof nombre);
+        for (uint32_t h = hash_de(nombre) & (nindice - 1);; h = (h + 1) & (nindice - 1)) {
+            if (indice_nombres[h] < 0) { indice_nombres[h] = (int32_t)d; break; }
+            char otro[2048];
+            nombre_calificado((uint32_t)indice_nombres[h], otro, sizeof otro);
+            if (!strcmp(otro, nombre)) {
+                // mejor una definición (con tamaño) que un typedef
+                if (etiqueta((uint32_t)indice_nombres[h]) == DW_TAG_typedef && etiqueta(d) != DW_TAG_typedef) indice_nombres[h] = (int32_t)d;
+                break;
+            }
+        }
+    }
+}
+static int32_t tipo_llamado(const char* nombre) {
+    if (!indice_nombres) prepara_indice();
+    char otro[2048];
+    for (uint32_t h = hash_de(nombre) & (nindice - 1); indice_nombres[h] >= 0; h = (h + 1) & (nindice - 1)) {
+        nombre_calificado((uint32_t)indice_nombres[h], otro, sizeof otro);
+        if (!strcmp(otro, nombre)) return indice_nombres[h];
+    }
+    return -1;
+}
+// los argumentos de plantilla de un nombre («std::vector<int, std::allocator<int> >»): [47,"modificador",-1,tipo,0]
+static bool argumentos_del_nombre(const char* nombre, bool primero, bool todos) {
+    const char* a = strchr(nombre, '<');
+    std::size_t n = strlen(nombre);
+    if (!a || n < 2 || nombre[n - 1] != '>') return primero;
+    const char* fin = nombre + n - 1;
+    int k = 0;
+    for (const char* p = a + 1; p < fin;) {
+        int prof = 0;
+        const char* q = p;
+        for (; q < fin; q++) {
+            if (*q == '<' || *q == '(' || *q == '[') prof++;
+            else if (*q == '>' || *q == ')' || *q == ']') prof--;
+            else if (*q == ',' && prof == 0) break;
+        }
+        char arg[2048];
+        while (p < q && *p == ' ') p++;
+        std::size_t l = (std::size_t)(q - p);
+        while (l && p[l - 1] == ' ') l--;
+        if (l >= sizeof arg) l = sizeof arg - 1;
+        memcpy(arg, p, l);
+        arg[l] = 0;
+        p = q < fin ? q + 1 : fin;
+        if (!primero) pon(",");
+        primero = false;
+        if ((arg[0] >= '0' && arg[0] <= '9') || arg[0] == '-') { pon("[48,\"\","); pon(arg); pon(",0,0]"); continue; }
+        const char* nm = arg;
+        const char* modif = "";
+        if (!strncmp(nm, "const ", 6)) { nm += 6; modif = "const"; }
+        char limpio_[2048];
+        std::size_t m = strlen(nm);
+        memcpy(limpio_, nm, m + 1);
+        if (m && limpio_[m - 1] == '*') { limpio_[--m] = 0; while (m && limpio_[m - 1] == ' ') limpio_[--m] = 0; modif = *modif ? "const*" : "*"; }
+        int32_t d = tipo_llamado(limpio_);
+        pon("[47,\"");
+        pon(modif);
+        pon("\",-1,");
+        if (d >= 0) { pond(dies[d].off); if (todos || k < 2) pide_tipo(d); } else pon("0");
+        pon(",0]");
+        k++;
+    }
+    return primero;
+}
 static void pon_tipo(uint32_t t) {
     uint16_t e = etiqueta(t);
     char nombre[2048];
@@ -1120,6 +1271,7 @@ static void pon_tipo(uint32_t t) {
         pond(atributo((uint32_t)h, DW_AT_artificial).hay ? 1 : 0);
         pon("]");
     }
+    if (biblioteca && !argumentos && e != DW_TAG_typedef) argumentos_del_nombre(nombre, primero, todos);
     pon("]]");
 }
 static void pon_variables(uint32_t d, bool& primero) {
@@ -1147,7 +1299,8 @@ static void pon_variables(uint32_t d, bool& primero) {
         if (!loc.hay || !loc.p || !loc.n) continue;
         const unsigned char* q = loc.p;
         int64_t fb = 0;
-        if (*q == DW_OP_fbreg) { q++; fb = sleb(q); }
+        bool deref = false;     // un objeto pasado por valor que en realidad llega por referencia (std::string…)
+        if (*q == DW_OP_fbreg) { q++; fb = sleb(q); deref = q < loc.p + loc.n && *q == 0x06; }
         else continue;          // a -O0, todas en el marco
         int32_t t = ref((uint32_t)h, DW_AT_type);
         if (t < 0) { int32_t o = ref((uint32_t)h, DW_AT_abstract_origin); if (o >= 0) t = ref((uint32_t)o, DW_AT_type); }
@@ -1169,7 +1322,7 @@ static void pon_variables(uint32_t d, bool& primero) {
         pond(e == DW_TAG_formal_parameter ? 1 : 0);
         pon(",");
         pond(atributo((uint32_t)h, DW_AT_artificial).hay ? 1 : 0);
-        pon("]");
+        pon(deref ? ",1]" : ",0]");
     }
 }
 static void pon_descripcion() {
@@ -1198,8 +1351,26 @@ static void pon_descripcion() {
             x = s2;
         }
         if (rt >= 0) { pond(dies[rt].off); pide_tipo(rt); } else pon("0");
+        // la línea de su llave final (la de su última instrucción) y la de su declaración
+        int32_t fin = 0;
+        for (uint32_t k = 0; k < nfilas; k++)
+            if (filas[k].archivo >= 0 && filas[k].linea > 0 && en_memoria(filas[k].dir) <= f.hi - 1 && en_memoria(filas[k].dir) >= f.lo) fin = filas[k].linea;
+        pon(",");
+        pond((uint64_t)fin);
+        pon(",");
+        Valor dl = heredado((uint32_t)f.die, DW_AT_decl_line);
+        int ad = decl_archivo((uint32_t)f.die);
+        pond(dl.hay ? dl.u + (ad >= 0 ? archivos[ad].desp : 0) : 0);
         pon("]");
     }
+    // las líneas del lector que tienen código
+    pon("],\"lineas\":[");
+    int32_t maxl = 0;
+    for (uint32_t k = 0; k < nfilas; k++) if (filas[k].archivo >= 0 && filas[k].linea > maxl) maxl = filas[k].linea;
+    uint8_t* hay = (uint8_t*)reserva((std::size_t)maxl + 1);
+    for (uint32_t k = 0; k < nfilas; k++) if (filas[k].archivo >= 0 && filas[k].linea > 0) hay[filas[k].linea] = 1;
+    bool pl = true;
+    for (int32_t l = 1; l <= maxl; l++) if (hay[l]) { if (!pl) pon(","); pl = false; pond((uint64_t)l); }
     pon("],\"tipos\":[");
     for (uint32_t i = 0; i < ncola; i++) {
         if (i) pon(",");
@@ -1238,6 +1409,7 @@ static void libera(void* p) {
     if (!p) return;
     bool antes = dentro;
     dentro = true;
+    int32_t suelto = -1;
     if (vigilando && !antes)
         for (uint32_t i = nbloques; i-- > 0;)
             if (bloques[i].dir == (uint64_t)p && bloques[i].vivo) {
@@ -1245,9 +1417,19 @@ static void libera(void* p) {
                 pon("@@L ");
                 ponx((uint64_t)p);
                 pon("\n");
+                suelto = (int32_t)i;
                 break;
             }
     std::free(p);
+    // lo que deja free en el bloque (el enlace de su lista, revuelto): un puntero a ninguna parte que gdb no
+    // puede seguir, y que el laboratorio necesita para fallar donde falla gdb
+    if (suelto >= 0 && bloques[suelto].tam >= 16) {
+        pon("@@M ");
+        ponx((uint64_t)p);
+        pon(" ");
+        ponb64((const unsigned char*)p, 16);
+        pon("\n");
+    }
     dentro = antes;
 }
 
@@ -1297,7 +1479,7 @@ static void diferencias(uint64_t a, const unsigned char* ahora, unsigned char* c
         pon("@@M ");
         ponx(a + i);
         pon(" ");
-        ponhex(ahora + i, fin - i);
+        ponb64(ahora + i, fin - i);
         pon("\n");
         i = j;
     }
@@ -1311,13 +1493,29 @@ static unsigned char* copia_de(std::size_t n) {
 }
 
 // las cadenas fijas a las que señala algo (const char*, string_view): el laboratorio no tiene esa memoria
-static uint64_t ini_ro, fin_ro;
+static uint64_t ini_ro, fin_ro, ini_datos, fin_datos;
 static uint64_t cadenas_puestas[4096];
 static uint32_t ncadenas;
-static void mira_punteros(const unsigned char* p, std::size_t n) {
+static void mira_punteros(const unsigned char* p, std::size_t n, int hondo = 0) {
     for (std::size_t i = 0; i + 8 <= n; i += 8) {
         uint64_t x;
         memcpy(&x, p + i, 8);
+        // un objeto fijo del programa (en .data.rel.ro, .data o .bss: el de std::source_location, un global):
+        // sus primeros bytes, una vez, y las cadenas a las que señalan
+        if (hondo == 0 && x >= ini_datos && x < fin_datos) {
+            bool ya = false;
+            for (uint32_t k = 0; k < ncadenas; k++) if (cadenas_puestas[k] == x) { ya = true; break; }
+            if (ya || ncadenas >= 4096) continue;
+            cadenas_puestas[ncadenas++] = x;
+            std::size_t l = fin_datos - x < 64 ? fin_datos - x : 64;
+            pon("@@C ");
+            ponx(x);
+            pon(" ");
+            ponb64((const unsigned char*)x, l);
+            pon("\n");
+            mira_punteros((const unsigned char*)x, l & ~(std::size_t)7, 1);
+            continue;
+        }
         if (x < ini_ro || x >= fin_ro) continue;
         bool ya = false;
         for (uint32_t k = 0; k < ncadenas; k++) if (cadenas_puestas[k] == x) { ya = true; break; }
@@ -1326,11 +1524,15 @@ static void mira_punteros(const unsigned char* p, std::size_t n) {
         const unsigned char* s = (const unsigned char*)x;
         std::size_t l = 0;
         while (x + l < fin_ro && l < 512 && s[l]) l++;
+        std::size_t m = l + (x + l < fin_ro ? 1 : 0);
+        // al menos 32 bytes: también puede ser un objeto fijo (std::source_location en un ejecutable sin PIE)
+        if (m < 32) m = fin_ro - x < 32 ? fin_ro - x : 32;
         pon("@@C ");
         ponx(x);
         pon(" ");
-        ponhex(s, l + (x + l < fin_ro ? 1 : 0));
+        ponb64(s, m);
         pon("\n");
+        if (hondo == 0) mira_punteros(s, m & ~(std::size_t)7, 1);
     }
 }
 
@@ -1342,7 +1544,7 @@ static void para(int32_t linea) {
     npasos++;
     if (nescrito) {
         pon("@@W ");
-        ponhex(escrito, nescrito);
+        ponb64(escrito, nescrito);
         pon("\n");
         nescrito = 0;
     }
@@ -1361,7 +1563,7 @@ static void para(int32_t linea) {
         pon(":");
         pond(m.llamada);
         pon(":");
-        ponx(m.pc);
+        ponx(m.pc - m.lo);
     }
     pon("\n");
     // el montón: los bytes de los bloques nuevos y lo que ha cambiado en los vivos
@@ -1376,21 +1578,26 @@ static void para(int32_t linea) {
         }
         mira_punteros((const unsigned char*)b.dir, b.tam);
     }
-    // los marcos: de su rsp a su cfa
-    for (int i = 0; i < nmarcos; i++) {
-        Marco& m = marcos[i];
-        uint64_t lo = m.rsp ? m.rsp : m.cfa;
-        if (lo > m.cfa) lo = m.cfa;
-        std::size_t n = m.cfa - lo;
-        if (n > (1u << 20)) n = 1u << 20, lo = m.cfa - n;
-        if (!m.copia || m.copia_lo != lo || m.copia_n != n) {
-            m.copia = copia_de(n);
-            m.copia_lo = lo, m.copia_n = n;
-            if (m.copia) diferencias(lo, (const unsigned char*)lo, m.copia, n, true);
-        } else {
-            diferencias(lo, (const unsigned char*)lo, m.copia, n, false);
+    // la pila entera, de la parada a main (también los marcos de la biblioteca que hay entre medias: un objeto
+    // pasado por valor puede vivir en uno de ellos), con la zona roja de la función de dentro. Se compara con
+    // lo último que se contó: en [conocido, hi) la sombra es lo que ya sabe el laboratorio
+    if (nmarcos) {
+        static unsigned char* sombra;
+        static uint64_t hi, conocido;
+        const std::size_t CAP = 1u << 20;
+        if (!sombra) { sombra = (unsigned char*)reserva(CAP); hi = marcos[0].cfa; conocido = hi; }
+        if (sombra && marcos[0].cfa == hi) {
+            uint64_t lo = marcos[nmarcos - 1].rsp ? marcos[nmarcos - 1].rsp - 128 : marcos[nmarcos - 1].cfa;
+            if (lo < hi - CAP) lo = hi - CAP;
+            if (lo < conocido) {
+                diferencias(lo, (const unsigned char*)lo, sombra + (lo - (hi - CAP)), conocido - lo, true);
+                mira_punteros((const unsigned char*)lo, conocido - lo);
+                conocido = lo;
+            }
+            uint64_t desde = lo;
+            diferencias(desde, (const unsigned char*)desde, sombra + (desde - (hi - CAP)), hi - desde, false);
+            mira_punteros((const unsigned char*)desde, hi - desde);
         }
-        mira_punteros((const unsigned char*)lo, n);
     }
 }
 
@@ -1410,8 +1617,6 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
         pon("@@X lanza ");
         ponx(obj);
         pon(" ");
-        pon(n ? (*n == '*' ? n + 1 : n) : "?");
-        pon(" ");
         ponx(*(const uint64_t*)(obj + 8));       // las de la biblioteca: el texto del mensaje, con su cabecera delante
         pon(" ");
         pond(nmarcos ? (uint64_t)marcos[nmarcos - 1].func : 0);
@@ -1420,13 +1625,24 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
         // el mensaje de las de la biblioteca (runtime_error…): una cadena con su cabecera delante (longitud,
         // capacidad, cuenta), en un bloque del montón que sigue vivo; solo se lee si el bloque es del programa
         uint64_t msj = *(const uint64_t*)(obj + 8);
+        bool hay_texto = false;
         for (uint32_t i = 0; i < nbloques; i++) {
             const Bloque& b = bloques[i];
             if (!b.vivo || msj < b.dir + 24 || msj >= b.dir + b.tam) continue;
             uint64_t k = *(const uint64_t*)(msj - 24);
-            if (k < 4096 && msj + k < b.dir + b.tam && ((const char*)msj)[k] == 0) { pon(" "); ponhex((const unsigned char*)msj, (std::size_t)k); }
+            if (k < 4096 && msj + k < b.dir + b.tam && ((const char*)msj)[k] == 0) { hay_texto = true; pon(" "); ponb64((const unsigned char*)msj, (std::size_t)k); }
             break;
         }
+        // la clase, desenredada (como c++filt -t): al final, porque puede llevar espacios
+        if (!hay_texto) pon(" -");
+        pon(" ");
+        const char* crudo = n ? (*n == '*' ? n + 1 : n) : "?";
+        int st = -1;
+        propia = true;
+        char* dem = abi::__cxa_demangle(crudo, nullptr, nullptr, &st);
+        propia = false;
+        pon(st == 0 && dem ? dem : crudo);
+        if (dem) std::free(dem);
         pon("\n");
         return;
     }
@@ -1454,6 +1670,43 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
         marcos[nmarcos - 1].vuelta = true;
     salio = false;
     uint64_t k = rip - ini_texto;
+    // las llamadas a constructores y destructores en el código del lector, también en las funciones en las
+    // que no se entra: el evento al volver
+    if ((marca[k] & PROGRAMA) && vigilando) {
+        const unsigned char* ins = (const unsigned char*)rip;
+        uint64_t rbp = (uint64_t)uc->uc_mcontext.gregs[REG_RBP];
+        // la vuelta de una llamada a un constructor o un destructor: el evento
+        for (int i = npendientes - 1; i >= 0; i--)
+            if (pendientes[i].vuelta == rip && pendientes[i].rbp == rbp) {
+                const Pendiente& p = pendientes[i];
+                pon("@@V ");
+                pon(p.v->que == 1 ? "nace " : "muere ");
+                ponx(p.dir);
+                pon(" ");
+                ponx(rbp);
+                pon(" ");
+                pond(p.v->especial);
+                pon(" ");
+                ponx(p.desde);
+                pon(" ");
+                pon(p.v->clase);
+                pon("\n");
+                for (int j = i; j + 1 < npendientes; j++) pendientes[j] = pendientes[j + 1];
+                npendientes--;
+                break;
+            }
+        // una llamada directa (call rel32) a un constructor o un destructor
+        if (ins[0] == 0xe8) {
+            int32_t rel;
+            memcpy(&rel, ins + 1, 4);
+            const Vida* v = vida_en(rip + 5 + (int64_t)rel);
+#ifdef SONDA_DEPURA
+            if (v) { pon("@@D llamada "); ponx(rip); pon(" "); pon(v->clase); pon("\n"); }
+#endif
+            if (v && npendientes < 256)
+                pendientes[npendientes++] = {rip + 5, rbp, (uint64_t)uc->uc_mcontext.gregs[REG_RDI], v->especial ? (uint64_t)uc->uc_mcontext.gregs[REG_RSI] : 0, v};
+        }
+    }
     if ((marca[k] & FUNCION) && nmarcos < 512) {
         const Funcion& f = funcs[func_en[k]];
         if (!f.es_main || nmarcos == 0) {
@@ -1471,34 +1724,6 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
     m.pc = rip;
     const unsigned char* ins = (const unsigned char*)rip;
     uint64_t rbp = (uint64_t)uc->uc_mcontext.gregs[REG_RBP];
-    // la vuelta de una llamada a un constructor o un destructor: el evento
-    for (int i = npendientes - 1; i >= 0; i--)
-        if (pendientes[i].vuelta == rip && pendientes[i].rbp == rbp) {
-            const Pendiente& p = pendientes[i];
-            pon("@@V ");
-            pon(p.v->que == 1 ? "nace " : "muere ");
-            ponx(p.dir);
-            pon(" ");
-            ponx(rbp);
-            pon(" ");
-            pond(p.v->especial);
-            pon(" ");
-            ponx(p.desde);
-            pon(" ");
-            pon(p.v->clase);
-            pon("\n");
-            for (int j = i; j + 1 < npendientes; j++) pendientes[j] = pendientes[j + 1];
-            npendientes--;
-            break;
-        }
-    // una llamada directa (call rel32) a un constructor o un destructor
-    if (ins[0] == 0xe8) {
-        int32_t rel;
-        memcpy(&rel, ins + 1, 4);
-        const Vida* v = vida_en(rip + 5 + (int64_t)rel);
-        if (v && npendientes < 256)
-            pendientes[npendientes++] = {rip + 5, rbp, (uint64_t)uc->uc_mcontext.gregs[REG_RDI], v->especial ? (uint64_t)uc->uc_mcontext.gregs[REG_RSI] : 0, v};
-    }
     // ret de una función en la que se ha entrado: lo que devuelve (rax y xmm0)
     if (ins[0] == 0xc3 && m.ref >= 0 && !funcs[m.func].es_main && rsp + 8 == m.cfa) {
         uint64_t x0 = 0;
@@ -1552,7 +1777,7 @@ static void al_terminar() {
     std::fflush(stdout);          // lo que quede en el búfer, todavía con la trampa encendida
     apaga();
     dentro = true;
-    if (nescrito) { pon("@@W "); ponhex(escrito, nescrito); pon("\n"); nescrito = 0; }
+    if (nescrito) { pon("@@W "); ponb64(escrito, nescrito); pon("\n"); nescrito = 0; }
     pon("@@F\n");
     vacia();
 }
@@ -1569,7 +1794,7 @@ static void mortal(int s) {
             para(ultima_linea);
         }
     }
-    if (nescrito) { pon("@@W "); ponhex(escrito, nescrito); pon("\n"); nescrito = 0; }
+    if (nescrito) { pon("@@W "); ponb64(escrito, nescrito); pon("\n"); nescrito = 0; }
     pon("@@S ");
     pond((uint64_t)s);
     pon("\n");
@@ -1578,7 +1803,41 @@ static void mortal(int s) {
     raise(s);
 }
 
-__attribute__((constructor(101))) static void empieza() {
+// las zonas de memoria que se pueden leer (para saber, como gdb, qué puntero señala a ninguna parte)
+static void pon_mapa() {
+    int fd = open("/proc/self/maps", O_RDONLY);
+    if (fd < 0) return;
+    const std::size_t TAM = 1u << 20;
+    char* b = (char*)reserva(TAM);
+    std::size_t n = 0;
+    for (ssize_t k; b && n < TAM - 1 && (k = read(fd, b + n, TAM - 1 - n)) > 0;) n += (std::size_t)k;
+    close(fd);
+    if (!b) return;
+    b[n] = 0;
+    pon("@@A");
+    uint64_t fin_zona = 0;     // las zonas seguidas van juntas
+    for (char* l = b; *l;) {
+        char* fin = strchr(l, '\n');
+        if (fin) *fin = 0;
+        char* g = strchr(l, '-');
+        char* e = g ? strchr(g, ' ') : nullptr;
+        if (g && e && e[1] == 'r') {
+            *g = 0;
+            *e = 0;
+            uint64_t lo = strtoull(l, nullptr, 16), hi = strtoull(g + 1, nullptr, 16);
+            if (lo != fin_zona) { if (fin_zona) { ponx(fin_zona); } pon(" "); ponx(lo); pon(" "); }
+            fin_zona = hi;
+        }
+        if (!fin) break;
+        l = fin + 1;
+    }
+    if (fin_zona) ponx(fin_zona);
+    pon("\n");
+}
+// el trabajo de leer el ejecutable, en una pila aparte: así la pila del programa queda como la dejaría él solo
+// (con los mismos restos debajo de main que con gdb)
+static bool preparada;
+static void prepara() {
     sal = (char*)reserva(TAM_SAL);
     if (!sal) return;
     lee_archivos();
@@ -1595,14 +1854,39 @@ __attribute__((constructor(101))) static void empieza() {
         auto* sh = (const Elf64_Shdr*)(elf + eh->e_shoff);
         const char* nombres = (const char*)elf + sh[eh->e_shstrndx].sh_offset;
         for (int i = 0; i < eh->e_shnum; i++)
-            if (!strcmp(nombres + sh[i].sh_name, ".rodata")) { ini_ro = en_memoria(sh[i].sh_addr); fin_ro = ini_ro + sh[i].sh_size; }
+        {
+            const char* nm = nombres + sh[i].sh_name;
+            if (!strcmp(nm, ".rodata")) { ini_ro = en_memoria(sh[i].sh_addr); fin_ro = ini_ro + sh[i].sh_size; }
+            if (!strcmp(nm, ".data.rel.ro") || !strcmp(nm, ".data") || !strcmp(nm, ".bss")) {
+                uint64_t a = en_memoria(sh[i].sh_addr), z = a + sh[i].sh_size;
+                if (!ini_datos || a < ini_datos) ini_datos = a;
+                if (z > fin_datos) fin_datos = z;
+            }
+        }
     }
     bloques = (Bloque*)reserva(sizeof(Bloque) * 65536);
     tam_copias = 1u << 28;
     almacen_copias = (unsigned char*)reserva(tam_copias);
     pon_descripcion();
+    pon_mapa();
     dir_lanza = (uint64_t)dlsym(RTLD_DEFAULT, "__cxa_throw");
     dir_recoge = (uint64_t)dlsym(RTLD_DEFAULT, "__cxa_begin_catch");
+    preparada = true;
+}
+__attribute__((constructor(101))) static void empieza() {
+    propia = true;
+    static ucontext_t aqui, alli;
+    const std::size_t tam_pila = 8u << 20;
+    void* pila = reserva(tam_pila);
+    if (pila && getcontext(&alli) == 0) {
+        alli.uc_stack.ss_sp = pila;
+        alli.uc_stack.ss_size = tam_pila;
+        alli.uc_link = &aqui;
+        makecontext(&alli, prepara, 0);
+        swapcontext(&aqui, &alli);
+    }
+    propia = false;
+    if (!preparada) return;
     // el manejador, en su propia pila
     static char pila_alt[1 << 16];
     stack_t ss{};
@@ -1620,8 +1904,7 @@ __attribute__((constructor(101))) static void empieza() {
         sigaction(s, &m, nullptr);
     }
     atexit(al_terminar);
-    // como en un terminal: stdout se vacía en cada línea (rastro_gdb lo ejecuta en una pseudoterminal)
-    std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
+    std::setvbuf(stdout, nullptr, _IONBF, 0);       // sin búfer, como vigia.cpp con gdb: ni malloc de búfer ni retrasos
     vacia();
     enciende();
 }
@@ -1634,3 +1917,21 @@ void operator delete(void* p) noexcept { sonda_::libera(p); }
 void operator delete[](void* p) noexcept { sonda_::libera(p); }
 void operator delete(void* p, std::size_t) noexcept { sonda_::libera(p); }
 void operator delete[](void* p, std::size_t) noexcept { sonda_::libera(p); }
+
+// malloc, calloc, realloc y free del programa: los de glibc, salvo mientras trabaja la sonda
+extern "C" void* malloc(std::size_t n) { return sonda_::propia ? sonda_::de_arena(n) : __libc_malloc(n); }
+extern "C" void free(void* p) { if (!sonda_::en_arena(p)) __libc_free(p); }
+extern "C" void* calloc(std::size_t a, std::size_t b) {
+    if (!sonda_::propia) return __libc_calloc(a, b);
+    void* p = sonda_::de_arena(a * b);
+    if (p) memset(p, 0, a * b);
+    return p;
+}
+extern "C" void* realloc(void* p, std::size_t n) {
+    if (sonda_::en_arena(p) || (sonda_::propia && !p)) {
+        void* q = sonda_::de_arena(n);
+        if (q && p) { std::size_t v = *((const std::size_t*)p - 2); memcpy(q, p, v < n ? v : n); }
+        return q;
+    }
+    return __libc_realloc(p, n);
+}
