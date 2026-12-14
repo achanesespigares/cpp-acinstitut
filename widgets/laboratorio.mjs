@@ -269,12 +269,18 @@ export async function trazaTrujaman(t, entrada, { fuente, sinEntrar = [], fetche
   try { texto = await descomprime(trozo.b64); } catch { return { motivo: porque }; }
   if (new TextEncoder().encode(texto).length !== trozo.largo) return { motivo: porque };
   const tj = JSON.parse(texto);
-  if (tj.fin && tj.fin.hilos) return { motivo: "el programa crea hilos, y el trujamán todavía no sabe seguirlos" };
   const hecho = rehaz(tj, { codigo: t.codigo, sinEntrar });
   // lo que escribe el programa, con los nombres de allí cambiados por los del libro (como ejecucionDe)
   const nombres = x => rutas(x.replace(/^output\.s: /gm, "programa: ").replace(/\/app\/example\.cpp/g, prep.principal).replace(/\/app\//g, ""));
   const salida = nombres(hecho.salida);
   for (const p of hecho.pasos) if (p.escribe) p.escribe = nombres(p.escribe);
+  if (hecho.hilos) {
+    // con varios hilos, cada ejecución de verdad reparte los turnos a su manera: lo que se enseña es la del
+    // trujamán, con sus turnos fijos (una línea cada hilo), como herramientas/trazar.py con gdb
+    const ejecucion = { salida, codigo_salida: hecho.codigo_salida, turnos: true };
+    if (hecho.fin.interbloqueo) ejecucion.colgado = true;
+    return { traza: Object.assign({}, t, { pasos: hecho.pasos, fin: hecho.fin, cortado: hecho.cortado, ejecucion }), turnos: true };
+  }
   const e = t.ejecucion || {};
   if (salida !== (e.salida || "")) return { motivo: "con el trujamán, el programa no ha escrito lo mismo que sin él" };
   return { traza: Object.assign({}, t, { pasos: hecho.pasos, fin: hecho.fin, cortado: hecho.cortado }) };
@@ -406,7 +412,8 @@ async function render({ model, el }) {
         r = await trazaTrujaman(t, entrada, { fuente, sinEntrar, rehaz: mod.rehaz, descomprime: mod.descomprime });
       } catch (x) { trujaman = null; r = { motivo: "no se ha podido hablar con Compiler Explorer (" + esc(x && x.message || x) + ")" }; }
       if (r.traza) {
-        pon("si", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer. El dibujo lo hace el trujamán: va con tu programa y lo recorre paso a paso, como gdb en los capítulos.");
+        pon("si", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer. El dibujo lo hace el trujamán: va con tu programa y lo recorre paso a paso, como gdb en los capítulos."
+          + (r.turnos ? " Tu programa crea hilos: el trujamán les da turnos fijos, una línea cada uno por orden de nacimiento, como gdb en el capítulo de los hilos; así que lo que escribe puede salir distinto que suelto." : ""));
         res.innerHTML = ""; res.appendChild(caja); dibuja(caja, C, r.traza);
       } else {
         pon("", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer: esto es lo que dice el compilador y lo que escribe el programa. No hay dibujo paso a paso: " + r.motivo + ".");

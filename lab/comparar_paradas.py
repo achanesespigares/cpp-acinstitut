@@ -87,13 +87,21 @@ def corre(nombre):
     j = json.loads(zlib.decompress(base64.b64decode(''.join(out[i:].split('\n', 1)[1].split())), -15))
     (d / 'tj.json').write_text(json.dumps(j))
     fn = {f['die']: corto(f['nombre']) for f in j['funciones']}
-    mios = sin_rebotes([(p['linea'], [(fn.get(m['f'], '?'), m['linea']) for m in p['pila']]) for p in j['pasos']], t['codigo'])
-    suyos = [(p['linea'], [(m['funcion'], m['linea']) for m in p['pila']]) for p in t['pasos']]
+    # con hilos, también de quién es el paso, y dónde está y qué espera cada uno de los demás
+    esp = lambda e: ((e or {}).get('tipo'), (e or {}).get('de'))
+    mios = sin_rebotes([(p['linea'], [(fn.get(m['f'], '?'), m['linea']) for m in p['pila']],
+                         (p.get('hilo', 1), esp(p.get('espera')), [(h['hilo'], [(fn.get(m['f'], '?'), m['linea']) for m in h['pila']], esp(h.get('espera')), bool(h.get('nuevo'))) for h in p.get('hilos', [])]))
+                        for p in j['pasos']], t['codigo'])
+    suyos = [(p['linea'], [(m['funcion'], m['linea']) for m in p['pila']],
+              (p.get('hilo', 1), esp(p.get('espera')), [(h['hilo'], [(m['funcion'], m['linea']) for m in h['pila']], esp(h.get('espera')), bool(h.get('nuevo'))) for h in p.get('hilos', [])]))
+             for p in t['pasos']]
     for k in range(max(len(mios), len(suyos))):
         a = mios[k] if k < len(mios) else None; b = suyos[k] if k < len(suyos) else None
         if a != b:
             return f'paso {k}/{len(suyos)} (yo {len(mios)}): yo {a} · gdb {b}' + (' · antes ' + str(suyos[k-1]) if k else '')
-    return 'igual' + (' (hilos)' if j['fin'].get('hilos') else '')
+    if bool(j['fin'].get('interbloqueo')) != bool(t['fin'].get('interbloqueo')):
+        return f"interbloqueo: yo {j['fin'].get('interbloqueo')} · gdb {t['fin'].get('interbloqueo')}"
+    return 'igual'
 if __name__ == '__main__':
     ns = sys.argv[1:] or sorted(p.stem for p in (R / 'datos' / 'trazas').glob('*.json'))
     bien, malos = 0, []
@@ -101,8 +109,7 @@ if __name__ == '__main__':
         res = corre(n)
         if res is None: continue
         bien += res == 'igual'
-        # los programas con hilos: el trujamán todavía no los sigue (el laboratorio no los dibuja)
-        if res != 'igual' and not n.startswith('23-hilos-'): malos.append(n)
+        if res != 'igual': malos.append(n)
         print(n, res, flush=True)
     print('iguales', bien, '· distintos', len(malos), ' '.join(malos))
     sys.exit(1 if malos else 0)

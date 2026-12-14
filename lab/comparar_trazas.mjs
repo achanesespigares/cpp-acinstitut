@@ -80,7 +80,6 @@ let iguales = 0; const malos = [];
 for (const n of nombres) {
     const gdb = JSON.parse(fs.readFileSync(`${R}/datos/trazas/${n}.json`, "utf8"));
     const tj = JSON.parse(fs.readFileSync(`${P}/${n}/tj.json`, "utf8"));
-    if (tj.fin.hilos) { console.log(n, "hilos"); continue; }
     const op = `${R}/programas/${n}.opciones`;
     const sinEntrar = fs.existsSync(op) ? JSON.parse(fs.readFileSync(op, "utf8")).sin_entrar || [] : [];
     let mio;

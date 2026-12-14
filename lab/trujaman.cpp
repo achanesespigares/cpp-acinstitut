@@ -9,8 +9,11 @@
 //   2. El padre es el trujamán. Lee la información de depuración del propio ejecutable (DWARF: la tabla de
 //      líneas, las funciones, las variables y los tipos), pone puntos de parada y para al hijo donde lo
 //      pararía gdb en herramientas/rastro_gdb.py: al empezar cada función del programa y en cada línea.
+//      Con hilos, como gdb con «set scheduler-locking on»: los para a todos y les da turnos fijos, una línea a
+//      cada uno por orden de nacimiento; el que espera (un cerrojo, un join: la llamada futex) cede su turno.
 //   3. En cada parada apunta los marcos de la pila, la memoria (la pila, los bloques del montón, los datos)
-//      y lo que ha pasado (bloques pedidos y liberados, objetos que nacen y mueren, excepciones).
+//      y lo que ha pasado (bloques pedidos y liberados, objetos que nacen y mueren, excepciones), y con hilos,
+//      dónde está cada uno y qué espera.
 //   4. Al acabar lo escribe todo como JSON, comprimido (deflate) y en base64, en su salida estándar.
 //      El laboratorio (widgets/trujaman.mjs) lo descomprime y rehace las variables con los tipos, como
 //      rastro_gdb.py con gdb.
@@ -830,27 +833,54 @@ static Ins decodifica(const u8 *p) {
 }
 
 // ── el hijo: leer y escribir su memoria y sus registros ─────────────────────────────────────────────────
-pid_t hijo = 0;
+pid_t hijo = 0;    // el hilo que avanza ahora (al principio, el único: el de main)
+pid_t lider = 0;   // el hilo de main, que es el proceso
 int memfd = -1;
 static bool lee(u64 d, void *buf, size_t n) { return n == 0 || pread(memfd, buf, n, (off_t)d) == (ssize_t)n; }
 static Bytes lee(u64 d, size_t n) { Bytes b(n); if (!lee(d, b.data(), n)) b.clear(); return b; }
 static u64 palabra(u64 d) { u64 v = 0; lee(d, &v, 8); return v; }
-static user_regs_struct regs() { user_regs_struct r{}; ptrace(PTRACE_GETREGS, hijo, 0, &r); return r; }
+static user_regs_struct regs_de(pid_t t) { user_regs_struct r{}; ptrace(PTRACE_GETREGS, t, 0, &r); return r; }
+static user_regs_struct regs() { return regs_de(hijo); }
 static void pon_rip(u64 rip) { auto r = regs(); r.rip = rip; ptrace(PTRACE_SETREGS, hijo, 0, &r); }
+
+// ── los hilos ────────────────────────────────────────────────────────────────────────────────────────────
+// Como rastro_gdb.py con «set scheduler-locking on»: avanza un solo hilo cada vez (hijo) y los demás se
+// quedan parados por ptrace. Se numeran por orden de nacimiento, como gdb: el 1 es el de main. Los turnos,
+// en el bucle de trujaman().
+struct Hilo {
+    int num = 0; pid_t tid = 0;
+    bool vivo = true, nuevo = true;   // nuevo: ha nacido y aún no ha llegado al programa
+    bool espera = false; u64 dir = 0; uint32_t val = 0;   // espera (futex) a que cambie la palabra de dir
+};
+std::vector<Hilo> los_hilos TJ_ANTES;
+std::set<pid_t> parados_antes TJ_ANTES;   // hilos nuevos cuya primera parada llega antes que su aviso
+int ultimo_num = 1;
+bool varios = false;   // ¿ha habido alguna vez más de un hilo? (si no, la traza es como siempre)
+static Hilo *de_tid(pid_t t) { for (auto &h : los_hilos) if (h.tid == t) return &h; return nullptr; }
+static Hilo *de_num(int n) { for (auto &h : los_hilos) if (h.num == n) return &h; return nullptr; }
+// los puntos de parada se ponen y se quitan a través de un hilo parado (el que avanza puede haber terminado)
+static pid_t por_quien() {
+    Hilo *h = de_tid(hijo);
+    if (!h || h->vivo) return hijo;
+    for (auto &x : los_hilos) if (x.vivo) return x.tid;
+    return hijo;
+}
 
 // los puntos de parada: la dirección y el byte que tapa el int3
 std::map<u64, u8> puestos TJ_ANTES;
 static void pon_todos() {
+    pid_t t = por_quien();
     for (auto &[d, orig] : puestos) {
-        long w = ptrace(PTRACE_PEEKTEXT, hijo, (void *)d, 0);
+        long w = ptrace(PTRACE_PEEKTEXT, t, (void *)d, 0);
         orig = (u8)(w & 0xff);
-        ptrace(PTRACE_POKETEXT, hijo, (void *)d, (void *)((w & ~0xffL) | 0xCC));
+        ptrace(PTRACE_POKETEXT, t, (void *)d, (void *)((w & ~0xffL) | 0xCC));
     }
 }
 static void quita_todos() {
+    pid_t t = por_quien();
     for (auto &[d, orig] : puestos) {
-        long w = ptrace(PTRACE_PEEKTEXT, hijo, (void *)d, 0);
-        ptrace(PTRACE_POKETEXT, hijo, (void *)d, (void *)((w & ~0xffL) | orig));
+        long w = ptrace(PTRACE_PEEKTEXT, t, (void *)d, 0);
+        ptrace(PTRACE_POKETEXT, t, (void *)d, (void *)((w & ~0xffL) | orig));
     }
 }
 
@@ -861,6 +891,11 @@ std::vector<u64> entradas_paso TJ_ANTES;         // los marcos (rbp) en los que 
 std::string vuelve_paso TJ_ANTES;                 // JSON de lo que ha devuelto la última función
 std::map<u64, std::pair<u64, bool>> monton TJ_ANTES;   // dirección → (tamaño, vivo)
 std::vector<u64> orden_monton TJ_ANTES;
+// lo que pide la maquinaria de std::thread / std::jthread (lo que ejecutará el hilo, el estado de parada):
+// rastro_gdb.py no lo cuenta como bloque del montón, pero gdb lee esa memoria (allí están las capturas de
+// la lambda que ejecuta el hilo), así que viaja igual
+std::map<u64, u64> ocultos TJ_ANTES;                       // los vivos: dirección → tamaño
+std::vector<std::pair<u64, u64>> ocultos_todos TJ_ANTES;   // todos los que ha habido
 int pipe_salida = -1;
 std::string escrito_total TJ_ANTES;
 size_t escrito_visto = 0;
@@ -888,6 +923,8 @@ static std::string cadena_c(u64 d, size_t maximo = 200) {
     return s;
 }
 
+static bool de_un_hilo(const user_regs_struct &r);
+
 // ¿Hay que parar aquí? Lo que hace cada punto de parada al llegar (como su stop() en rastro_gdb.py).
 static bool al_llegar_a(u64 pc) {
     bool para = false;
@@ -901,10 +938,15 @@ static bool al_llegar_a(u64 pc) {
             para = true;
         } else if (v.tipo == B_VIGIA) {
             int tipo = (int)(r.rdi & 0xffffffff);
-            if (tipo == 1) {
+            if (tipo == 1 && de_un_hilo(r)) {
+                ocultos[r.rsi] = r.rdx;
+                ocultos_todos.push_back({r.rsi, r.rdx});
+            } else if (tipo == 1) {
                 monton[r.rsi] = {r.rdx, true};
                 orden_monton.push_back(r.rsi);
                 eventos.push_back("{\"tipo\":\"pide\",\"dir\":" + std::to_string(r.rsi) + ",\"tam\":" + std::to_string(r.rdx) + "}");
+            } else if (ocultos.count(r.rsi)) {
+                ocultos.erase(r.rsi);
             } else if (monton.count(r.rsi)) {
                 monton[r.rsi].second = false;
                 eventos.push_back("{\"tipo\":\"libera\",\"dir\":" + std::to_string(r.rsi) + "}");
@@ -980,33 +1022,90 @@ static bool al_llegar_a(u64 pc) {
 
 // ── avanzar ──────────────────────────────────────────────────────────────────────────────────────────────
 enum Estado { E_PARADO, E_ACABADO, E_SENAL };
-Estado estado = E_PARADO;
+Estado estado = E_PARADO;   // el del proceso
 int codigo_salida = 0, senal = 0;
-bool hilos = false;
+bool se_para = false;   // el hilo que avanza se ha puesto a esperar o ha terminado: se acaba su turno
+__ptrace_request peticion = PTRACE_CONT;   // cómo se ha dejado seguir al hilo (para seguir igual tras un aviso)
+bool una_llamada = false;     // paso a paso por encima de una instrucción syscall: se para a la vuelta
 
-static void espera() {
-    int st;
-    for (;;) {
-        if (waitpid(hijo, &st, __WALL) < 0) { estado = E_ACABADO; return; }
-        if (WIFEXITED(st)) { estado = E_ACABADO; codigo_salida = WEXITSTATUS(st); return; }
-        if (WIFSIGNALED(st)) { estado = E_SENAL; senal = WTERMSIG(st); return; }
-        if (WIFSTOPPED(st)) {
-            int sg = WSTOPSIG(st);
-            if (sg == SIGTRAP && (st >> 16) == PTRACE_EVENT_CLONE) { hilos = true; estado = E_SENAL; senal = 0; return; }
-            if (sg == SIGTRAP) { estado = E_PARADO; return; }
-            estado = E_SENAL; senal = sg; return;
-        }
+// un hilo nuevo (PTRACE_O_TRACECLONE): nace parado, y así se queda hasta su turno
+static void nace_hilo(pid_t t) {
+    Hilo h; h.num = ++ultimo_num; h.tid = t;
+    if (!parados_antes.erase(t)) { int st; waitpid(t, &st, __WALL); }
+    los_hilos.push_back(h);
+    varios = true;
+}
+// una espera de verdad, como la parada «catch syscall futex» de rastro_gdb.py: la llamada al sistema futex,
+// a la entrada ($rax = -ENOSYS), con FUTEX_WAIT (0) o FUTEX_WAIT_BITSET (9); las demás (despertar a otros)
+// siguen sin parar
+static bool es_espera(const user_regs_struct &r) {
+    return (long)r.rax == -38 && r.orig_rax == 202 && ((r.rsi & 127) == 0 || (r.rsi & 127) == 9);
+}
+static void apunta_espera(pid_t t, const user_regs_struct &r) {
+    Hilo *h = de_tid(t);
+    if (!h) return;
+    h->espera = true; h->dir = r.rdi; h->val = (uint32_t)(r.rdx & 0xffffffff);
+}
+static void sigue(__ptrace_request como) {
+    peticion = como;
+    if (ptrace(como, hijo, 0, 0) < 0) {
+        // el hilo ya no está (ha terminado con todo el proceso, sin que se viera aún)
+        Hilo *h = de_tid(hijo);
+        if (h) h->vivo = false;
+        se_para = true;
     }
 }
-static bool vivo() { return estado == E_PARADO; }
+static void espera() {
+    if (se_para) return;
+    for (;;) {
+        int st;
+        pid_t w = waitpid(-1, &st, __WALL);
+        if (w < 0) { estado = E_ACABADO; return; }
+        Hilo *h = de_tid(w);
+        if (!h) { if (WIFSTOPPED(st)) parados_antes.insert(w); continue; }
+        if (WIFEXITED(st) || WIFSIGNALED(st)) {
+            h->vivo = false;
+            if (w == lider) {
+                if (WIFEXITED(st)) { estado = E_ACABADO; codigo_salida = WEXITSTATUS(st); }
+                else { estado = E_SENAL; senal = WTERMSIG(st); }
+                return;
+            }
+            if (w == hijo) { se_para = true; return; }   // un hilo que no es main ha terminado
+            continue;
+        }
+        if (!WIFSTOPPED(st)) continue;
+        if (w != hijo) continue;   // otro hilo, parado: sigue parado
+        int sg = WSTOPSIG(st);
+        if (sg == SIGTRAP && (st >> 16) == PTRACE_EVENT_CLONE) {
+            unsigned long nt = 0;
+            ptrace(PTRACE_GETEVENTMSG, w, 0, &nt);
+            nace_hilo((pid_t)nt);
+            ptrace(peticion, w, 0, 0);
+            continue;
+        }
+        if (sg == (SIGTRAP | 0x80)) {   // una llamada al sistema (PTRACE_SYSCALL, PTRACE_O_TRACESYSGOOD)
+            auto r = regs_de(w);
+            if (es_espera(r)) { apunta_espera(w, r); se_para = true; estado = E_PARADO; return; }
+            if (una_llamada && (long)r.rax != -38) { estado = E_PARADO; return; }
+            ptrace(peticion, w, 0, 0);
+            continue;
+        }
+        if (sg == SIGTRAP) { estado = E_PARADO; return; }
+        estado = E_SENAL; senal = sg; return;
+    }
+}
+static bool vivo() { return estado == E_PARADO && !se_para; }
 
 static u64 pc() { return regs().rip; }
 static Ins ins_en(u64 d) { u8 b[16] = {0}; lee(d, b, 16); return decodifica(b); }
 
 // una instrucción, sin puntos de parada; al llegar, lo que toque
 static bool stepi() {
-    ptrace(PTRACE_SINGLESTEP, hijo, 0, 0);
-    espera();
+    u8 b[2] = {0}; lee(pc(), b, 2);
+    if (b[0] == 0x0F && b[1] == 0x05) {
+        // una llamada al sistema: hasta su vuelta (o hasta que se ponga a esperar)
+        una_llamada = true; sigue(PTRACE_SYSCALL); espera(); una_llamada = false;
+    } else { sigue(PTRACE_SINGLESTEP); espera(); }
     lee_salida();
     return vivo() && al_llegar_a(pc());
 }
@@ -1019,7 +1118,7 @@ static bool cont() {
         bool hay_temp = temporal && !puestos.count(temporal);
         if (hay_temp) puestos[temporal] = 0;
         pon_todos();
-        ptrace(PTRACE_CONT, hijo, 0, 0);
+        sigue(PTRACE_SYSCALL);   // como PTRACE_CONT, pero parando en las llamadas al sistema (las esperas)
         espera();
         if (vivo()) {
             auto r = regs();
@@ -1122,8 +1221,8 @@ static bool tras_llamada(u64 ret) {
 }
 // Cuánto hay entre el rbp de una función del programa y su rsp en el cuerpo: endbr64; push rbp; mov rbp,rsp;
 // push de registros; sub rsp,N. Sin ese prólogo, -1.
-static long hueco_del_cuerpo(const Funcion *f) {
-    u8 b[40] = {0}; lee(f->desde + sesgo, b, sizeof b);
+static long hueco_desde(u64 ini) {
+    u8 b[40] = {0}; lee(ini, b, sizeof b);
     size_t i = 0;
     if (b[0] == 0xF3 && b[1] == 0x0F && b[2] == 0x1E && b[3] == 0xFA) i = 4;
     if (b[i] != 0x55 || b[i + 1] != 0x48 || b[i + 2] != 0x89 || b[i + 3] != 0xE5) return -1;
@@ -1137,6 +1236,72 @@ static long hueco_del_cuerpo(const Funcion *f) {
     if (i + 3 < sizeof b && b[i] == 0x48 && b[i + 1] == 0x83 && b[i + 2] == 0xEC) h += b[i + 3];
     else if (i + 6 < sizeof b && b[i] == 0x48 && b[i + 1] == 0x81 && b[i + 2] == 0xEC) { int32_t n; std::memcpy(&n, b + i + 3, 4); h += n; }
     return h;
+}
+static long hueco_del_cuerpo(const Funcion *f) { return hueco_desde(f->desde + sesgo); }
+static bool en_imagen(u64 p) { return p >= sesgo && p < sesgo + imagen_fin; }
+// Parado dentro de una biblioteca (un hilo que espera en un futex): la primera vuelta al ejecutable que hay
+// en la pila, comprobada con el prólogo de su función (como los «finish» de gdb hasta salir de ella)
+static bool vuelta_al_ejecutable(u64 rsp, u64 &vuelta, u64 &donde_) {
+    for (u64 a = rsp; a < rsp + (1 << 16); a += 8) {
+        u64 v = palabra(a);
+        if (!en_imagen(v) || !tras_llamada(v)) continue;
+        if (const Simbolo *sy = simbolo_en(v - 1 - sesgo)) {
+            long h = hueco_desde(sy->dir + sesgo);
+            if (h >= 0) { u64 m = a + 8 + (u64)h; if (palabra(m) <= m || !tras_llamada(palabra(m + 8))) continue; }
+        }
+        vuelta = v; donde_ = a;
+        return true;
+    }
+    return false;
+}
+
+// ¿Pide memoria la maquinaria de std::thread / std::jthread (el estado con lo que ejecutará el hilo)? Como
+// de_un_hilo() de rastro_gdb.py: los marcos, del más nuevo al más viejo, hasta uno del programa. Desde la
+// parada en rastro_evento: la vuelta a quien llamó a operator new, y de ahí por la cadena de rbp.
+bool usa_hilos = false;                   // ¿hay std::thread, std::jthread o stop_source en el ejecutable?
+std::map<u64, int> que_marco TJ_ANTES;    // dirección de vuelta → 1: del programa; 2: de los hilos; 0: otra
+static int marco_de(u64 v) {
+    auto it = que_marco.find(v);
+    if (it != que_marco.end()) return it->second;
+    int q = 0;
+    if (en_imagen(v) && del_programa(v - 1)) q = 1;
+    else {
+        std::string n;
+        if (en_imagen(v)) { if (const Simbolo *sy = simbolo_en(v - 1 - sesgo)) n = desenreda(sy->nombre); }
+        else { Dl_info info{}; if (dladdr((void *)(v - 1), &info) && info.dli_sname) n = desenreda(info.dli_sname); }
+        for (const char *x : {"std::thread::", "std::jthread::", "std::stop_source", "std::__stop"}) if (n.find(x) != std::string::npos) q = 2;
+    }
+    que_marco[v] = q;
+    return q;
+}
+static bool de_un_hilo(const user_regs_struct &r) {
+    if (!usa_hilos) return false;
+    std::vector<u64> vs;
+    for (u64 a = r.rsp; a < r.rsp + 512; a += 8) {
+        u64 v = palabra(a);
+        if (!tras_llamada(v)) continue;
+        if (en_imagen(v)) {
+            const Simbolo *sy = simbolo_en(v - 1 - sesgo);
+            std::string n = sy ? sy->nombre : "";
+            if (n == "rastro_evento" || n.find("tj_pide") != std::string::npos || n == "_Znwm" || n == "_Znam") continue;   // los del trujamán
+        }
+        vs.push_back(v);
+        break;
+    }
+    u64 rbp = r.rbp;
+    for (int k = 0; k < 24 && rbp; k++) {
+        u64 v = palabra(rbp + 8), s = palabra(rbp);
+        if (!v) break;
+        vs.push_back(v);
+        if (s <= rbp) break;
+        rbp = s;
+    }
+    for (size_t k = 0; k < vs.size() && k < 24; k++) {
+        int q = marco_de(vs[k]);
+        if (q == 1) return false;
+        if (q == 2) return true;
+    }
+    return false;
 }
 // Parado dentro de una biblioteca que no guarda rbp (abort, tras un free doble): la función del programa que
 // la llamó es la de la primera dirección de vuelta a ella que hay en la pila, y su rbp sale de su prólogo
@@ -1216,12 +1381,16 @@ static void lee_textos() {
     }
 }
 // .rodata y .data.rel.ro (lo constante que lleva punteros, como el de un source_location)
+// y lo de las bibliotecas (su código, sus tablas): una variable sin iniciar puede señalar ahí, y gdb lo lee
+std::vector<std::pair<u64, u64>> bibliotecas TJ_ANTES;   // [desde, hasta) de cada segmento cargado
 static bool constante(u64 w) {
     for (const char *n : {".rodata", ".data.rel.ro", ".data"}) { auto &s = secciones[n]; if (s.n && w >= s.addr + sesgo && w < s.addr + sesgo + s.n) return true; }
+    for (auto [a, b] : bibliotecas) if (w >= a && w < b) return true;
     return false;
 }
 static u64 fin_constante(u64 w) {
     for (const char *n : {".rodata", ".data.rel.ro", ".data"}) { auto &s = secciones[n]; if (s.n && w >= s.addr + sesgo && w < s.addr + sesgo + s.n) return s.addr + sesgo + s.n; }
+    for (auto [a, b] : bibliotecas) if (w >= a && w < b) return b;
     return w;
 }
 static void apunta_a_rodata(const Bytes &b) {
@@ -1258,7 +1427,46 @@ static void memoria(Salida &o, const std::vector<std::pair<u64, size_t>> &trozos
 Salida pasos TJ_ANTES;
 int npasos = 0;
 std::vector<u64> ultima_pila TJ_ANTES;   // las funciones (sus DIE) de la pila del último paso
-static void guarda() {
+static void escribe_pila(Salida &o, const std::vector<Marco> &ms) {
+    o.raw("[");
+    for (size_t i = 0; i < ms.size(); i++) {
+        if (i) o.raw(",");
+        o.raw("{\"f\":"); o.unum(ms[i].f->die); o.raw(",\"pc\":"); o.unum(ms[i].pc - sesgo); o.raw(",\"rbp\":"); o.unum(ms[i].rbp);
+        o.raw(",\"linea\":"); o.num(ms[i].linea); o.raw("}");
+    }
+    o.raw("]");
+}
+// la pila de un hilo, desde 128 bytes por debajo de rsp (una función que no llama a nadie guarda ahí sus
+// variables: la zona roja) hasta su primer marco del programa (el de main, o el de la función del hilo)
+static void trozo_de_pila(std::vector<std::pair<u64, size_t>> &trozos, u64 rsp, const std::vector<Marco> &ms) {
+    u64 tope = ms.back().cfa + 16;
+    u64 abajo_pila = (rsp - 128) & ~63ull;
+    if (tope > rsp && tope - rsp < (8u << 20)) trozos.push_back({abajo_pila, (size_t)(tope - abajo_pila)});
+}
+static void textos_de_pila(u64 rsp, const std::vector<Marco> &ms) {
+    u64 abajo = rsp - 128;
+    for (auto &m : ms) { if (m.cfa > abajo && m.cfa - abajo < (1u << 20)) apunta_a_rodata(lee(abajo, m.cfa - abajo)); abajo = m.cfa; }
+}
+// ¿Puede avanzar el hilo? Si espera, cuando la palabra que espera ha cambiado (puede() de rastro_gdb.py)
+static bool puede(const Hilo &h) {
+    if (!h.espera) return true;
+    uint32_t x = 0; lee(h.dir, &x, 4);
+    return x != h.val;
+}
+// lo que espera un hilo parado, dicho para el lector: que acabe otro hilo (un join: la palabra está en su
+// struct pthread, la que señala su fs) o un cerrojo (pthread_mutex_t: el hilo del sistema que lo tiene, en +8)
+static std::string que_espera(const Hilo &h) {
+    for (auto &t : los_hilos) {
+        if (!t.vivo || t.num == h.num) continue;
+        u64 p = regs_de(t.tid).fs_base;
+        if (h.dir >= p && h.dir - p < 4096) return "{\"tipo\":\"hilo\",\"de\":" + std::to_string(t.num) + "}";
+    }
+    uint32_t dueno = 0; lee(h.dir + 8, &dueno, 4);
+    int de = 0;
+    for (auto &t : los_hilos) if (t.vivo && (uint32_t)t.tid == dueno) de = t.num;
+    return "{\"tipo\":\"cerrojo\",\"dir\":" + std::to_string(h.dir) + ",\"de\":" + std::to_string(de) + "}";
+}
+static void guarda(int actual = 1) {
     auto ms = marcos();
     if (ms.empty()) return;
     ultima_pila.clear();
@@ -1276,13 +1484,42 @@ static void guarda() {
     o.raw(npasos ? ",{" : "{");
     o.raw("\"linea\":"); o.num(ms[0].linea);
     o.raw(",\"rsp\":"); o.unum(r.rsp);
-    o.raw(",\"pila\":[");
-    for (size_t i = 0; i < ms.size(); i++) {
-        if (i) o.raw(",");
-        o.raw("{\"f\":"); o.unum(ms[i].f->die); o.raw(",\"pc\":"); o.unum(ms[i].pc - sesgo); o.raw(",\"rbp\":"); o.unum(ms[i].rbp);
-        o.raw(",\"linea\":"); o.num(ms[i].linea); o.raw("}");
+    o.raw(",\"pila\":"); escribe_pila(o, ms);
+    // los demás hilos, por orden de nacimiento: su pila (vacía si aún no han llegado al programa) y qué esperan
+    struct Otro { const Hilo *h; u64 rsp; std::vector<Marco> ms; };
+    std::vector<Otro> otros;
+    if (varios) {
+        o.raw(",\"hilo\":"); o.num(actual);
+        if (Hilo *yo = de_num(actual); yo && yo->espera) { o.raw(",\"espera\":"); o.raw(que_espera(*yo)); }
+        pid_t mio = hijo;
+        for (auto &h : los_hilos) {
+            if (!h.vivo || h.num == actual) continue;
+            Otro x{&h, 0, {}};
+            if (!h.nuevo) { hijo = h.tid; x.ms = marcos(); x.rsp = regs().rsp; }
+            otros.push_back(std::move(x));
+        }
+        hijo = mio;
+        o.raw(",\"hilos\":[");
+        for (size_t i = 0; i < otros.size(); i++) {
+            auto &x = otros[i];
+            if (i) o.raw(",");
+            o.raw("{\"hilo\":"); o.num(x.h->num); o.raw(",\"rsp\":"); o.unum(x.rsp); o.raw(",\"pila\":"); escribe_pila(o, x.ms);
+            if (x.h->espera) { o.raw(",\"espera\":"); o.raw(que_espera(*x.h)); }
+            if (x.h->nuevo) o.raw(",\"nuevo\":true");
+            o.raw("}");
+        }
+        // los hilos vivos: su número, el del sistema y su pthread_t (lo que señala su fs), para leer quién tiene
+        // un cerrojo y a quién lleva un std::thread
+        o.raw("],\"vivos\":[");
+        bool pv = true;
+        for (auto &h : los_hilos) {
+            if (!h.vivo) continue;
+            if (!pv) o.raw(","); pv = false;
+            o.raw("["); o.num(h.num); o.raw(","); o.num(h.tid); o.raw(","); o.unum(regs_de(h.tid).fs_base); o.raw("]");
+        }
+        o.raw("]");
     }
-    o.raw("],\"entradas\":[");
+    o.raw(",\"entradas\":[");
     for (size_t i = 0; i < entradas_paso.size(); i++) { if (i) o.raw(","); o.unum(entradas_paso[i]); }
     entradas_paso.clear();
     o.raw("],\"eventos\":[");
@@ -1300,11 +1537,10 @@ static void guarda() {
     o.raw(",\"escribe\":"); o.str(escrito_total.substr(escrito_visto)); escrito_visto = escrito_total.size();
     // la memoria: la pila (desde rsp hasta el marco de main), los bloques vivos del montón y los datos
     std::vector<std::pair<u64, size_t>> trozos;
-    u64 tope = ms.back().cfa + 16;
-    // desde 128 bytes por debajo de rsp: una función que no llama a nadie guarda ahí sus variables (zona roja)
-    u64 abajo_pila = (r.rsp - 128) & ~63ull;
-    if (tope > r.rsp && tope - r.rsp < (8u << 20)) trozos.push_back({abajo_pila, (size_t)(tope - abajo_pila)});
+    trozo_de_pila(trozos, r.rsp, ms);
+    for (auto &x : otros) if (!x.ms.empty()) trozo_de_pila(trozos, x.rsp, x.ms);
     for (u64 d : orden_monton) if (monton[d].second) trozos.push_back({d, (size_t)std::min<u64>(monton[d].first, 16384)});
+    for (auto [d, n] : ocultos) trozos.push_back({d, (size_t)std::min<u64>(n, 16384)});
     // también los liberados: malloc escribe en ellos (sus listas), y gdb lee eso si algo los sigue señalando
     for (u64 d : orden_monton) if (!monton[d].second) trozos.push_back({d, (size_t)std::min<u64>(monton[d].first, 4096)});
     for (auto [d, n] : globales) trozos.push_back({d + sesgo, n});
@@ -1312,9 +1548,10 @@ static void guarda() {
     // los textos de .rodata que señalan las variables: se miran los marcos del programa (no los de la
     // biblioteca, que llevan tablas suyas), los bloques vivos y las globales
     {
-        u64 abajo = r.rsp - 128;
-        for (auto &m : ms) { if (m.cfa > abajo && m.cfa - abajo < (1u << 20)) apunta_a_rodata(lee(abajo, m.cfa - abajo)); abajo = m.cfa; }
+        textos_de_pila(r.rsp, ms);
+        for (auto &x : otros) if (!x.ms.empty()) textos_de_pila(x.rsp, x.ms);
         for (u64 d : orden_monton) if (monton[d].second) apunta_a_rodata(lee(d, (size_t)std::min<u64>(monton[d].first, 16384)));
+        for (auto [d, n] : ocultos) apunta_a_rodata(lee(d, (size_t)std::min<u64>(n, 16384)));
         for (auto [d, n] : globales) apunta_a_rodata(lee(d + sesgo, n));
         lee_textos();
     }
@@ -1341,6 +1578,12 @@ static bool finish() {
     auto r = regs();
     Prologo w = prologo(r.rip, r.rsp);
     u64 vuelta = w.en ? w.vuelta : palabra(r.rbp + 8), rsp_tras = w.en ? w.rsp_tras : r.rbp + 16;
+    if (!en_imagen(r.rip)) {
+        // en una biblioteca (un hilo que vuelve de una espera): hasta volver al ejecutable
+        u64 v, a;
+        if (!vuelta_al_ejecutable(r.rsp, v, a)) return cont();
+        vuelta = v; rsp_tras = a + 8;
+    }
     u64 vt = temporal, vr = temporal_rsp;
     temporal = vuelta; temporal_rsp = rsp_tras;
     bool para = cont();
@@ -1351,8 +1594,11 @@ static bool finish() {
 static bool sin_entrar(const Funcion &f) { return f.nombre == "main" || !f.entra || SIN_ENTRAR.count(f.nombre.substr(0, f.nombre.find('('))) || SIN_ENTRAR.count(f.nombre); }
 static bool en_entrada(u64 p) { for (auto &f : funciones) if (f.entrada + sesgo == p && !sin_entrar(f)) return true; return false; }
 
-static void un_paso() {
-    next();
+// Una línea del hilo que avanza: next (N_NEXT), seguir tras una espera (N_SIGUE) o llegar al programa (N_EMPIEZA)
+enum { N_NEXT, N_SIGUE, N_EMPIEZA };
+static void un_paso(int modo = N_NEXT) {
+    if (modo == N_EMPIEZA) cont();
+    else if (modo == N_NEXT) next();
     int vueltas = 0;
     while (vivo() && !en_programa()) {
         if (marcos().empty()) { cont(); break; }
@@ -1547,6 +1793,15 @@ static void escribe_dies(Salida &o) {
     auto *info = &secciones[".debug_info"];
     // el sesgo: la primera biblioteca que enseña dl_iterate_phdr es el propio ejecutable
     dl_iterate_phdr([](dl_phdr_info *x, size_t, void *) -> int { sesgo = x->dlpi_addr; return 1; }, nullptr);
+    // las bibliotecas: el hijo, recién partido, las tiene en los mismos sitios
+    int cuenta = 0;
+    dl_iterate_phdr([](dl_phdr_info *x, size_t, void *n) -> int {
+        if ((*(int *)n)++ == 0) return 0;   // el ejecutable
+        for (int i = 0; i < x->dlpi_phnum; i++)
+            if (x->dlpi_phdr[i].p_type == PT_LOAD && x->dlpi_phdr[i].p_memsz)
+                bibliotecas.push_back({x->dlpi_addr + x->dlpi_phdr[i].p_vaddr, x->dlpi_addr + x->dlpi_phdr[i].p_vaddr + x->dlpi_phdr[i].p_memsz});
+        return 0;
+    }, &cuenta);
     Lector L{info->p, info->p + info->n};
     while (L.p < L.fin) if (!lee_unidad(L, info->p)) break;
     for (u64 u : unidades) { auto *stl = dies[u].a(DW_AT_stmt_list); if (stl) lee_lineas(stl->v.u, u); }
@@ -1560,9 +1815,14 @@ static void escribe_dies(Salida &o) {
         for (auto &f : funciones) std::fprintf(stderr, "funcion %s %#lx\n", f.nombre.c_str(), (unsigned long)f.desde);
     }
 
+    for (auto &s : simbolos)
+        for (const char *x : {"St6thread", "St7jthread", "11stop_source"}) if (s.nombre.find(x) != std::string::npos) usa_hilos = true;
+
     int st;
     waitpid(hijo, &st, 0);     // el hijo se ha parado solo (SIGSTOP)
-    ptrace(PTRACE_SETOPTIONS, hijo, 0, PTRACE_O_EXITKILL | PTRACE_O_TRACECLONE);
+    lider = hijo;
+    { Hilo h; h.num = 1; h.tid = lider; h.nuevo = false; los_hilos.push_back(h); }
+    ptrace(PTRACE_SETOPTIONS, hijo, 0, PTRACE_O_EXITKILL | PTRACE_O_TRACECLONE | PTRACE_O_TRACESYSGOOD);
     memfd = open(("/proc/" + std::to_string(hijo) + "/mem").c_str(), O_RDWR);
     // como «break main» y «run»
     const Funcion *fmain = nullptr;
@@ -1587,30 +1847,46 @@ static void escribe_dies(Salida &o) {
         if (sin_entrar(f)) continue;
         Vigilado v; v.tipo = B_ENTRADA; vigilados.emplace(f.entrada + sesgo, v); puestos[f.entrada + sesgo] = 0;
     }
-    monton.clear(); orden_monton.clear(); eventos.clear();
+    monton.clear(); orden_monton.clear(); eventos.clear(); ocultos.clear(); ocultos_todos.clear();
     entradas_paso.clear();
 
-    bool cortado = false;
-    if (vivo()) guarda();
-    while (vivo()) {
+    // Los turnos, como rastro_gdb.py: fijos, una línea cada hilo por orden de nacimiento, para que la traza
+    // sea la misma en cada máquina. Un hilo que se pone a esperar (un cerrojo cogido, un join) deja el turno
+    // a otro, y vuelve a tenerlo cuando la palabra que espera ha cambiado. Con un solo hilo, siempre es él.
+    bool cortado = false, interbloqueo = false;
+    int actual = 1;
+    if (vivo()) guarda(actual);
+    while (estado == E_PARADO) {
         if (npasos >= MAX) { cortado = true; break; }
-        un_paso();
-        if (!vivo()) break;
-        al_entrar();
-        guarda();
+        std::vector<int> orden;
+        for (auto &h : los_hilos) if (h.vivo && h.num > actual) orden.push_back(h.num);
+        for (auto &h : los_hilos) if (h.vivo && h.num <= actual) orden.push_back(h.num);
+        if (orden.empty()) { int s2; if (waitpid(lider, &s2, __WALL) == lider && WIFEXITED(s2)) codigo_salida = WEXITSTATUS(s2); estado = E_ACABADO; break; }
+        Hilo *el = nullptr;
+        for (int n : orden) if (puede(*de_num(n))) { el = de_num(n); break; }
+        if (!el) { interbloqueo = true; break; }   // todos esperan algo que nadie va a hacer
+        int modo = el->nuevo ? N_EMPIEZA : el->espera ? N_SIGUE : N_NEXT;
+        el->nuevo = false; el->espera = false;
+        actual = el->num; hijo = el->tid; se_para = false;
+        un_paso(modo);
+        if (estado != E_PARADO) break;
+        Hilo *h = de_num(actual);
+        if (!h->vivo) continue;   // el hilo ha terminado: no hay línea que enseñar; lo cuenta el paso siguiente
+        if (!h->espera) al_entrar();
+        guarda(actual);
     }
     // la señal: si llega en una función que aún no se ha enseñado, se enseña ese momento
     int sen = estado == E_SENAL ? senal : 0;
     int linea_senal = 0;
     if (sen) { auto ms = marcos(); if (!ms.empty()) linea_senal = ms[0].linea; }
-    if (sen && !hilos) {
+    if (sen) {
         std::vector<u64> ahora;
         for (auto &m : marcos()) ahora.push_back(m.f->die);
-        if (!ahora.empty() && ahora != ultima_pila) guarda();
+        if (!ahora.empty() && ahora != ultima_pila) guarda(actual);
     }
     std::string final_eventos;
     for (size_t i = 0; i < eventos.size(); i++) { if (i) final_eventos += ","; final_eventos += eventos[i]; }
-    if (estado == E_PARADO || (estado == E_SENAL && sen)) { kill(hijo, SIGKILL); waitpid(hijo, &st, __WALL); }
+    if (estado == E_PARADO || (estado == E_SENAL && sen)) { kill(lider, SIGKILL); while (waitpid(-1, &st, __WALL) > 0) {} }
     lee_salida();
 
     Salida o;
@@ -1650,8 +1926,13 @@ static void escribe_dies(Salida &o) {
     o.raw(",\"fin\":{\"estado\":"); o.str(estado == E_ACABADO ? "acaba" : sen ? "senal" : "otro");
     o.raw(",\"codigo\":"); o.num(codigo_salida); o.raw(",\"senal\":"); o.num(sen); o.raw(",\"linea\":"); o.num(linea_senal);
     o.raw(",\"eventos\":["); o.raw(final_eventos); o.raw("]");
-    o.raw(",\"hilos\":"); o.raw(hilos ? "true" : "false");
+    o.raw(",\"hilos\":"); o.raw(varios ? "true" : "false");
+    if (interbloqueo) o.raw(",\"interbloqueo\":true");
     o.raw(",\"cortado\":"); o.raw(cortado ? "true" : "false"); o.raw("}");
+    // los bloques de la maquinaria de los hilos (no son del montón del programa, pero su memoria viaja)
+    o.raw(",\"ocultos\":[");
+    for (size_t i = 0; i < ocultos_todos.size(); i++) { if (i) o.raw(","); o.raw("["); o.unum(ocultos_todos[i].first); o.raw(","); o.unum(ocultos_todos[i].second); o.raw("]"); }
+    o.raw("]");
     o.raw(",\"salida\":"); o.str(escrito_total);
     o.raw("}");
     std::string b64 = base64(deflate(o.s));

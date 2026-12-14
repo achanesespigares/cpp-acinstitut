@@ -150,7 +150,7 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
     const hijosDe = off => hijos[off] || [];
     const sesgo = tj.sesgo;
     // lo que tiene memoria en el programa: la pila, el montón, el ejecutable y las bibliotecas
-    const bloquesTodos = [];
+    const bloquesTodos = [...(tj.ocultos || [])];   // también los de la maquinaria de los hilos
     for (const p of tj.pasos) for (const e of p.eventos) if (e.tipo === "pide") bloquesTodos.push([e.dir, e.tam]);
     for (const e of tj.fin.eventos) if (e.tipo === "pide") bloquesTodos.push([e.dir, e.tam]);
     const montonDe = bloquesTodos.length ? Math.min(...bloquesTodos.map(b => b[0])) - (1 << 20) : 0;
@@ -369,6 +369,9 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
 
     // ── el estado de cada paso ──
     let pilaSP = null;
+    let vivos = [];   // los hilos vivos del paso: [número, número del sistema, pthread_t]
+    const hiloDeLwp = tid => (vivos.find(v => v[1] === tid) || [0])[0];
+    const hiloDePthread = p => (vivos.find(v => v[2] === p) || [0])[0];
     const monton = new Map();   // dirección → {dir, tam, vivo, …}
     const vivoEn = d => {
         if (pilaSP != null && Math.abs(d - pilaSP) < (8 << 20)) return d >= pilaSP;
@@ -578,10 +581,16 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
             return { out: { clase: "otro", valor: "línea " + linea + ", en " + fn } };
         }
         if (nt === "std::mutex") {
-            const cerrado = num(lee(dir_, 4));
-            return { out: { clase: "cerrojo", cogido: cerrado !== 0, de: 0 } };
+            // un pthread_mutex_t: __lock (0: libre) en +0 y __owner (el número del hilo del sistema) en +8
+            const cerrado = num(lee(dir_, 4)), dueno = num(lee(dir_ + 8, 4));
+            return { out: { clase: "cerrojo", cogido: cerrado !== 0, de: cerrado ? hiloDeLwp(dueno) : 0 } };
         }
-        if (/^std::(j?thread)$/.test(nt)) return { out: { clase: "hilo", hilo: 0, unido: true } };
+        if (/^std::(j?thread)$/.test(nt)) {
+            const th = nt === "std::jthread" ? F("_M_thread") : { tipo: t, dir: dir_ };
+            const id = campo(th.tipo, th.dir, "_M_id");
+            const p = palabra(campo(id.tipo, id.dir, "_M_thread").dir);
+            return { out: { clase: "hilo", hilo: p ? hiloDePthread(p) : 0, unido: p === 0 } };
+        }
         if (/^std::(lock_guard|scoped_lock|unique_lock)<std::mutex>$/.test(nt)) {
             const dv = F("_M_device");
             if (dv) return { out: { clase: "guarda", ptr: codigoDe(dv.tipo) === "ptr" ? palabra(dv.dir) : codigoDe(dv.tipo) === "ref" ? palabra(dv.dir) : dv.dir } };
@@ -896,19 +905,35 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
         }
         aplicaEventos(p.eventos);
         const ev = limpiaEventos();
-        pilaSP = p.rsp;
-        const pila = [];
-        p.pila.forEach((m, i) => {
-            const f = porDie.get(m.f);
-            const marco = { funcion: f, rbp: m.rbp };
-            const pc = i === 0 ? m.pc : m.pc - 1;
-            const x = { funcion: nombreCorto(f.nombre), linea: m.linea, marco: m.rbp, variables: variables(marco, m.linea, pc) };
-            if ((llamadas.get(m.rbp) || 0) > 1) x.llamada = llamadas.get(m.rbp);
-            const e = especialDe(f.nombre);
-            if (e) x.especial = e;
-            pila.push(x);
+        vivos = p.vivos || [];
+        // la pila de un hilo (el que avanza, y luego cada uno de los demás, como pila() en rastro_gdb.py)
+        const pilaDe = (marcos, rsp) => {
+            pilaSP = rsp;
+            return marcos.map((m, i) => {
+                const f = porDie.get(m.f);
+                const marco = { funcion: f, rbp: m.rbp };
+                const pc = i === 0 ? m.pc : m.pc - 1;
+                const x = { funcion: nombreCorto(f.nombre), linea: m.linea, marco: m.rbp, variables: variables(marco, m.linea, pc) };
+                if ((llamadas.get(m.rbp) || 0) > 1) x.llamada = llamadas.get(m.rbp);
+                const e = especialDe(f.nombre);
+                if (e) x.especial = e;
+                return x;
+            });
+        };
+        const pila = pilaDe(p.pila, p.rsp);
+        // los demás hilos, por orden de nacimiento: el que acaba de nacer aún no tiene pila del programa
+        const otros = (p.hilos || []).map(h => {
+            const o = { hilo: h.hilo, pila: h.nuevo ? [] : pilaDe(h.pila, h.rsp) };
+            if (h.espera) o.espera = h.espera;
+            if (h.nuevo) o.nuevo = true;
+            return o;
         });
-        const paso = { linea: pila[0].linea, pila, monton: pintaMonton(pila), escribe: p.escribe };
+        const paso = { linea: pila[0].linea, pila, monton: pintaMonton([...pila, ...otros.flatMap(h => h.pila)]), escribe: p.escribe };
+        if (p.hilo != null) {
+            paso.hilo = p.hilo;
+            paso.hilos = otros;
+            if (p.espera) paso.espera = p.espera;
+        }
         if (ev.length) paso.eventos = ev;
         if (p.vuelve) {
             const f = porDie.get(p.vuelve.f);
@@ -936,8 +961,15 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
         if (tj.fin.linea) termina.linea = tj.fin.linea;
         termina.senal = senal;
         termina.eventos = limpiaEventos().filter(e => e.tipo === "lanza");
-    } else termina.eventos = limpiaEventos();
-    return { pasos: sinRebotes(pasos, codigo), fin: termina, cortado: !!tj.fin.cortado, salida: tj.salida, codigo_salida: senal ? null : tj.fin.codigo };
+    } else {
+        // todos los hilos esperan algo que nadie va a hacer: el programa se ha quedado colgado
+        if (tj.fin.interbloqueo) termina.interbloqueo = true;
+        termina.eventos = limpiaEventos();
+    }
+    const hechos = sinRebotes(pasos, codigo);
+    // con hilos, todos los pasos dicen de quién son (los de antes del primer hilo nuevo, del de main)
+    if (tj.fin.hilos) for (const p of hechos) { if (p.hilo == null) p.hilo = 1; if (p.hilos == null) p.hilos = []; }
+    return { pasos: hechos, fin: termina, cortado: !!tj.fin.cortado, salida: tj.salida, codigo_salida: senal || tj.fin.interbloqueo ? null : tj.fin.codigo, hilos: !!tj.fin.hilos };
 }
 
 // GCC lleva a la llave final de main la limpieza de una lista de inicialización: la flecha bajaba a la

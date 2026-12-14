@@ -20,7 +20,6 @@ const nombres = fs.readdirSync(path.join(RAIZ, "datos/trazas")).filter(f => f.en
 async function uno(n) {
   const libro = JSON.parse(fs.readFileSync(path.join(RAIZ, "datos/trazas", n + ".json"), "utf8"));
   if (!libro.compilacion.ok) return null;
-  if (libro.ejecucion && libro.ejecucion.turnos) return "hilos";
   const op = path.join(RAIZ, "programas", n + ".opciones");
   const sinEntrar = fs.existsSync(op) ? JSON.parse(fs.readFileSync(op, "utf8")).sin_entrar || [] : [];
   const t = { codigo: libro.codigo, compilacion: libro.compilacion, ejecucion: libro.ejecucion, entrada: libro.entrada };
@@ -40,7 +39,7 @@ let iguales = 0, total = 0;
 for (const n of nombres) {
   const inicio = Date.now();
   const res = await uno(n);
-  if (res === null || res === "hilos") continue;
+  if (res === null) continue;
   total++;
   if (res === "igual") iguales++;
   console.log(n, res, `(${((Date.now() - inicio) / 1000).toFixed(1)} s)`);

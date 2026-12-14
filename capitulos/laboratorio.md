@@ -28,11 +28,12 @@ Si lo cambias, o si escribes uno nuevo, el dibujo lo hace el **trujamán**. Un t
 
 Antes de dibujar, el laboratorio comprueba que tu programa ha escrito lo mismo con el trujamán que sin él. Si no es así, o si no se puede seguir, ves lo que dice GCC y lo que escribe el programa, y una frase que explica por qué no hay dibujo. Pasa en estos casos:
 
-- **Programas con hilos.** El trujamán todavía no sabe seguir a varios a la vez.
 - **Programas que dejan mucho que contar.** Lo que ha visto el trujamán ha de caber en lo que devuelve Compiler Explorer: unos 32 KB, ya comprimido.
 - **Programas que tardan demasiado.** Ir paso a paso es mucho más lento que ejecutar de un tirón, y Compiler Explorer corta los programas que no acaban en unos segundos.
 
 Como en el libro, el dibujo se queda en los primeros 1500 pasos.
+
+Si tu programa crea **hilos**, el trujamán hace lo mismo que gdb en [el capítulo de los hilos](23-hilos.md): los para a todos y les da turnos fijos, una línea a cada uno, por orden de nacimiento. Un hilo que espera, porque otro tiene el cerrojo que quiere o porque espera a que otro termine, cede su turno hasta que cambia lo que espera. Así el dibujo sale igual cada vez, aunque suelto el programa pueda escribir en otro orden. Por eso, con hilos, el laboratorio no compara lo que escribe con lo de la terminal: enseña lo que escribió por turnos. Y si todos los hilos se quedan esperando algo que tiene otro, el trujamán ve el interbloqueo y para el programa.
 
 ### Comprobado con los programas del libro
 
@@ -40,7 +41,7 @@ Compiler Explorer no usa Ubuntu, como el libro, y guarda la biblioteca de C++ en
 
 Para comprobarlo, cada programa del libro se ha ejecutado por este mismo camino y se ha comparado con lo que guardó el libro: si compila, cada error y cada aviso con su línea y sus columnas, el mensaje entero de GCC, lo que escribe el programa y cómo acaba. Coinciden los 155. En los programas con hilos, la salida puede cambiar de una ejecución a otra, porque cada vez se reparten los turnos de otra manera. En ellos se ha comparado solo la compilación.
 
-El trujamán se ha comprobado igual. Cada programa del libro que compila y no tiene hilos, 124 en total, se ha dibujado por este mismo camino y se ha comparado su traza con la de gdb, paso a paso y dato a dato: la línea de cada paso, cada función de la pila con sus variables, cada bloque del montón, cada objeto que nace o muere y lo que escribe el programa. Coinciden en 116. En los otros 8, lo único distinto es lo que el programa encuentra en memoria que no ha iniciado. Eso que había allí depende de la máquina, de su biblioteca de C y hasta de cuánto ocupa la lista de variables de entorno, y cambia de un ordenador a otro. El dibujo enseña lo que de verdad encontró tu programa al ejecutarse en Compiler Explorer.
+El trujamán se ha comprobado igual. Cada programa del libro que compila, 129 en total, se ha dibujado por este mismo camino y se ha comparado su traza con la de gdb, paso a paso y dato a dato: la línea de cada paso, cada función de la pila con sus variables, cada bloque del montón, cada objeto que nace o muere y lo que escribe el programa. En los 5 que tienen hilos, también de quién es cada turno, dónde está cada hilo y qué espera. Coinciden en 119. En los otros 10, lo único distinto es lo que el programa encuentra en memoria que no ha iniciado. Eso que había allí depende de la máquina, de su biblioteca de C y hasta de cuánto ocupa la lista de variables de entorno, y cambia de un ordenador a otro. El dibujo enseña lo que de verdad encontró tu programa al ejecutarse en Compiler Explorer.
 
 ## 2 · En Compiler Explorer
 
