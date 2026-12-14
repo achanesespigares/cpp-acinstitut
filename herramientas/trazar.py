@@ -22,6 +22,8 @@ import sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 RUTA = pathlib.Path("/tmp/mirar-y-ver-cpp")
 GXX = os.environ.get("GXX", "g++-15")
+# malloc y los suyos, del programa, pasan por vigia.cpp
+ENVUELVE = "-Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc"
 ORDEN = [GXX, "-std=c++23", "-Wall", "-Wextra", "programa.cpp", "-o", "programa"]
 MUESTRA = ["g++"] + ORDEN[1:]          # como se enseña en el libro
 MARCA = re.compile(r"^// ── (\S+) ──$")   # separa los archivos de un programa de varios
@@ -153,7 +155,7 @@ def ejecuta(entrada, programa="./programa"):
 
 def para_gdb():
     for orden in ([GXX, "-std=c++23", "-O1", "-c", str(RAIZ / "herramientas" / "vigia.cpp"), "-o", "vigia.o"],
-                  [GXX, "-std=c++23", "-g", "-O0"] + unidades() + ["vigia.o", "-o", "programa-gdb"]):
+                  [GXX, "-std=c++23", "-g", "-O0"] + unidades() + ["vigia.o", "-o", "programa-gdb", ENVUELVE]):
         r = subprocess.run(orden, cwd=RUTA, capture_output=True, text=True, env=ENTORNO)
         if r.returncode:
             sys.exit("No compila para gdb:\n" + r.stderr)

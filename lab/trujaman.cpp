@@ -55,8 +55,23 @@
 #pragma GCC push_options
 #pragma GCC optimize("O1")
 extern "C" __attribute__((noinline, used)) void rastro_evento(int tipo, void *p, std::size_t tam) { __asm__ volatile("" : : "r"(tipo), "r"(p), "r"(tam) : "memory"); }
-static void *tj_pide(std::size_t n) { void *p = std::malloc(n ? n : 1); if (!p) throw std::bad_alloc{}; rastro_evento(1, p, n); return p; }
-static void tj_suelta(void *p) noexcept { if (p) rastro_evento(2, p, 0); std::free(p); }
+// malloc, calloc, realloc y free del programa: el laboratorio enlaza con -Wl,--wrap=malloc,--wrap=free,
+// --wrap=calloc,--wrap=realloc, que cambia sus llamadas (no las de las bibliotecas) por estas; __real_ son las de verdad
+extern "C" void *__real_malloc(std::size_t);
+extern "C" void *__real_calloc(std::size_t, std::size_t);
+extern "C" void *__real_realloc(void *, std::size_t);
+extern "C" void __real_free(void *);
+extern "C" void *__wrap_malloc(std::size_t n) { void *p = __real_malloc(n); if (p) rastro_evento(1, p, n); return p; }
+extern "C" void *__wrap_calloc(std::size_t k, std::size_t n) { void *p = __real_calloc(k, n); if (p) rastro_evento(1, p, k * n); return p; }
+extern "C" void *__wrap_realloc(void *q, std::size_t n) {
+    void *p = __real_realloc(q, n);
+    if (p && q) rastro_evento(2, q, 0);   // el bloque viejo se va (aunque el nuevo quede en el mismo sitio)
+    if (p) rastro_evento(1, p, n);
+    return p;
+}
+extern "C" void __wrap_free(void *p) { if (p) rastro_evento(2, p, 0); __real_free(p); }
+static void *tj_pide(std::size_t n) { void *p = __real_malloc(n ? n : 1); if (!p) throw std::bad_alloc{}; rastro_evento(1, p, n); return p; }
+static void tj_suelta(void *p) noexcept { if (p) rastro_evento(2, p, 0); __real_free(p); }
 void *operator new(std::size_t n) { return tj_pide(n); }
 void *operator new[](std::size_t n) { return tj_pide(n); }
 void operator delete(void *p) noexcept { tj_suelta(p); }
@@ -174,6 +189,7 @@ u64 imagen_fin = 0;   // dónde acaba lo que ocupa el ejecutable en memoria (sin
 u64 sesgo = 0;   // dónde ha cargado el sistema el ejecutable (PIE)
 struct Simbolo { u64 dir, tam; std::string nombre; };
 std::vector<Simbolo> simbolos TJ_ANTES;   // las funciones del ejecutable (.symtab), ordenadas
+std::vector<Simbolo> vtablas TJ_ANTES;    // las tablas de métodos virtuales: el tipo de verdad de un objeto
 
 // «int mayor<int>(int, int)» → «mayor<int>(int, int)»: el nombre como lo enseña gdb, sin el tipo que devuelve
 static std::string sin_tipo_de_vuelta(std::string n) {
@@ -247,6 +263,8 @@ static bool lee_elf() {
             for (size_t j = 0; j < sh[i].sh_size / sizeof(Elf64_Sym); j++)
                 if (ELF64_ST_TYPE(sy[j].st_info) == STT_FUNC && sy[j].st_value)
                     simbolos.push_back({sy[j].st_value, sy[j].st_size, str + sy[j].st_name});
+                else if (ELF64_ST_TYPE(sy[j].st_info) == STT_OBJECT && sy[j].st_value && !std::strncmp(str + sy[j].st_name, "_ZTV", 4))
+                    vtablas.push_back({sy[j].st_value, sy[j].st_size, str + sy[j].st_name});
         }
     }
     std::sort(simbolos.begin(), simbolos.end(), [](auto &a, auto &b) { return a.dir < b.dir; });
@@ -891,6 +909,7 @@ std::vector<u64> entradas_paso TJ_ANTES;         // los marcos (rbp) en los que 
 std::string vuelve_paso TJ_ANTES;                 // JSON de lo que ha devuelto la última función
 std::map<u64, std::pair<u64, bool>> monton TJ_ANTES;   // dirección → (tamaño, vivo)
 std::vector<u64> orden_monton TJ_ANTES;
+std::map<u64, u64> antes_de_main TJ_ANTES;   // los bloques pedidos antes de main que siguen vivos
 // lo que pide la maquinaria de std::thread / std::jthread (lo que ejecutará el hilo, el estado de parada):
 // rastro_gdb.py no lo cuenta como bloque del montón, pero gdb lee esa memoria (allí están las capturas de
 // la lambda que ejecuta el hilo), así que viaja igual
@@ -973,6 +992,9 @@ static bool al_llegar_a(u64 pc) {
             // dónde se lanza: el primer marco del programa
             auto ms = marcos();
             if (!ms.empty()) { o.raw(",\"linea\":"); o.num(ms[0].linea); o.raw(",\"f\":"); o.unum(ms[0].f->die); }
+            // el objeto lanzado: sus bytes (está fuera de los bloques que se siguen; el laboratorio los pone en su
+            // sitio, para el catch que lo recoge por referencia, y los lee con su tipo si es una clase del programa)
+            { Bytes ob = lee(obj, 256); if (ob.empty()) ob = lee(obj, 64); if (!ob.empty()) { o.raw(",\"bytes\":"); o.hex(ob.data(), ob.size()); } }
             o.raw("}");
             eventos.push_back(o.s);
             en_vuelo.push_back(clase + "|" + std::to_string(obj));
@@ -1733,6 +1755,23 @@ static void escribe_dies(Salida &o) {
         pide(f.die);
         const Die *o_ = origen(die(f.die)); if (o_) pide(o_->off);
     }
+    // las variables globales del programa (fuera de las funciones, en sus archivos): viven todo el programa
+    std::set<u64> de_programa(unidades.begin(), unidades.end());
+    for (auto &[off, d] : dies) {
+        if (d.tag != DW_TAG_variable) continue;
+        auto *loc = d.a(DW_AT_location);
+        if (!loc || loc->v.clase != V_BLOQUE || loc->v.bloque.size() != 9 || loc->v.bloque[0] != 0x03) continue;   // DW_OP_addr
+        u64 cu = d.padre; bool fuera = true;
+        while (cu && dies.count(cu) && dies[cu].tag != DW_TAG_compile_unit) { if (dies[cu].tag != DW_TAG_namespace) fuera = false; cu = dies[cu].padre; }
+        if (!fuera || !de_programa.count(cu)) continue;
+        const Die *o_ = d.ref(DW_AT_specification) ? die(d.ref(DW_AT_specification)) : &d;
+        const Tabla *tc = nullptr;
+        for (auto &t : tablas) if (t.cu == cu) tc = &t;
+        uint32_t archivo = d.a(0x3a) ? (uint32_t)d.num(0x3a) : o_ && o_->a(0x3a) ? (uint32_t)o_->num(0x3a) : 0;
+        if (!tc || desplazamiento(tc, archivo) < 0) continue;
+        pide(off);
+        if (o_ && o_ != &d) pide(o_->off);
+    }
     while (!cola.empty()) {
         u64 off = cola.back(); cola.pop_back();
         const Die &d = dies[off];
@@ -1830,10 +1869,23 @@ static void escribe_dies(Salida &o) {
     if (fmain) {
         Vigilado v; v.tipo = B_TEMPORAL; vigilados.emplace(fmain->entrada + sesgo, v); puestos[fmain->entrada + sesgo] = 0;
         temporal = fmain->entrada + sesgo; temporal_rsp = 0;
-        // hasta main: la parada temporal sin comprobar la pila
-        pon_todos(); ptrace(PTRACE_CONT, hijo, 0, 0); espera();
-        if (vivo()) pon_rip(regs().rip - 1);
-        quita_todos(); puestos.clear(); vigilados.clear(); temporal = 0;
+        // hasta main: la parada temporal sin comprobar la pila; por el camino, los bloques que piden los
+        // constructores de las globales (y la biblioteca: de esos solo se quedan los que señalan las globales)
+        const u64 vigia0 = (u64)(void *)&rastro_evento;
+        puestos[vigia0] = 0;
+        for (;;) {
+            pon_todos(); ptrace(PTRACE_CONT, hijo, 0, 0); espera();
+            if (!vivo()) break;
+            u64 en = regs().rip - 1;
+            pon_rip(en);
+            quita_todos();
+            if (en != vigia0) break;
+            auto r = regs();
+            if ((int)(r.rdi & 0xffffffff) == 1) antes_de_main[r.rsi] = r.rdx; else antes_de_main.erase(r.rsi);
+            sigue(PTRACE_SINGLESTEP); espera();
+            if (!vivo()) break;
+        }
+        puestos.clear(); vigilados.clear(); temporal = 0;
     }
     // lo que se vigila desde main
     dir_vigia = (u64)(void *)&rastro_evento;
@@ -1849,6 +1901,27 @@ static void escribe_dies(Salida &o) {
     }
     monton.clear(); orden_monton.clear(); eventos.clear(); ocultos.clear(); ocultos_todos.clear();
     entradas_paso.clear();
+    // los bloques que ya tienen las globales al llegar a main (como bloques_de_las_globales de rastro_gdb.py)
+    if (vivo()) {
+        std::vector<u64> vistos;
+        std::vector<std::pair<u64, size_t>> cola;
+        for (auto [d, n] : globales) cola.push_back({d + sesgo, n});
+        for (size_t c = 0; c < cola.size(); c++) {
+            auto [d, n] = cola[c];
+            if (n > 65536) continue;
+            std::vector<u8> bs(n); lee(d, bs.data(), n);
+            for (size_t i = 0; i + 8 <= n; i += 8) {
+                u64 x; std::memcpy(&x, bs.data() + i, 8);
+                if (antes_de_main.count(x) && std::find(vistos.begin(), vistos.end(), x) == vistos.end()) { vistos.push_back(x); cola.push_back({x, antes_de_main[x]}); }
+            }
+        }
+        std::sort(vistos.begin(), vistos.end());
+        for (u64 d : vistos) {
+            monton[d] = {antes_de_main[d], true};
+            orden_monton.push_back(d);
+            eventos.push_back("{\"tipo\":\"pide\",\"dir\":" + std::to_string(d) + ",\"tam\":" + std::to_string(antes_de_main[d]) + ",\"antes\":true}");
+        }
+    }
 
     // Los turnos, como rastro_gdb.py: fijos, una línea cada hilo por orden de nacimiento, para que la traza
     // sea la misma en cada máquina. Un hilo que se pone a esperar (un cerrojo cogido, un join) deja el turno
@@ -1901,6 +1974,9 @@ static void escribe_dies(Salida &o) {
         if (f.por_defecto) o.raw(",\"por_defecto\":true");
         o.raw("}");
     }
+    // cada vptr apunta 16 bytes dentro de su tabla (detrás del desplazamiento y de la typeinfo)
+    o.raw("],\"vtablas\":[");
+    { bool pr = true; for (auto &v : vtablas) { int st = 0; char *dm = abi::__cxa_demangle(v.nombre.c_str(), nullptr, nullptr, &st); std::string n = dm ? dm : ""; std::free(dm); if (n.rfind("vtable for ", 0)) continue; if (!pr) o.raw(","); pr = false; o.raw("["); o.unum(v.dir + 16); o.raw(","); o.str(n.substr(11)); o.raw("]"); } }
     o.raw("],\"lineas\":[");
     { bool pr = true; for (u64 l : con_codigo_lineas) { if (!pr) o.raw(","); pr = false; o.unum(l); } }
     o.raw("],\"filas\":[");

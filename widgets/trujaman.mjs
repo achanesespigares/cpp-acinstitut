@@ -33,6 +33,7 @@ const A = {
     nombre: 3, ubicacion: 2, tam: 11, valor_const: 28, cota: 47, artificial: 52, cuenta: 55, desp: 56,
     declaracion: 60, codificacion: 62, especificacion: 71, tipo: 73, enlace: 110,
 };
+const EXCEPCIONES = /^std::(runtime_error|logic_error|invalid_argument|out_of_range|length_error|domain_error|range_error|overflow_error|underflow_error)$/;
 const SENALES = { 1: "SIGHUP", 2: "SIGINT", 3: "SIGQUIT", 4: "SIGILL", 5: "SIGTRAP", 6: "SIGABRT", 7: "SIGBUS", 8: "SIGFPE",
     9: "SIGKILL", 11: "SIGSEGV", 13: "SIGPIPE", 14: "SIGALRM", 15: "SIGTERM" };
 
@@ -529,6 +530,10 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
             const rc = F("_M_refcount"), pi = palabra(campo(rc.tipo, rc.dir, "_M_pi").dir);
             return { out: { clase: "compartido", ptr: palabra(F("_M_ptr").dir), cuenta: pi ? num(lee(pi + 8, 4)) : 0, control: pi } };
         }
+        if (nt.startsWith("std::weak_ptr<")) {
+            const rc = F("_M_refcount"), pi = palabra(campo(rc.tipo, rc.dir, "_M_pi").dir);
+            return { out: { clase: "debil", ptr: palabra(F("_M_ptr").dir), cuenta: pi ? num(lee(pi + 8, 4)) : 0, control: pi } };
+        }
         if (nt.startsWith("std::array<")) {
             const e = F("_M_elems");
             const xs = tam(t) > 1 && e ? valor({ tipo: e.tipo, dir: e.dir }, hondo + 1) : { elementos: [] };
@@ -599,6 +604,13 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
             const c = nt.includes("bool") ? (() => { const b0 = F("_M_base"); return campo(b0.tipo, b0.dir, "_M_i"); })() : F("_M_i");
             const x = valor({ tipo: c.tipo, dir: c.dir }, hondo + 1);
             return { out: { clase: x.clase, valor: x.valor, atomico: true } };
+        }
+        if (EXCEPCIONES.test(nt) && dir_ != null) {
+            // las excepciones de la biblioteca guardan el mensaje en el montón, con una cabecera delante
+            // (longitud, capacidad y cuenta): ptr es el principio del bloque
+            const m = palabra(dir_ + 8), k = m > 24 ? palabra(m - 24) : -1;
+            // (sin la definición de la clase en el programa, su tamaño es 0: son dos punteros, el vptr y el mensaje)
+            if (k >= 0 && k < 4096 && vivoEn(m - 24)) return { out: { clase: "excepcion", ptr: m - 24, mensaje: utf8(lee(m, k)), ...(tam(t) ? {} : { tam: 16, bytes: hex(lee(dir_, 16)) }) } };
         }
         if (nt.startsWith("std::")) return { out: { clase: "otro", valor: "…" } };
         const cs = [];
@@ -744,6 +756,58 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
         return valor({ tipo, dir: d });
     };
 
+    // ── las variables globales y las static de las funciones (como globales() de rastro_gdb.py) ──
+    let deGlobales = null;
+    const globalesDelPrograma = () => {
+        if (deGlobales) return deGlobales;
+        const out = [], vistas = new Set();
+        const porDieF = new Map(funciones.map(f => [f.die, f]));
+        for (const [k, c] of Object.entries(D)) {
+            if (c.t !== T.variable || at(c, A.declaracion) != null) continue;
+            const u = at(c, A.ubicacion);
+            if (!u || !u.b || !u.b.startsWith("03") || u.b.length !== 18) continue;   // DW_OP_addr
+            const esp = die(ref(c, A.especificacion));
+            const n0 = at(c, A.nombre) ?? at(esp, A.nombre);
+            if (typeof n0 !== "string" || n0.startsWith("_") || n0.includes("__")) continue;
+            // dentro de una función (quizá en un bloque): una static suya
+            let p = c.p, fn = null, fuera = true;
+            while (p != null && die(p)) { const dp = die(p); if (dp.t === T.subprograma) { fn = p; break; } if (dp.t !== T.espacio) fuera = false; p = dp.p; }
+            const linea = at(c, "L") ?? at(esp, "L") ?? 0;
+            let nombre = n0, de = null;
+            if (fn != null) {
+                const f = porDieF.get(fn) || funciones.find(f => origenDe(die(f.die)) === die(fn));
+                if (!f) continue;
+                de = nombreCorto(f.nombre);
+                if (vistas.has(n0 + "|" + linea)) continue;
+                vistas.add(n0 + "|" + linea);
+            } else {
+                if (!fuera && !esp) continue;
+                // con su espacio de nombres o su clase delante, como gdb
+                const pref = [];
+                for (let q = (esp || c).p; q != null && die(q); q = die(q).p) { const dq = die(q); if ([T.espacio, T.clase, T.estructura, T.union].includes(dq.t)) pref.unshift(at(dq, A.nombre) ?? "(anonymous namespace)"); }
+                nombre = [...pref, n0].join("::");
+                if (vistas.has(nombre)) continue;
+                vistas.add(nombre);
+            }
+            const dir = num(desdeHex(u.b.slice(2))) + sesgo;
+            out.push({ c, esp, nombre, linea, de, dir });
+        }
+        const orden = out.map((x, i) => [x, i]);
+        orden.sort((a, b) => (Number(a[0].de != null) - Number(b[0].de != null)) || (a[0].linea - b[0].linea) || (a[1] - b[1]));
+        return (deGlobales = orden.map(x => x[0]));
+    };
+    const globales = () => {
+        const out = [];
+        for (const x of globalesDelPrograma()) {
+            let v;
+            try { v = valor({ tipo: (atO(x.c, A.tipo) || atO(x.esp, A.tipo) || {}).r, dir: x.dir }); } catch { continue; }
+            Object.assign(v, { nombre: x.nombre, linea: x.linea, argumento: false });
+            if (x.de) v.de = x.de;
+            out.push(v);
+        }
+        return out;
+    };
+
     // ── la vida de las variables (como en rastro_gdb.py) ──
     const nacidas = new Set(), visitadas = new Map(), llamadas = new Map(), muertos = new Set(), ultimoValor = new Map();
     const clave = (...xs) => xs.join("|");
@@ -800,6 +864,7 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
         if (v.clase === "vector" && v.ptr) out.push([v.ptr, "vector", v]);
         if (["dueno", "puntero", "ref"].includes(v.clase) && v.ptr) out.push([v.ptr, "uno", v]);
         if (v.clase === "compartido" && v.ptr) out.push([v.ptr, "dentro", v]);
+        if (v.clase === "excepcion") out.push([v.ptr, "mensaje", v]);
         if (v.clase === "string" && !v.local) out.push([v.ptr, "texto", v]);
         if (v.clase === "mapa") {
             for (const x of v.nodos) { out.push([x.dir, "nodo", x]); out.push(...punteros(x.clave), ...("valor" in x ? punteros(x.valor) : [])); }
@@ -813,6 +878,12 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
         const m = t.match(/^std::(?:unique|shared)_ptr<(.+)>$/);
         if (m) return m[1].replace(/\s*\[\]$/, "");
         return t.replace(/^const /, "").replace(/\s*(\*|&+)\s*(const)?$/, "").replace(/\s*\[\]$/, "");
+    };
+    const vtablas = new Map((tj.vtablas || []).map(([d, c]) => [d, c]));
+    const conVptr = (off, hondo = 0) => {
+        const d = die(base(off));
+        if (!d || ![T.estructura, T.clase].includes(d.t) || hondo > 8) return false;
+        return campos(off).some(c => (c.nombre || "").startsWith("_vptr") || (c.base && conVptr(c.tipo, hondo + 1)));
     };
     // el tipo al que apunta un dato, desde su propio tipo (más seguro que buscarlo por el nombre)
     const pintaMonton = marcos_ => {
@@ -831,6 +902,7 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
             if (!b || b.visto) continue;
             b.visto = true;
             if (que === "texto") b.texto = v.texto;
+            else if (que === "mensaje") { b.texto = v.mensaje; b.mensaje_de = true; }
             else if (que === "nodo") {
                 b.nodo = {};
                 for (const k of ["clave", "valor", "izq", "der", "rojo", "cubeta", "sig"]) if (k in v) b.nodo[k] = v[k];
@@ -843,11 +915,19 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
                 b.elementos = v.elementos; b.len = v.len; b.tam_el = v.tam_el;
                 for (const e of v.elementos) cola.push(...punteros(e));
             } else {
-                const tt = buscaTipo(tipoApuntado(v));
+                let tt = buscaTipo(tipoApuntado(v));
                 if (tt == null) continue;
-                const ts = tam(tt);
+                let ts = tam(tt);
                 if (!ts || ts > b.tam - inicio) continue;
-                let k = Math.floor((b.tam - inicio) / ts);
+                // una clase con métodos virtuales: lo que hay en el bloque es de su tipo de verdad (el de su vptr),
+                // y es uno solo (mientras nace, la parte de la base todavía no llena el bloque)
+                const poli = conVptr(tt);
+                if (poli) {
+                    const clase = vtablas.get(palabra(d) - sesgo);
+                    const dt = clase != null ? buscaTipo(clase) : null;
+                    if (dt != null && dt !== tt && tam(dt) && tam(dt) <= b.tam - inicio) { tt = dt; ts = tam(dt); }
+                }
+                let k = poli ? 1 : Math.floor((b.tam - inicio) / ts);
                 if (inicio) { b.inicio = inicio; k = 1; }
                 const xs = [];
                 for (let j = 0; j < Math.min(k, 64); j++) xs.push(valor({ tipo: tt, dir: d + j * ts }, 1));
@@ -875,7 +955,7 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
     };
     const aplicaEventos = evs => {
         for (const e of evs) {
-            if (e.tipo === "pide") { monton.set(e.dir, { dir: e.dir, tam: e.tam, vivo: true }); pendientes.push({ tipo: "pide", dir: e.dir, tam: e.tam }); }
+            if (e.tipo === "pide") { monton.set(e.dir, { dir: e.dir, tam: e.tam, vivo: true }); pendientes.push(e.antes ? { tipo: "pide", dir: e.dir, tam: e.tam, antes: true } : { tipo: "pide", dir: e.dir, tam: e.tam }); }
             else if (e.tipo === "libera") { if (monton.has(e.dir)) { monton.get(e.dir).vivo = false; pendientes.push({ tipo: "libera", dir: e.dir }); } }
             else if (e.tipo === "nace" || e.tipo === "muere") {
                 const k = clave(e.marco, e.dir);
@@ -891,6 +971,15 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
                     if (b) { b.excepcion = ev.clase; b.mensaje = e.que; }
                 }
                 if (e.f != null && porDie.has(e.f)) { ev.linea = e.linea; ev.funcion = nombreCorto(porDie.get(e.f).nombre); }
+                // el objeto lanzado: su memoria (fuera de los bloques que se siguen) se pone donde está, y se lee
+                // como cualquier otra; si es de una clase del programa, va en el evento (como en rastro_gdb.py)
+                if (e.bytes) {
+                    mem.escribe(e.dir, e.bytes);
+                    const tt = ev.clase.startsWith("std::") ? null : buscaTipo(ev.clase);
+                    if (tt != null && tam(tt) && tam(tt) <= e.bytes.length / 2 && [T.estructura, T.clase].includes(die(base(tt))?.t)) {
+                        try { ev.objeto = valor({ tipo: tt, dir: e.dir }, 1); } catch { /* nada */ }
+                    }
+                }
                 pendientes.push(ev);
             } else if (e.tipo === "recoge") pendientes.push({ tipo: "recoge", clase: limpio(e.clase), dir: e.dir });
         }
@@ -928,7 +1017,9 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
             if (h.nuevo) o.nuevo = true;
             return o;
         });
-        const paso = { linea: pila[0].linea, pila, monton: pintaMonton([...pila, ...otros.flatMap(h => h.pila)]), escribe: p.escribe };
+        const g = globales();
+        const paso = { linea: pila[0].linea, pila, monton: pintaMonton([...pila, ...otros.flatMap(h => h.pila), ...(g.length ? [{ variables: g }] : [])]), escribe: p.escribe };
+        if (g.length) paso.globales = g;
         if (p.hilo != null) {
             paso.hilo = p.hilo;
             paso.hilos = otros;

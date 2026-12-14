@@ -14,6 +14,8 @@
 export const CE = "https://godbolt.org";
 export const COMPILADOR = "g152";                 // x86-64 gcc 15.2 en Compiler Explorer
 export const OPCIONES = "-std=c++23 -Wall -Wextra";
+// malloc y los suyos, del programa, pasan por el trujamán (como por vigia.cpp en el libro)
+const ENVUELVE = "-Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc";
 const MARCA = /^\/\/ ── (\S+) ──$/;
 
 // Un programa de varios archivos llega en un solo bloque, con una línea «// ── nombre ──» delante de cada
@@ -241,7 +243,7 @@ export function configTrujaman(codigo, prep, sinEntrar = []) {
 export function cuerpoTrujaman(prep, entrada, fuente, config) {
   const otros = prep.unidades.filter(u => u !== prep.principal);
   return { source: fuente, lang: "c++", files: [{ filename: prep.principal, contents: prep.source }].concat(prep.files), allowStoreCodeDebug: true,
-    options: { userArguments: [OPCIONES, COMO_UBUNTU, "-g", "-O0", "-w", "-fdiagnostics-color=never", ...otros, prep.principal].join(" "),
+    options: { userArguments: [OPCIONES, COMO_UBUNTU, "-g", "-O0", "-w", "-fdiagnostics-color=never", ENVUELVE, ...otros, prep.principal].join(" "),
       compilerOptions: { skipAsm: true, executorRequest: true }, filters: { execute: true },
       executeParameters: { args: [], stdin: config + "\n" + (entrada || "") }, tools: [], libraries: [] } };
 }

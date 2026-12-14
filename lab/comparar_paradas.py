@@ -75,7 +75,7 @@ def corre(nombre):
     if not t['compilacion']['ok']: return None
     d = pathlib.Path(os.environ.get('TRUJAMAN_PRUEBAS', '/tmp/tj/p')) / nombre
     unis, cfg = prepara(nombre, t, d)
-    r = subprocess.run(['g++-15', '-std=c++23', '-g', '-O0', '-fcf-protection=full', '-fstack-protector-strong', '-fstack-clash-protection', '-fPIE', '-pie'] + unis + [str(R / 'lab' / 'trujaman.cpp'), '-o', 'programa', '-pthread'], cwd=d, capture_output=True, text=True)
+    r = subprocess.run(['g++-15', '-std=c++23', '-g', '-O0', '-fcf-protection=full', '-fstack-protector-strong', '-fstack-clash-protection', '-fPIE', '-pie'] + unis + [str(R / 'lab' / 'trujaman.cpp'), '-o', 'programa', '-pthread', '-Wl,--wrap=malloc,--wrap=free,--wrap=calloc,--wrap=realloc'], cwd=d, capture_output=True, text=True)
     if r.returncode: return 'no compila: ' + r.stderr[-500:]
     try:
         r = subprocess.run(['./programa'], cwd=d, input=(cfg + '\n' + (t.get('entrada') or '')).encode(), capture_output=True, timeout=120)

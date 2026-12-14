@@ -155,12 +155,43 @@ def de_un_hilo():
     return False
 
 
+en_main = [False]
+antes_de_main = {}   # dirección → tamaño: los bloques pedidos antes de main que siguen vivos
+
+
+def bloques_de_las_globales():
+    """Los bloques pedidos antes de main que señalan las globales (o otros de esos bloques)."""
+    vistos, cola = [], []
+    for s, _ in globales_del_programa():
+        try:
+            d, n = int(s.value().address), s.type.sizeof
+        except (gdb.error, gdb.MemoryError):
+            continue
+        cola.append((d, n))
+    while cola:
+        d, n = cola.pop(0)
+        bs = lee(d, n) if n <= 65536 else b""
+        for i in range(0, len(bs) - 7, 8):
+            x = int.from_bytes(bs[i:i + 8], "little")
+            if x in antes_de_main and x not in vistos:
+                vistos.append(x)
+                cola.append((x, antes_de_main[x]))
+    return sorted(vistos)
+
+
 class Vigia(gdb.Breakpoint):
     def __init__(self):
         super().__init__("rastro_evento", internal=True)
 
     def stop(self):
         tipo, d, tam = registro("rdi") & 0xFFFFFFFF, registro("rsi"), registro("rdx")
+        if not en_main[0]:
+            # antes de main: lo que piden los constructores de las globales (y la biblioteca, que no se enseña)
+            if tipo == 1:
+                antes_de_main[d] = tam
+            else:
+                antes_de_main.pop(d, None)
+            return False
         if tipo == 1 and de_un_hilo():
             return False   # lo que guarda std::thread para arrancar el hilo es cosa de la biblioteca
         if tipo == 1:
@@ -220,6 +251,14 @@ class Lanza(gdb.Breakpoint):
                 ev["linea"], ev["funcion"] = comb(sal.symtab, sal.line), nombre_de(f)
                 break
             f = f.older()
+        # el objeto lanzado, si es de una clase del programa
+        if not clase.startswith("std::"):
+            try:
+                tt = gdb.lookup_type(clase)
+                if tt.strip_typedefs().code == gdb.TYPE_CODE_STRUCT:
+                    ev["objeto"] = valor(gdb.Value(obj).cast(tt.pointer()).dereference(), 1)
+            except (gdb.error, gdb.MemoryError):
+                pass
         en_vuelo.append(ev)
         eventos.append(ev)
         return False
@@ -480,6 +519,9 @@ def valor(v, hondo=0):
 hechos_bytes = [None, None]   # de_clase deja aquí los bytes limpios de un string
 
 
+EXCEPCIONES = re.compile(r"std::(runtime_error|logic_error|invalid_argument|out_of_range|length_error|domain_error|range_error|overflow_error|underflow_error)$")
+
+
 def de_clase(v, t, nt, dir_, hondo):
     if nt == "std::string":
         p, k = int(v["_M_dataplus"]["_M_p"]), int(v["_M_string_length"])
@@ -511,6 +553,10 @@ def de_clase(v, t, nt, dir_, hondo):
     if nt.startswith("std::shared_ptr<"):
         pi = int(v["_M_refcount"]["_M_pi"])
         return {"clase": "compartido", "ptr": int(v["_M_ptr"]), "cuenta": int(v["_M_refcount"]["_M_pi"]["_M_use_count"]) if pi else 0, "control": pi}
+    if nt.startswith("std::weak_ptr<"):
+        # mira sin ser dueño: cuenta es la de los dueños (0: el objeto ya no existe, ha caducado)
+        pi = int(v["_M_refcount"]["_M_pi"])
+        return {"clase": "debil", "ptr": int(v["_M_ptr"]), "cuenta": int(v["_M_refcount"]["_M_pi"]["_M_use_count"]) if pi else 0, "control": pi}
     if nt.startswith("std::array<"):
         xs = valor(v["_M_elems"], hondo + 1) if t.sizeof > 1 else {"elementos": []}
         return {"clase": "array", "elementos": xs["elementos"]}
@@ -542,6 +588,17 @@ def de_clase(v, t, nt, dir_, hondo):
     if re.match(r"std::atomic<(int|long|unsigned int|unsigned long|bool)>$", nt):
         x = valor(v["_M_i"] if "bool" not in nt else v["_M_base"]["_M_i"], hondo + 1)
         return {"clase": x["clase"], "valor": x["valor"], "atomico": True}
+    if EXCEPCIONES.match(nt) and dir_ is not None:
+        # las excepciones de la biblioteca guardan el mensaje en el montón, con una cabecera delante
+        # (longitud, capacidad y cuenta): ptr es el principio del bloque
+        m = palabra(dir_ + 8)
+        k = palabra(m - 24) if m > 24 else -1
+        if 0 <= k < 4096 and vivo_en(m - 24):
+            # (sin la definición de la clase en el programa, gdb le da tamaño 0: son dos punteros, el vptr y el mensaje)
+            out = {"clase": "excepcion", "ptr": m - 24, "mensaje": lee(m, k).decode("utf-8", "replace")}
+            if not t.sizeof:
+                out.update(tam=16, bytes=lee(dir_, 16).hex())
+            return out
     if nt.startswith("std::"):
         return {"clase": "otro", "valor": "…"}
     campos = []
@@ -710,6 +767,61 @@ def funciones_del_programa():
                     out.append(s)
         except (RuntimeError, gdb.error):
             pass
+    return out
+
+
+_globales = []
+
+
+def globales_del_programa():
+    """Las variables globales del programa y las static de sus funciones: (símbolo, función o None)."""
+    if _globales:
+        return _globales[0]
+    out, vistas = [], set()
+    for st in unidades():
+        for b in (st.global_block(), st.static_block()):
+            for s in b:
+                if s.is_variable and s.addr_class == gdb.SYMBOL_LOC_STATIC and s.symtab is not None and s.symtab.fullname() in ARCHIVOS and not s.name.startswith("_") and "__" not in s.name and s.name not in vistas:
+                    vistas.add(s.name)
+                    out.append((s, None))
+        # las static de las funciones, dentro de sus bloques: se buscan por las líneas del programa
+        try:
+            for x in st.linetable():
+                b = gdb.block_for_pc(x.pc)
+                while b is not None and b.function is None:
+                    for s in b:
+                        if s.is_variable and s.addr_class == gdb.SYMBOL_LOC_STATIC and (s.name, s.line) not in vistas and not s.name.startswith("_"):
+                            vistas.add((s.name, s.line))
+                            out.append((s, None))
+                    b = b.superblock
+                if b is not None:
+                    for s in b:
+                        if s.is_variable and s.addr_class == gdb.SYMBOL_LOC_STATIC and (s.name, s.line) not in vistas and not s.name.startswith("_"):
+                            vistas.add((s.name, s.line))
+                            out.append((s, nombre_funcion(b.function)))
+        except (RuntimeError, gdb.error):
+            pass
+    out.sort(key=lambda x: (x[1] is not None, comb(x[0].symtab, x[0].line)))
+    _globales.append(out)
+    return out
+
+
+def nombre_funcion(f):
+    n = re.sub(r"\[abi:\w+\]", "", f.name or "")
+    return re.sub(r"\(.*$", "", n)
+
+
+def globales():
+    out = []
+    for s, de in globales_del_programa():
+        try:
+            v = valor(s.value())
+        except (gdb.error, gdb.MemoryError):
+            continue
+        v.update(nombre=s.name, linea=comb(s.symtab, s.line), argumento=False)
+        if de:
+            v["de"] = de
+        out.append(v)
     return out
 
 
@@ -950,6 +1062,8 @@ def punteros(v):
         out.append((v["ptr"], "uno", v))
     if v["clase"] == "compartido" and v.get("ptr"):
         out.append((v["ptr"], "dentro", v))   # con make_shared, el objeto va detrás del contador
+    if v["clase"] == "excepcion":
+        out.append((v["ptr"], "mensaje", v))
     if v["clase"] == "string" and not v["local"]:
         out.append((v["ptr"], "texto", v))
     if v["clase"] == "mapa":
@@ -971,6 +1085,13 @@ def tipo_apuntado(v):
     return re.sub(r"\s*\[\]$", "", re.sub(r"\s*(\*|&+)\s*(const)?$", "", re.sub(r"^const ", "", t)))
 
 
+def con_vptr(t, hondo=0):
+    t = t.strip_typedefs()
+    if t.code != gdb.TYPE_CODE_STRUCT or hondo > 8:
+        return False
+    return any(f.name and f.name.startswith("_vptr") or (f.is_base_class and con_vptr(f.type, hondo + 1)) for f in t.fields())
+
+
 def pinta_monton(marcos_):
     bloques = [dict(b) for b in monton.values() if not b.get("olvidado")]
     por_dir = {b["dir"]: b for b in bloques if b["vivo"]}
@@ -990,6 +1111,8 @@ def pinta_monton(marcos_):
         b["visto"] = True
         if que == "texto":
             b["texto"] = v["texto"]
+        elif que == "mensaje":
+            b["texto"], b["mensaje_de"] = v["mensaje"], True
         elif que == "nodo":
             b["nodo"] = {k: v[k] for k in ("clave", "valor", "izq", "der", "rojo", "cubeta", "sig") if k in v}
             b.pop("bytes", None)
@@ -1011,7 +1134,17 @@ def pinta_monton(marcos_):
                     continue
             if not tt.sizeof or tt.sizeof > b["tam"] - inicio:
                 continue
-            k = (b["tam"] - inicio) // tt.sizeof
+            # una clase con métodos virtuales: lo que hay en el bloque es de su tipo de verdad (el de su vptr), y
+            # es uno solo (mientras nace, la parte de la base todavía no llena el bloque)
+            poli = con_vptr(tt)
+            if poli:
+                try:
+                    dt = gdb.Value(d).cast(tt.pointer()).dereference().dynamic_type
+                    if dt.strip_typedefs().code == gdb.TYPE_CODE_STRUCT and str(dt) != str(tt) and dt.sizeof <= b["tam"] - inicio:
+                        tt = dt
+                except (gdb.error, gdb.MemoryError):
+                    pass
+            k = 1 if poli else (b["tam"] - inicio) // tt.sizeof
             if inicio:
                 b["inicio"], k = inicio, 1
             xs = [valor(gdb.Value(d + j * tt.sizeof).cast(tt.pointer()).dereference(), 1) for j in range(min(k, 64))]
@@ -1068,7 +1201,10 @@ def guarda(actual=1):
     if not p:
         return
     otros = pilas(actual) if varios[0] else []
-    paso = {"linea": p[0]["linea"], "pila": p, "monton": pinta_monton(p + [m for h in otros for m in h["pila"]]), "escribe": lo_escrito()}
+    g = globales()
+    paso = {"linea": p[0]["linea"], "pila": p, "monton": pinta_monton(p + [m for h in otros for m in h["pila"]] + ([{"variables": g}] if g else [])), "escribe": lo_escrito()}
+    if g:
+        paso["globales"] = g
     if varios[0]:
         paso["hilo"] = actual
         paso["hilos"] = otros
@@ -1102,15 +1238,20 @@ def al_parar(e):
 
 gdb.events.stop.connect(al_parar)
 gdb.execute("break main", to_string=True)
+Vigia()
 gdb.execute(f"run < {ENTRADA} > {SALIDA} 2>&1", to_string=True)
 fs = funciones_del_programa()
 ver("funciones", [f.name for f in fs])
-Vigia()
 Lanza()
 Recoge()
 vigila_vidas(fs)
 monton.clear()
 eventos.clear()
+en_main[0] = True
+# los bloques que ya tienen las globales al llegar a main: se pidieron antes, en sus constructores
+for d in bloques_de_las_globales():
+    monton[d] = {"dir": d, "tam": antes_de_main[d], "vivo": True}
+    eventos.append({"tipo": "pide", "dir": d, "tam": antes_de_main[d], "antes": True})
 entradas = []
 for f in fs:
     if f.name.split("(")[0] != "main" and f.name.split("(")[0] not in SIN_ENTRAR:
