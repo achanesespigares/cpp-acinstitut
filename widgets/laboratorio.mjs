@@ -116,6 +116,64 @@ export function piezasDe(sarif, prep) {
   return piezas;
 }
 
+// GCC escribe antes de un error dentro de una plantilla de dónde viene («In instantiation of '…':» y una o varias
+// líneas «required from …»); SARIF no lo trae. Como con_contexto() en trazar.py: cada error recibe, delante de sus
+// marcas y en el orden en que pasó, una marca por cada «required from» del programa y otra en la cabecera de la
+// plantilla que se estaba escribiendo.
+const nombreCorto = f => { const m = /^(?:class|struct|union) (\w+)/.exec(f) || /((?:\w+(?:<[^<>()]*>)?::)*\w+)\s*\(/.exec(f); return m ? m[1] : f; };
+const conDe = f => { const w = /\[with (.*)\]$/.exec(f); return w ? w[1] : null; };
+export function conContexto(piezas, mensajes, listado, desp) {
+  const ls = mensajes.split("\n"), src = listado.split("\n"), usadas = new Set();
+  let inst = null, pides = [];
+  ls.forEach((l, i) => {
+    let m = /^(\S+?): In instantiation of '(.*)':$/.exec(l);
+    if (m) { inst = m[2]; pides = []; return; }
+    m = /^(\S+?):(\d+):(\d+):\s+required from (here|'(.*)')$/.exec(l);
+    if (m && inst) {
+      if (m[1] in desp) {
+        let col = +m[3], hasta = +m[3] + 1;
+        const sub = i + 2 < ls.length && /^\s*\d+ \| /.test(ls[i + 1]) ? ls[i + 2] : "", mm = /^\s*\| (.*)$/.exec(sub);
+        if (mm && /[~^]/.test(mm[1])) { const js = [...mm[1]].map((c, j) => "~^".includes(c) ? j : -1).filter(j => j >= 0); col = js[0] + 1; hasta = js[js.length - 1] + 2; }
+        pides.push({ linea: +m[2] + desp[m[1]], col, hasta, desde: m[4] === "here" ? null : m[5] });
+      }
+      return;
+    }
+    m = /^(\S+?):(\d+):(\d+): (fatal )?error: /.exec(l);
+    if (m) {
+      if (inst && m[1] in desp) {
+        const L = +m[2] + desp[m[1]];
+        const k = piezas.findIndex((p, j) => !usadas.has(j) && p.nivel === "error" && p.marcas.length && p.marcas[0].linea === L);
+        if (k >= 0) {
+          usadas.add(k);
+          const p = piezas[k], nombre = nombreCorto(inst), con = conDe(inst), clase = /^(class|struct|union) /.test(inst);
+          const ctx = [];
+          pides.forEach((x, j) => {
+            const pedida = j === 0 ? inst : pides[j - 1].desde;
+            if (pedida == null) return;
+            ctx.unshift(Object.assign({ linea: x.linea, col: x.col, hasta: x.hasta, principal: false,
+              etiqueta: x.desde == null ? "required from here" : "required from '" + nombreCorto(x.desde) + "'",
+              contexto: "pide", plantilla: nombreCorto(pedida), con: conDe(pedida) }, x.desde ? { desde: nombreCorto(x.desde) } : {}));
+          });
+          const esc_ = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const corto = nombre.split("::").pop();
+          const reCab = clase ? new RegExp("\\b(class|struct|union)\\s+" + esc_(corto) + "\\b") : new RegExp("\\b" + esc_(corto) + "\\s*\\(");
+          const esCab = t => { const mm = reCab.exec(t); if (!mm || /;\s*$/.test(t)) return false; if (clase) return true; const d = t.slice(0, mm.index).trim(); return d !== "" && !/[=(]|\breturn\b|\.$|->$/.test(d); };
+          let cab = null;
+          for (let j = L; j > 0; j--) if (esCab(src[j - 1])) { cab = j; break; }
+          if (cab) {
+            const t = src[cab - 1];
+            ctx.push(Object.assign({ linea: cab, col: clase ? reCab.exec(t).index + 1 : t.indexOf(corto) + 1, hasta: t.indexOf(corto) + corto.length + 1, principal: false,
+              etiqueta: "In instantiation of '" + nombre + "'" + (con ? " [with " + con + "]" : ""), contexto: "escribe", plantilla: nombre, con }, clase ? { clase: true } : {}));
+          }
+          p.marcas = ctx.concat(p.marcas);
+        }
+      }
+      inst = null; pides = [];
+    } else if (/^\S+?: In (function|member function|constructor|destructor|lambda function|static member function) /.test(l)) { inst = null; pides = []; }
+  });
+  return piezas;
+}
+
 // La biblioteca de C++ está en otra carpeta en Compiler Explorer: se escribe donde está en Ubuntu, como en el libro
 export const rutas = t => t
   .replace(/\/cefs\/\S*?\/bin\/ld:/g, "/usr/bin/ld:")
@@ -163,6 +221,7 @@ export function traza(codigo, entrada, prep, texto, sarif, ejecucion) {
   let piezas = piezasDe(sarif.stderr ? sarif.stderr.map(x => x.text).join("\n") : "", prep);
   const codigoCompila = (texto.buildResult || texto).code;
   if (codigoCompila && !piezas.some(p => p.nivel === "error")) piezas = piezas.concat(delEnlazador(mensajes));
+  piezas = conContexto(piezas, mensajes, codigo, prep.desp);
   const t = { codigo, compilacion: { orden: orden(prep), mensajes, piezas, ok: !codigoCompila } };
   if (entrada) t.entrada = entrada;
   if (t.compilacion.ok && ejecucion) t.ejecucion = ejecucionDe(ejecucion, prep);

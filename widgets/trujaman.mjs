@@ -1020,6 +1020,7 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
         const g = globales();
         const paso = { linea: pila[0].linea, pila, monton: pintaMonton([...pila, ...otros.flatMap(h => h.pila), ...(g.length ? [{ variables: g }] : [])]), escribe: p.escribe };
         if (g.length) paso.globales = g;
+        if (p.quedan != null) paso.quedan = p.quedan;
         if (p.hilo != null) {
             paso.hilo = p.hilo;
             paso.hilos = otros;

@@ -43,6 +43,12 @@ pre.tc-term{ margin:0; padding:10px 12px; font:400 13px/1.4 var(--mono); backgro
 pre.tc-term .prompt{ color:#9A9A9A; } pre.tc-term .err{ color:#F2A7B6; } pre.tc-term .avi{ color:#F2D38A; }
 pre.tc-term .fin{ color:#9A9A9A; font-style:italic; } pre.tc-term .nuevo{ background:#3A4A40; }
 pre.tc-term .lee{ color:#F2D38A; }
+.tc-teclado{ padding:7px 12px; font:400 13px/1.5 var(--mono); background:var(--fondo, #F4F4F4); border-top:2px solid #1B1B1B; white-space:pre-wrap; overflow-wrap:anywhere; }
+.tc-teclado[hidden]{ display:none; }
+.tc-teclado .etq{ font:600 10.5px/1.2 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--acento); margin-right:8px; }
+.tc-teclado .ya{ color:#9A9A9A; text-decoration:line-through; } .tc-teclado .falta{ font-weight:600; }
+.tc-teclado .salto{ color:#9A9A9A; font-size:.85em; } .tc-teclado .cursor{ border-left:2px solid var(--acento); margin:0 1px; }
+.tc-teclado .nota{ font:400 12px/1.4 var(--texto, sans-serif); color:#666; margin-left:8px; }
 .tc-mem{ display:flex; flex-direction:column; gap:12px; padding:12px; }
 .tc-sec{ font:700 11px/1 var(--titulo); letter-spacing:.1em; text-transform:uppercase; color:var(--banda); }
 .tc-marco{ border:2px solid var(--acento); border-radius:6px; overflow:hidden; }
@@ -113,7 +119,7 @@ const PLANTILLA = `
 <div class="tc-caja"><div class="tc-barra"><span>Programa</span><span class="tc-donde"></span></div><div class="tc-vidas" hidden></div><pre class="tc-codigo"></pre></div>
 <div class="tc-caja tc-caja-mem"><div class="tc-barra negro"><span>Memoria</span><span class="tc-mem-tam"></span></div><div class="tc-mem"></div></div>
 <p class="tc-narr" aria-live="polite"></p>
-<div class="tc-caja"><div class="tc-barra negro"><span>Terminal</span><span>g++ y el programa</span></div><pre class="tc-term"></pre></div>
+<div class="tc-caja"><div class="tc-barra negro"><span>Terminal</span><span>g++ y el programa</span></div><pre class="tc-term"></pre><div class="tc-teclado" hidden></div></div>
 <div class="tc-mandos"><button class="atras" aria-label="Paso atrás">◀</button><button class="pri paso">Paso ▶</button>
   <button class="repro">Reproducir</button><button class="reini">Reiniciar</button><span class="tc-cuenta"></span></div>
 `;
@@ -239,6 +245,14 @@ function dibuja(el, C, D) {
   const V = D.vigilante || null;
   const compila = D.compilacion.ok && !V;
   const pasos = compila ? D.pasos : [];
+  // la entrada estándar: paso.quedan son los bytes de lo tecleado que el programa aún no ha leído
+  const ENT = compila && D.entrada && pasos.some(p => p.quedan != null) ? new TextEncoder().encode(D.entrada) : null;
+  const leido = i => ENT && pasos[i] && pasos[i].quedan != null ? Math.max(0, ENT.length - pasos[i].quedan) : null;
+  const deBytes = (a, b) => new TextDecoder().decode(ENT.slice(a, b));
+  // las líneas de lo tecleado, en bytes: en una terminal, una línea se teclea cuando el programa la pide
+  const LT = [];
+  if (ENT) { let s0 = 0; ENT.forEach((c, j) => { if (c === 10) { LT.push([s0, j + 1]); s0 = j + 1; } }); if (s0 < ENT.length) LT.push([s0, ENT.length]); }
+  const eco = i => { const a = i ? leido(i - 1) : 0, b = leido(i); return a == null || b == null || b <= a ? "" : LT.filter(([x]) => x >= a && x < b).map(([x, y]) => deBytes(x, y)).join(""); };
   if (!compila) q(".tc-caja-mem").style.display = "none";
 
   const traduce = t => {
@@ -399,6 +413,8 @@ function dibuja(el, C, D) {
       const e = pasos[i].escribe || "";
       escrito += e;
       h += i === hasta - 1 && e && !fin ? '<span class="nuevo">' + esc(e) + "</span>" : esc(e);
+      const t = eco(i);
+      if (t) h += '<span class="lee' + (i === hasta - 1 && !fin ? " nuevo" : "") + '">' + esc(t) + "</span>";
     }
     if (fin) {
       h += esc(D.ejecucion.salida.slice(escrito.length));
@@ -652,8 +668,15 @@ function dibuja(el, C, D) {
   function narraError(i) {
     if (V) return i === 0 ? V.intro + " Avanza para ver lo que ha visto, en el orden en que pasó." : "Línea " + LN(marcas[i - 1].linea) + ": " + marcas[i - 1].frase;
     if (i === 0 && enlaza) return "El compilador ha traducido cada archivo por separado sin quejarse, pero el <b>enlazador</b>, que junta las piezas en un solo programa, no puede: " + (errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores") + ". No hay programa que ejecutar. Avanza para ver qué ha visto.";
-    if (i === 0) return "El compilador ha leído el programa y no lo acepta: " + (errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores") + ". No hay programa que ejecutar. Avanza para ver qué ha visto.";
+    if (i === 0) return "El compilador ha leído el programa y no lo acepta: " + (errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores") + ". No hay programa que ejecutar. " + (marcas.some(m => m.contexto) ? "El error sale dentro de una plantilla, y GCC cuenta también de dónde viene: avanza para verlo en el orden en que pasó." : "Avanza para ver qué ha visto.");
     const m = marcas[i - 1], es = traduce(m.etiqueta);
+    // de dónde viene un error dentro de una plantilla (con_contexto en trazar.py)
+    if (m.contexto) {
+      const con = m.con ? " con " + cod(m.con) : "", uno = m.con && /^(\w+) = ([^;]+)$/.exec(m.con);
+      if (m.contexto === "pide") return "Línea " + LN(m.linea) + ": " + (m.desde ? "dentro de esa copia de " + cod(m.desde) + ", esta línea pide a su vez " + cod(m.plantilla) + con + ". GCC lo dice con " + cod(m.etiqueta) + "."
+        : "aquí empieza todo. Esta línea pide la plantilla " + cod(m.plantilla) + con + ", y el compilador tiene que escribir su copia. GCC lo dice con " + cod(m.etiqueta) + " («se necesita desde aquí»).");
+      return "Línea " + LN(m.linea) + ": el compilador escribe la copia de " + cod(m.plantilla) + con + (uno ? ": cambia cada " + cod(uno[1]) + " por " + cod(uno[2]) : "") + ". GCC lo dice con " + cod("In instantiation of …") + " («al escribir la copia de…»). El error va a salir dentro de esa copia.";
+    }
     if (m.enlazador) return "El enlazador dice " + cod(m.etiqueta) + (m.archivo ? ", al juntar " + cod(m.archivo) : "") + (es ? ", o sea: " + conCodigo(es) : "") + ".";
     return "Línea " + LN(m.linea) + ": el compilador dice " + cod(m.etiqueta) + (es ? ", o sea: " + conCodigo(es) : "") + ".";
   }
@@ -668,7 +691,28 @@ function dibuja(el, C, D) {
   }));
   const yaExiste = (v, i) => !v.de || (nacenStatic.has(v.nombre + ":" + v.linea) && nacenStatic.get(v.nombre + ":" + v.linea) <= i);
   function lineasConCodigo(L) { return pasos.some(p => p.linea === L || p.pila.some(m => m.linea === L)); }
+  // lo que lee el programa en la línea de pasos[i - 1], o null
+  function lectura(i) {
+    const a = leido(i - 1), b = leido(i);
+    if (a == null || b == null || b <= a) return null;
+    const t = deBytes(a, b), lin = lineas[pasos[i - 1].linea - 1] || "";
+    const g = /\bgetline\b/.test(lin);
+    const quien = g ? cod((/std::getline/.test(lin) ? "std::" : "") + "getline") : /\bcin\b/.test(lin) ? cod(/std::cin/.test(lin) ? "std::cin" : "cin")
+      : (x => x ? cod(x[1]) : "el programa")(/\b(scanf|getchar|fgets|getc|fread)\b/.exec(lin));
+    const s0 = t.replace(/^[ \t\r\n]+/, ""), salto = s0.endsWith("\n"), tok = (salto ? s0.slice(0, -1) : s0).replace(/\n/g, "↵");
+    if (!tok) return quien + " se salta " + (t === "\n" ? "el salto de línea que quedaba" : "los espacios y saltos de línea que quedaban") + " en lo que has tecleado";
+    return quien + " lee " + cod(tok) + " de lo que has tecleado" + (salto ? (g ? " (y se lleva el salto de línea, sin guardarlo)" : " (con el salto de línea)") : "");
+  }
   function narra(i) {
+    const n = narraStatic(i);
+    const L = compila && i > 0 && i < pasos.length ? lectura(i) : null;
+    if (!L) return n;
+    const pre = "Línea " + LN(pasos[i - 1].linea) + ": ", nada = /^no cambia nada de lo que se ve en la memoria\.\s*/;
+    if (!n.startsWith(pre)) return pre + L + ". " + n;
+    const resto = n.slice(pre.length);
+    return pre + L + (nada.test(resto) ? ". " + resto.replace(nada, "") : ", y " + resto);
+  }
+  function narraStatic(i) {
     const n = narra0(i);
     if (!compila || i >= pasos.length || !i) return n;
     const nacen = (pasos[i].globales || []).filter(v => v.de && nacenStatic.get(v.nombre + ":" + v.linea) === i);
@@ -931,7 +975,7 @@ function dibuja(el, C, D) {
     const n = q(".tc-narr");
     if (!compila) {
       const m = k ? marcas[k - 1] : null;
-      pintaCodigo(m ? m.linea : null, "error");
+      pintaCodigo(m ? m.linea : null, m && m.contexto ? "activa" : "error");
       q(".tc-donde").textContent = V ? "falla al ejecutarlo" : enlaza ? "no enlaza" : "no compila";
       pintaTerminal(0, false);
     } else {
@@ -941,6 +985,14 @@ function dibuja(el, C, D) {
       pintaCodigo(fin ? (roto ? D.fin.linea : colgado ? paso.linea : null) : paso.linea, roto || colgado ? "error" : null, fin && !colgado ? null : otros);
       q(".tc-donde").textContent = colgado ? "se queda colgado" : fin ? (roto ? "se para" : "ha terminado") : (HILOS ? "hilo " + paso.hilo + " · " : "") + (HILOS && paso.espera ? "espera en la línea " : "va a ejecutar la línea ") + LN(paso.linea);
       pintaTerminal(fin ? pasos.length : k + 1, fin);
+      if (ENT) {
+        const c = leido(Math.min(k, pasos.length - 1)) ?? 0;
+        const vis = (t, cl) => t.split("\n").map(x => (x ? '<span class="' + cl + '">' + esc(x) + "</span>" : "")).join('<span class="salto ' + cl + '">⏎</span>');
+        const falta = deBytes(c);
+        const tk = q(".tc-teclado"); tk.hidden = false;
+        tk.innerHTML = '<span class="etq">Lo tecleado</span>' + vis(deBytes(0, c), "ya") + '<span class="cursor"></span>' + vis(falta, "falta")
+          + '<span class="nota">' + (!c ? "(el programa todavía no ha leído nada)" : falta.trim() ? "(tachado: lo ya leído)" : "(ya lo ha leído todo)") + "</span>";
+      }
       if (colgado) pintaMemoria(paso, null);
       else if (fin) { q(".tc-mem").innerHTML = '<p class="tc-vacio">La memoria está vacía: el programa ha terminado.</p>'; q(".tc-mem-tam").textContent = ""; }
       else pintaMemoria(paso, k > 0 ? pasos[k - 1] : null);

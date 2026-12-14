@@ -81,6 +81,74 @@ def del_enlazador(texto):
     return piezas
 
 
+def nombre_corto(firma):
+    """«T mayor(const T&, const T&) [with T = Color]» → mayor; «class Pila<Color>» → Pila."""
+    m = re.match(r"(?:class|struct|union) (\w+)", firma) or re.search(r"((?:\w+(?:<[^<>()]*>)?::)*\w+)\s*\(", firma)
+    return m.group(1) if m else firma
+
+
+def con_contexto(piezas, mensajes, listado):
+    """GCC escribe antes de un error dentro de una plantilla de dónde viene: «In instantiation of '…':» y una o
+    varias líneas «required from …». SARIF no lo trae: se saca del texto. Cada error recibe, delante de sus
+    marcas y en el orden en que pasó, una marca por cada «required from» del programa (de la más lejana, la
+    llamada, a la más cercana) y otra en la cabecera de la plantilla que se estaba escribiendo."""
+    ls, src = mensajes.split("\n"), listado.split("\n")
+    usadas, inst, pides = set(), None, []
+    for i, l in enumerate(ls):
+        m = re.match(r"^(\S+?): In instantiation of '(.*)':$", l)
+        if m:
+            inst, pides = m.group(2), []
+            continue
+        m = re.match(r"^(\S+?):(\d+):(\d+):\s+required from (here|'(.*)')$", l)
+        if m and inst:
+            if m.group(1) in DESPLAZA:
+                col, hasta = int(m.group(3)), int(m.group(3)) + 1
+                sub = ls[i + 2] if i + 2 < len(ls) and re.match(r"^\s*\d+ \| ", ls[i + 1]) else ""
+                mm = re.match(r"^\s*\| (.*)$", sub)
+                if mm and re.search(r"[~^]", mm.group(1)):
+                    marcas_ = [j for j, c in enumerate(mm.group(1)) if c in "~^"]
+                    col, hasta = marcas_[0] + 1, marcas_[-1] + 2
+                pides.append({"linea": int(m.group(2)) + DESPLAZA[m.group(1)], "col": col, "hasta": hasta, "desde": None if m.group(4) == "here" else m.group(5)})
+            continue
+        m = re.match(r"^(\S+?):(\d+):(\d+): (fatal )?error: ", l)
+        if m:
+            if inst and m.group(1) in DESPLAZA:
+                L = int(m.group(2)) + DESPLAZA[m.group(1)]
+                p = next((p for k, p in enumerate(piezas) if k not in usadas and p["nivel"] == "error" and p["marcas"] and p["marcas"][0]["linea"] == L), None)
+                if p:
+                    usadas.add(piezas.index(p))
+                    nombre, w = nombre_corto(inst), re.search(r"\[with (.*)\]$", inst)
+                    con = w.group(1) if w else None
+                    pl = "plantilla" if not re.match(r"(class|struct|union) ", inst) else "clase"
+                    # cada «required from» pide la plantilla de la línea anterior del texto (la primera, la de «In
+                    # instantiation of»): la de «required from 'B'» está dentro de B, y la siguiente pide B
+                    con_de = lambda f: (lambda w: w.group(1) if w else None)(re.search(r"\[with (.*)\]$", f))
+                    ctx = []
+                    for k, x in enumerate(pides):
+                        pedida = inst if k == 0 else pides[k - 1]["desde"]
+                        if pedida is None:
+                            continue
+                        ctx.insert(0, {"linea": x["linea"], "col": x["col"], "hasta": x["hasta"], "principal": False,
+                                       "etiqueta": "required from here" if x["desde"] is None else "required from '" + nombre_corto(x["desde"]) + "'",
+                                       "contexto": "pide", "plantilla": nombre_corto(pedida), "con": con_de(pedida),
+                                       **({"desde": nombre_corto(x["desde"])} if x["desde"] else {})})
+                    corto = nombre.split("::")[-1]
+                    re_cab = re.compile(r"\b(class|struct|union)\s+" + re.escape(corto) + r"\b" if pl == "clase" else r"\b" + re.escape(corto) + r"\s*\(")
+                    # la cabecera: lo de delante del nombre es un tipo (sin «=», «(», «return», «.» ni «->»)
+                    es_cab = lambda t: (mm := re_cab.search(t)) and not t.rstrip().endswith(";") and (pl == "clase" or (lambda d: d != "" and not re.search(r"[=(]|\breturn\b|\.$|->$", d))(t[:mm.start()].strip()))
+                    cab = next((j for j in range(L, 0, -1) if es_cab(src[j - 1])), None)
+                    if cab:
+                        c = src[cab - 1].index(corto) + 1 if pl != "clase" else re_cab.search(src[cab - 1]).start() + 1
+                        ctx.append({"linea": cab, "col": c, "hasta": src[cab - 1].index(corto) + len(corto) + 1, "principal": False,
+                                    "etiqueta": "In instantiation of '" + nombre + "'" + (" [with " + con + "]" if con else ""),
+                                    "contexto": "escribe", "plantilla": nombre, "con": con, **({"clase": True} if pl == "clase" else {})})
+                    p["marcas"] = ctx + p["marcas"]
+            inst, pides = None, []
+        elif re.match(r"^\S+?: In (function|member function|constructor|destructor|lambda function|static member function) ", l):
+            inst, pides = None, []
+    return piezas
+
+
 def compila(fuente):
     """(¿compila?, lo que dice GCC, sus avisos y errores en piezas)"""
     global DESPLAZA
@@ -117,6 +185,7 @@ def compila(fuente):
     mensajes = re.sub(r"/tmp/cc\w+\.o", "(objeto)", r.stderr)
     if r.returncode and not any(p["nivel"] == "error" for p in piezas):
         piezas += del_enlazador(mensajes)
+    piezas = con_contexto(piezas, mensajes, pathlib.Path(fuente).read_text(encoding="utf-8"))
     return r.returncode == 0, mensajes, piezas
 
 

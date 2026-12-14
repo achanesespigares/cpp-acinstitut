@@ -39,6 +39,7 @@
 #include <new>
 #include <set>
 #include <string>
+#include <sys/ioctl.h>
 #include <sys/personality.h>
 #include <sys/ptrace.h>
 #include <sys/uio.h>
@@ -855,6 +856,18 @@ pid_t hijo = 0;    // el hilo que avanza ahora (al principio, el único: el de m
 pid_t lider = 0;   // el hilo de main, que es el proceso
 int memfd = -1;
 static bool lee(u64 d, void *buf, size_t n) { return n == 0 || pread(memfd, buf, n, (off_t)d) == (ssize_t)n; }
+// la entrada estándar del programa: cuántos bytes trae (lo que queda tras la configuración), y cuántos quedan
+// por leer en cada parada: los que siguen en el descriptor 0 (FIONREAD; el padre lo comparte con el hijo) más
+// los que stdio ya ha traído a su búfer y nadie ha usado (_IO_read_end - _IO_read_ptr del FILE de stdin, que
+// está en la misma dirección en el hijo: es un fork). Como quedan() en rastro_gdb.py.
+int total_entrada = 0;
+static long quedan_entrada() {
+    int n = 0;
+    if (ioctl(0, FIONREAD, &n) != 0) n = 0;
+    u64 pe[2] = {0, 0};
+    lee((u64)(uintptr_t)stdin + 8, pe, sizeof pe);
+    return (long)n + (pe[1] >= pe[0] ? (long)(pe[1] - pe[0]) : 0);
+}
 static Bytes lee(u64 d, size_t n) { Bytes b(n); if (!lee(d, b.data(), n)) b.clear(); return b; }
 static u64 palabra(u64 d) { u64 v = 0; lee(d, &v, 8); return v; }
 static user_regs_struct regs_de(pid_t t) { user_regs_struct r{}; ptrace(PTRACE_GETREGS, t, 0, &r); return r; }
@@ -1557,6 +1570,7 @@ static void guarda(int actual = 1) {
     o.raw("]");
     if (!vuelve_paso.empty()) { o.raw(",\"vuelve\":"); o.raw(vuelve_paso); vuelve_paso.clear(); }
     o.raw(",\"escribe\":"); o.str(escrito_total.substr(escrito_visto)); escrito_visto = escrito_total.size();
+    if (total_entrada > 0) { o.raw(",\"quedan\":"); o.num(quedan_entrada()); }
     // la memoria: la pila (desde rsp hasta el marco de main), los bloques vivos del montón y los datos
     std::vector<std::pair<u64, size_t>> trozos;
     trozo_de_pila(trozos, r.rsp, ms);
@@ -2060,6 +2074,7 @@ static void trujaman_arranca() {
     int real = dup(1);
     // la configuración, antes de partirse: así el hijo lee de la entrada lo que es suyo
     tj::lee_linea_config();
+    if (ioctl(0, FIONREAD, &tj::total_entrada) != 0) tj::total_entrada = 0;
     pid_t h = fork();
     if (h == 0) {
         close(tubo[0]);

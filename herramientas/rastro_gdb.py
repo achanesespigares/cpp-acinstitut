@@ -1171,6 +1171,28 @@ def lo_escrito():
 
 pasos = []
 
+# ── la entrada estándar: cuánto queda por leer ───────────────────────────────────────────────────────
+# Lo que el programa aún no ha leído de lo tecleado: lo que queda en el archivo (su tamaño menos la posición
+# del descriptor 0) más lo que stdio ya ha traído a su búfer y nadie ha usado (_IO_read_end - _IO_read_ptr del
+# FILE de stdin; std::cin, sincronizado con stdio, lee de ahí). Solo si hay entrada.
+TOTAL_ENTRADA = os.path.getsize(ENTRADA) if ENTRADA != "/dev/null" else 0
+_stdin = []
+
+
+def quedan():
+    if not TOTAL_ENTRADA:
+        return None
+    try:
+        inf = gdb.selected_inferior()
+        with open(f"/proc/{inf.pid}/fdinfo/0") as f:
+            pos = int(next(l for l in f if l.startswith("pos:")).split()[1])
+        if not _stdin:
+            _stdin.append(int(gdb.parse_and_eval("(long)&_IO_2_1_stdin_")))
+        ptr, fin_ = struct.unpack("<QQ", bytes(inf.read_memory(_stdin[0] + 8, 16)))
+        return max(0, TOTAL_ENTRADA - pos) + (fin_ - ptr if fin_ >= ptr else 0)
+    except (OSError, StopIteration, gdb.error, ValueError):
+        return None
+
 
 def limpia_eventos():
     """Los bloques que nacen y mueren en el mismo paso son cosa de la biblioteca: no se enseñan."""
@@ -1205,6 +1227,9 @@ def guarda(actual=1):
     paso = {"linea": p[0]["linea"], "pila": p, "monton": pinta_monton(p + [m for h in otros for m in h["pila"]] + ([{"variables": g}] if g else [])), "escribe": lo_escrito()}
     if g:
         paso["globales"] = g
+    q = quedan()
+    if q is not None:
+        paso["quedan"] = q
     if varios[0]:
         paso["hilo"] = actual
         paso["hilos"] = otros

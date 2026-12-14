@@ -132,11 +132,13 @@ int main() {
 {"archivo":"datos/trazas/17-plantillas-3.json","config":{"etiqueta":"instanciación","idea":"El error no está en la línea 20, donde se llama: está dentro de la plantilla, en la línea 5, que es donde se usa el <.","titulo":"Lo que el papel pide"}}
 ```
 
-El visualizador enseña el error. GCC escribe antes dos líneas más, y el mensaje entero se lee así:
+GCC escribe el mensaje en tres partes, y se lee así:
 
 1. *In instantiation of 'T mayor(const T&, const T&) [with T = Color]'*: al escribir la copia para `Color`…
 2. *required from here*, en la línea 20: … que hacía falta por esta llamada…
 3. *no match for 'operator<' (operand types are 'const Color' and 'const Color')*, en la línea 5: … el compilador ha llegado a `a < b` y `Color` no sabe compararse.
+
+El visualizador las recorre en el orden en que pasaron: primero la llamada de la línea 20, que pide la plantilla; luego la cabecera de `mayor`, donde el compilador empieza a escribir la copia para `Color`; y por último la línea 5, donde se rompe. Si una plantilla llama a otra, salen más líneas *required from*, una por cada paso de la cadena.
 
 El error aparece **dentro** de la plantilla, en una línea que no escribió quien la llama. Con plantillas grandes, como las de la biblioteca, estos mensajes llegan a ocupar cientos de líneas, todas para decir que un tipo no sabía hacer algo. Se arregla dándole a `Color` su `operator<`, o su `<=>`, como en el capítulo 13. Y se evitaría el mensaje largo si la plantilla **dijera** desde el principio qué pide: eso es el capítulo siguiente.
 
