@@ -235,7 +235,9 @@ function dibuja(el, C, D) {
   const cod = s => "<code>" + esc(s) + "</code>";
   const lista = xs => xs.length <= 1 ? xs.join("") : xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1];
   const conCodigo = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
-  const compila = D.compilacion.ok;
+  // con los vigilantes (AddressSanitizer y UBSan, desde el laboratorio): compila, pero se recorre como un error
+  const V = D.vigilante || null;
+  const compila = D.compilacion.ok && !V;
   const pasos = compila ? D.pasos : [];
   if (!compila) q(".tc-caja-mem").style.display = "none";
 
@@ -244,7 +246,7 @@ function dibuja(el, C, D) {
     for (const [re, es] of TRADUCE) if (re.test(t)) return t.replace(re, es);
     return "";
   };
-  const errores = D.compilacion.piezas.filter(p => p.nivel === "error");
+  const errores = (V ? V.piezas : D.compilacion.piezas).filter(p => p.nivel === "error");
   const marcas = [];
   errores.forEach(p => p.enlazador ? marcas.push({ pieza: p, enlazador: true, etiqueta: p.mensaje, linea: null, archivo: p.archivo })
     : p.marcas.forEach(m => marcas.push(Object.assign({ pieza: p }, m))));
@@ -384,6 +386,12 @@ function dibuja(el, C, D) {
       const c = /: (fatal )?error:|undefined reference|multiple definition/.test(m) ? "err" : /: warning:/.test(m) ? "avi" : "";
       h += (c ? '<span class="' + c + '">' + esc(m) + "</span>" : esc(m)) + "\n";
     });
+    if (V) {
+      const e = D.ejecucion || {};
+      h += '<span class="prompt">$ </span>./programa\n' + esc(e.salida || "").replace(/^(.*(?:ERROR: \w+Sanitizer|runtime error:).*)$/gm, '<span class="err">$1</span>');
+      q(".tc-term").innerHTML = h + '<span class="fin">(' + esc(V.herramienta) + " para el programa: termina con el código " + (e.codigo_salida ?? "?") + ")</span>";
+      return;
+    }
     if (!compila) { q(".tc-term").innerHTML = h + '<span class="fin">(no se ha creado el programa)</span>'; return; }
     h += '<span class="prompt">$ </span>./programa\n';
     let escrito = "";
@@ -642,6 +650,7 @@ function dibuja(el, C, D) {
     return ", de tipo " + cod(v.tipo) + ", con el valor " + cod(texto(v)) + (simple(v) && v.clase !== "otro" && v.bytes && v.tam <= 8 ? (v.tam === 1 ? ": su byte es " : ": sus " + v.tam + " bytes son ") + cod(pares(v.bytes).join(" ")) : "");
   }
   function narraError(i) {
+    if (V) return i === 0 ? V.intro + " Avanza para ver lo que ha visto, en el orden en que pasó." : "Línea " + LN(marcas[i - 1].linea) + ": " + marcas[i - 1].frase;
     if (i === 0 && enlaza) return "El compilador ha traducido cada archivo por separado sin quejarse, pero el <b>enlazador</b>, que junta las piezas en un solo programa, no puede: " + (errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores") + ". No hay programa que ejecutar. Avanza para ver qué ha visto.";
     if (i === 0) return "El compilador ha leído el programa y no lo acepta: " + (errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores") + ". No hay programa que ejecutar. Avanza para ver qué ha visto.";
     const m = marcas[i - 1], es = traduce(m.etiqueta);
@@ -923,7 +932,7 @@ function dibuja(el, C, D) {
     if (!compila) {
       const m = k ? marcas[k - 1] : null;
       pintaCodigo(m ? m.linea : null, "error");
-      q(".tc-donde").textContent = enlaza ? "no enlaza" : "no compila";
+      q(".tc-donde").textContent = V ? "falla al ejecutarlo" : enlaza ? "no enlaza" : "no compila";
       pintaTerminal(0, false);
     } else {
       const fin = k === pasos.length, paso = pasos[Math.min(k, pasos.length - 1)], roto = fin && (D.fin.senal || D.ejecucion.senal), colgado = fin && D.fin.interbloqueo;

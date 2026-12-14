@@ -217,6 +217,141 @@ export async function compilaYEjecuta(codigo, entrada, fetcher = fetch, intentos
   return t;
 }
 
+// ── vigilar la memoria: AddressSanitizer y UndefinedBehaviorSanitizer (capítulo 24) ──────────────────────────
+// El programa se compila con -fsanitize=address,undefined y se ejecuta en Compiler Explorer. Si los vigilantes
+// paran el programa, su informe se convierte en marcas sobre las líneas del programa, en el orden en que pasaron
+// las cosas (dónde se pidió el bloque, dónde se liberó, dónde se usó), para recorrerlas con el visor de errores.
+const VIGILA = "-g -fsanitize=address,undefined -fno-omit-frame-pointer";
+// sus opciones, dentro del programa (Compiler Explorer no deja poner variables de entorno); al final del archivo
+const VIGILANTES = `
+extern "C" const char* __asan_default_options() { return "color=never:detect_leaks=1:detect_stack_use_after_return=1"; }
+extern "C" const char* __ubsan_default_options() { return "color=never:print_stacktrace=1:halt_on_error=1"; }
+`;
+export function cuerpoVigilado(prep, entrada) {
+  const c = cuerpo(prep, { ejecuta: true, entrada });
+  c.source += VIGILANTES;
+  c.options.userArguments += " " + VIGILA;
+  return c;
+}
+export function ordenVigilada(prep) { return "g++ " + OPCIONES + " -g -fsanitize=address,undefined " + prep.unidades.join(" ") + " -o programa"; }
+
+const sinColor = t => t.replace(/\x1b\[[0-9;]*m/g, "");
+const TIPOS = {
+  "heap-use-after-free": "usa un bloque del montón que ya se había liberado",
+  "heap-buffer-overflow": "se sale de un bloque del montón",
+  "stack-buffer-overflow": "se sale de una variable de la pila",
+  "stack-buffer-underflow": "se sale de una variable de la pila, por delante",
+  "global-buffer-overflow": "se sale de una variable global",
+  "stack-use-after-return": "usa una variable de una función que ya ha terminado: una referencia o un puntero que cuelga",
+  "stack-use-after-scope": "usa una variable después de cerrarse las { } en las que vivía",
+  "double-free": "libera dos veces el mismo bloque",
+  "new-delete-type-mismatch": "libera un objeto con un tamaño distinto del que tenía al pedirlo",
+  "alloc-dealloc-mismatch": "libera un bloque de una forma que no casa con la que se pidió (new con delete[], o new[] con delete)",
+  "SEGV": "lee o escribe en una dirección que no es de nadie",
+  "container-overflow": "se sale de lo que guarda un contenedor, aunque siga dentro de su bloque",
+};
+const UB = [
+  [/^signed integer overflow: (.+) cannot be represented in type '(.+)'$/, (m) => ["el resultado de " + m[1] + " no cabe en un " + m[2] + ": se desborda", "se desborda"]],
+  [/^division by zero$/, () => ["una división entre cero", "divide entre cero"]],
+  [/^shift exponent (-?\d+) is (?:too large|negative)/, (m) => ["un desplazamiento de " + m[1] + " bits, que el tipo no admite", "desplaza demasiado"]],
+  [/^index (-?\d+) out of bounds for type '(.+)'$/, (m) => ["el índice " + m[1] + " se sale de un " + m[2], "el índice " + m[1] + " se sale"]],
+  [/^(?:load|store) of null pointer/, () => ["se lee o se escribe a través de un puntero nulo", "usa un puntero nulo"]],
+  [/^reference binding to null pointer/, () => ["una referencia a lo que señala un puntero nulo", "usa un puntero nulo"]],
+  [/^member (?:access|call) .*null pointer/, () => ["se usa un objeto a través de un puntero nulo", "usa un puntero nulo"]],
+  [/^load of value (\S+), which is not a valid value for type '(.+)'$/, (m) => ["el valor " + m[1] + " no es un " + m[2] + " válido (¿una variable sin iniciar?)", "valor no válido"]],
+];
+
+// El informe de los vigilantes, leído: null si no han visto nada. {herramienta, intro, piezas, informe}.
+// Cada marca lleva su frase (sin el «Línea N:», que pone el visor) y su etiqueta, la que se ve bajo la línea.
+export function informeVigilantes(texto, prep) {
+  const ls = sinColor(texto).split("\n");
+  const archivo = f => { const n = f === "example.cpp" ? prep.principal : f; return n in prep.desp ? n : null; };
+  // un marco de la pila de llamadas, si es del programa: {linea, funcion, desp}
+  const marco = l => {
+    const m = /^\s*#\d+ 0x[0-9a-f]+ in (.*) \/app\/([\w.\-]+):(\d+)(?::\d+)?$/.exec(l); if (!m) return null;
+    const n = archivo(m[2]); return n ? { linea: +m[3] + prep.desp[n], funcion: m[1].replace(/\(.*$/, ""), desp: prep.desp[n] } : null;
+  };
+  // el primer marco del programa de la pila que empieza en la línea i (las de la biblioteca se saltan)
+  const primero = i => { for (let j = i; j < ls.length && (j === i || ls[j].trim() !== ""); j++) { const x = marco(ls[j]); if (x) return x; } return null; };
+  const despues = (re, desde = 0) => ls.findIndex((l, j) => j >= desde && re.test(l));
+  const lineasCod = codigoDe(prep).split("\n");
+  const marca = (linea, etiqueta, frase, principal) => {
+    const t = lineasCod[linea - 1] || "", col = Math.max(1, t.search(/\S/) + 1);
+    return { linea, col, hasta: Math.max(col + 1, t.replace(/\s+$/, "").length + 1), principal, etiqueta, frase };
+  };
+  const cod = x => "<code>" + String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])) + "</code>";
+  const marcas = [];
+  let herramienta = "AddressSanitizer", intro = "";
+  const e = despues(/ERROR: AddressSanitizer: (\S+)/), fuga = despues(/ERROR: LeakSanitizer: detected memory leaks/), ub = despues(/: runtime error: /);
+  if (e >= 0) {
+    const tipo = /ERROR: AddressSanitizer: (?:attempting )?(\S+)/.exec(ls[e])[1];
+    const acc = /^(READ|WRITE) of size (\d+)/.exec(ls[e + 1] || "");
+    const donde = primero(e + 1);
+    const pide = despues(/^(previously )?allocated by thread/, e), libera = despues(/^freed by thread/, e);
+    const region = ls.map(l => /is located (\d+) bytes (inside of|after|before|to the right of|to the left of) (\d+)-byte region/.exec(l)).find(Boolean);
+    const pila = despues(/is located in stack of thread/, e);
+    intro = "El programa compila, pero <b>AddressSanitizer</b> lo para al ejecutarlo: " + (TIPOS[tipo] || "ha visto un error de memoria") + " (" + cod(tipo) + ").";
+    if (pide >= 0) { const x = primero(pide + 1); if (x) marcas.push(marca(x.linea, "aquí se pide el bloque", "aquí se pide el bloque al montón" + (region ? ", de " + region[3] + " bytes" : "") + ".", false)); }
+    if (libera >= 0) { const x = primero(libera + 1); if (x) marcas.push(marca(x.linea, tipo === "double-free" ? "aquí se libera la primera vez" : "aquí se libera", tipo === "double-free" ? "aquí se libera el bloque por primera vez." : "aquí se libera el bloque: desde ese momento ya no es del programa.", false)); }
+    if (pila >= 0) {
+      const f = primero(pila + 1), v = ls.slice(pila).map(l => /\[\d+, \d+\) '([^']+)' \(line (\d+)\)\s*<== Memory access/.exec(l)).find(Boolean);
+      if (f && v) marcas.push(marca(+v[2] + f.desp, "aquí vive " + v[1], "aquí vive " + cod(v[1]) + ", en el marco de " + cod(f.funcion) + ", que desaparece cuando la función termina.", false));
+    }
+    if (donde) {
+      let verboDel = "";
+      const verbo = acc ? (acc[1] === "READ" ? "se lee" : "se escribe") : tipo === "double-free" ? "se libera otra vez" : tipo.includes("mismatch") ? "se libera" : "se usa";
+      const fuera = region && region[2] !== "inside of" ? ", " + (region[1] === "0" ? "justo " : region[1] + " bytes ") + (/after|right/.test(region[2]) ? "después de su final" : "antes de su principio") : "";
+      const tam = ls.map(l => /size of the (allocated|deallocated) type:\s+(\d+) bytes/.exec(l)).filter(Boolean);
+      if (tipo === "new-delete-type-mismatch" && tam.length === 2) verboDel = " un objeto de " + tam[0][2] + " bytes como si fuera de " + tam[1][2] + ": el puntero es de la clase base y esta no tiene un destructor " + cod("virtual");
+      const sufijo = { "heap-use-after-free": ", en un bloque ya liberado", "stack-use-after-return": ", en una variable de una función que ya ha terminado", "stack-use-after-scope": ", en una variable cuyas { } ya se han cerrado" }[tipo] || "";
+      marcas.push(marca(donde.linea, "aquí " + verbo + (tipo === "heap-use-after-free" ? ", ya liberado" : /overflow|underflow/.test(tipo) ? ", fuera" : ""),
+        "aquí " + verbo + verboDel + (acc ? " (" + acc[2] + (acc[2] === "1" ? " byte)" : " bytes)") : "") + fuera + sufijo + ". AddressSanitizer para el programa aquí; sin él, seguiría como si nada, con lo que hubiera en esa memoria.", true));
+    }
+  } else if (ub >= 0) {
+    herramienta = "UndefinedBehaviorSanitizer";
+    const m = /^(?:\/app\/)?(\S+?):(\d+):(\d+): runtime error: (.*)$/.exec(ls[ub]) || [];
+    const n = m[1] && archivo(m[1].replace(/^.*\//, "")), x = n ? { linea: +m[2] + prep.desp[n] } : primero(ub + 1);
+    const msg = m[4] || ls[ub].replace(/^.*runtime error: /, ""), [tr, corta] = UB.map(([re, f]) => { const y = re.exec(msg); return y ? f(y) : null; }).find(Boolean) || [];
+    intro = "El programa compila, pero <b>UndefinedBehaviorSanitizer</b> lo para al ejecutarlo: hace algo que C++ deja sin definir, un <b>comportamiento indefinido</b>" + (tr ? " (" + tr + ")" : "") + ".";
+    if (x) marcas.push(marca(x.linea, corta || "comportamiento indefinido", (tr || "comportamiento indefinido") + " (" + cod("runtime error: " + msg) + "). Sin el vigilante, el programa seguiría con lo que saliera, sin avisar.", true));
+  } else if (fuga >= 0) {
+    herramienta = "LeakSanitizer";
+    const fs = ls.map((l, j) => /^(Direct|Indirect) leak of \d+ byte\(s\) in \d+ object\(s\)/.test(l) ? j : -1).filter(j => j >= 0);
+    intro = "El programa termina, pero <b>LeakSanitizer</b> (va con AddressSanitizer) ve " + (fs.length === 1 ? "un sitio" : fs.length + " sitios") + " donde se piden bloques al montón que nadie libera: se pierden, una <b>fuga de memoria</b>.";
+    fs.forEach(j => {
+      const y = /leak of (\d+) byte\(s\) in (\d+) object\(s\)/.exec(ls[j]), x = primero(j + 1);
+      if (x) marcas.push(marca(x.linea, "se pide y nadie lo libera", "aquí se " + (y[2] === "1" ? "pide un bloque" : "piden " + y[2] + " bloques") + " (" + y[1] + " bytes" + ") que nadie libera.", true));
+    });
+  } else return null;
+  if (!marcas.length) return null;
+  // el informe, sin lo que es de la biblioteca: las líneas de la pila fuera del programa y el mapa de la sombra
+  const corte = despues(/^Shadow bytes around/);
+  const informe = (corte >= 0 ? ls.slice(0, corte) : ls).filter(l => !(/^\s*#\d+ /.test(l) && !/ \/app\/[\w.\-]+:\d+/.test(l)) && !/^(==\d+==)?HINT: /.test(l) && !/^\s+\(longjmp/.test(l) && !/^==\d+==ABORTING/.test(l))
+    .map(l => rutas(l.replace(/\/app\/example\.cpp/g, prep.principal).replace(/\/app\//g, ""))).join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  return { herramienta, intro, piezas: [{ nivel: "error", codigo: null, mensaje: intro, marcas }], informe };
+}
+// el texto entero del programa, como lo ve el lector (con las marcas de archivo)
+function codigoDe(prep) { return prep.codigo || prep.source; }
+
+// Compila y ejecuta vigilado; con errores de compilación, como compilaYEjecuta (el visor de errores)
+export async function vigila(codigo, entrada, fetcher = fetch, intentos = 2) {
+  const prep = Object.assign(preparado(codigo), { codigo });
+  const [texto, sarif, ejecucion] = await Promise.all([
+    pide(cuerpo(prep), fetcher, intentos), pide(cuerpo(prep, { sarif: true }), fetcher, intentos),
+    pide(cuerpoVigilado(prep, entrada), fetcher, intentos).catch(() => null)]);
+  const t = traza(codigo, entrada, prep, texto, sarif, null);
+  if (!t.compilacion.ok) return t;
+  if (!ejecucion || (ejecucion.buildResult && ejecucion.buildResult.code)) throw new Error("Compiler Explorer no ha podido ejecutar el programa vigilado");
+  t.compilacion.orden = ordenVigilada(prep);
+  const err = (ejecucion.stderr || []).map(x => x.text).join("\n");
+  const v = informeVigilantes(err, prep);
+  // lo que escribe el programa, y después el informe (o lo que haya escrito en stderr)
+  const e = ejecucionDe({ ...ejecucion, stderr: v ? [] : ejecucion.stderr }, prep);
+  if (v) { e.salida += v.informe; t.vigilante = { herramienta: v.herramienta, intro: v.intro, piezas: v.piezas }; }
+  t.ejecucion = e;
+  return t;
+}
+
 // ── el dibujo paso a paso de un programa cualquiera: el trujamán ────────────────────────────────────────────
 // lab/trujaman.cpp viaja con el programa a Compiler Explorer, se compila con él (con -g: necesita saber qué línea
 // es cada instrucción y dónde vive cada variable) y lo hace andar paso a paso, como gdb en herramientas/trazar.py.
@@ -328,7 +463,7 @@ async function render({ model, el }) {
     <div><label for="lab-ej">Empieza por un ejemplo del libro</label><select id="lab-ej"><option value="">Programa nuevo</option></select></div>
     <div><label for="lab-cod">Tu programa</label><textarea id="lab-cod" class="codigo" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
     <div class="lab-entrada" hidden><label for="lab-ent">Entrada: lo que se teclea</label><textarea id="lab-ent" class="entrada" rows="2" spellcheck="false"></textarea></div>
-    <div class="lab-mandos"><button class="pri ejecuta">Ejecutar</button><button class="abre">Abrir en Compiler Explorer</button></div>
+    <div class="lab-mandos"><button class="pri ejecuta">Ejecutar</button><button class="vigila" title="Compila con -fsanitize=address,undefined: AddressSanitizer y UBSan, los vigilantes del capítulo 24">Ejecutar con vigilantes</button><button class="abre">Abrir en Compiler Explorer</button></div>
     <p class="lab-estado" aria-live="polite"></p>
     <div class="lab-res"></div></div>`;
   const q = s => el.querySelector(s);
@@ -420,6 +555,32 @@ async function render({ model, el }) {
       } else {
         pon("", "Compilado con GCC 15.2 y ejecutado en Compiler Explorer: esto es lo que dice el compilador y lo que escribe el programa. No hay dibujo paso a paso: " + r.motivo + ".");
       }
+    } finally { botones.forEach(b => (b.disabled = false)); }
+  });
+
+  // con los vigilantes: si paran el programa, su informe se recorre sobre las líneas, como un error de GCC
+  q(".vigila").addEventListener("click", async () => {
+    if (cargando) await cargando;
+    const codigo = cod.value.replace(/\s+$/, "") + "\n", entrada = LEE.test(codigo) ? ent.value.replace(/\s+$/, "") + "\n" : "";
+    const botones = el.querySelectorAll("button"); botones.forEach(b => (b.disabled = true));
+    res.innerHTML = "";
+    const caja = document.createElement("div");
+    try {
+      const { dibuja } = await import(url("traza-cpp.mjs"));
+      pon("", "Enviando el programa a GCC 15.2, en Compiler Explorer, para compilarlo con los vigilantes…");
+      let t;
+      try { t = await vigila(codigo, entrada); }
+      catch (x) { pon("aviso", "No se ha podido llegar a Compiler Explorer (" + esc(x && x.message || x) + "). Vuelve a probar en un momento."); return; }
+      if (!t.compilacion.ok) {
+        pon("", "GCC no ha creado el programa: no hay nada que vigilar. Recorre lo que ha visto, error a error, con <b>Paso ▶</b>.");
+        res.appendChild(caja); dibuja(caja, { titulo: "Tu programa", etiqueta: "laboratorio" }, t); return;
+      }
+      if (t.vigilante) {
+        pon("aviso", "Compilado con <code>-fsanitize=address,undefined</code> y ejecutado en Compiler Explorer. " + esc(t.vigilante.herramienta) + " ha parado el programa. Recorre lo que ha visto, en el orden en que pasó, con <b>Paso ▶</b>.");
+        res.appendChild(caja); dibuja(caja, { titulo: "Tu programa", etiqueta: "con vigilantes" }, t); return;
+      }
+      res.innerHTML = terminal(t, "GCC 15.2 con vigilantes");
+      pon("si", "Compilado con <code>-fsanitize=address,undefined</code> y ejecutado en Compiler Explorer: AddressSanitizer y UBSan no han visto nada en esta ejecución. Solo vigilan lo que pasa de verdad: un error en un camino por el que no ha pasado el programa no lo ven.");
     } finally { botones.forEach(b => (b.disabled = false)); }
   });
 
