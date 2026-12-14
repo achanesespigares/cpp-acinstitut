@@ -43,6 +43,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <ucontext.h>
+#include <poll.h>
 #include <unordered_map>
 #include <vector>
 
@@ -1657,7 +1658,14 @@ static void escribe_dies(Salida &o) {
     std::string txt = "#trujaman " + std::to_string(o.s.size()) + "\n";
     for (size_t i = 0; i < b64.size(); i += 120) txt += b64.substr(i, 120) + "\n";
     size_t k = 0;
-    while (k < txt.size()) { ssize_t w = write(fd_salida, txt.data() + k, txt.size() - k); if (w <= 0) break; k += (size_t)w; }
+    // la salida puede ser un tubo que no espera (Compiler Explorer): se escribe todo, esperando si está lleno
+    { int fl = fcntl(fd_salida, F_GETFL); if (fl >= 0 && (fl & O_NONBLOCK)) fcntl(fd_salida, F_SETFL, fl & ~O_NONBLOCK); }
+    while (k < txt.size()) {
+        ssize_t w = write(fd_salida, txt.data() + k, txt.size() - k);
+        if (w < 0 && (errno == EINTR || errno == EAGAIN)) { pollfd q{fd_salida, POLLOUT, 0}; poll(&q, 1, 1000); continue; }
+        if (w <= 0) break;
+        k += (size_t)w;
+    }
     _exit(0);
 }
 

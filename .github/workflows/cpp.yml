@@ -39,6 +39,12 @@ jobs:
         run: |
           python3 herramientas/trazar.py
           python3 herramientas/comprobar.py
+      - name: El trujamán del laboratorio contra gdb
+        run: |
+          # cada programa, con lab/trujaman.cpp, ha de pararse donde gdb y dar la misma traza (widgets/trujaman.mjs)
+          export TRUJAMAN_PRUEBAS="$RUNNER_TEMP/trujaman"
+          python3 lab/comparar_paradas.py
+          node lab/comparar_trazas.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

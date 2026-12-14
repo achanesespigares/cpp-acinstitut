@@ -24,11 +24,19 @@ Lo que escribes se guarda en este navegador. Si cierras la página, al volver si
 
 Si ejecutas un ejemplo del libro **sin cambiar nada**, ves su visualizador del capítulo. Lo ha hecho gdb siguiendo el programa compilado con GCC 15.2, línea a línea: la pila, el montón, cada objeto que nace y muere.
 
-Si lo cambias, de momento ves lo que dice GCC y lo que escribe el programa, pero todavía no el dibujo paso a paso. En el navegador no hay gdb, y para seguir un programa de C++ cualquiera hace falta. Es lo próximo que va a tener el laboratorio.
+Si lo cambias, o si escribes uno nuevo, el dibujo lo hace el **trujamán**. Un trujamán era quien hacía de intérprete entre dos personas que no hablaban la misma lengua, y este hace de intérprete entre tu programa y el visualizador. En el navegador no hay gdb, así que tu programa vuelve a Compiler Explorer acompañado: el trujamán es un programa pequeño de C++ que se compila junto al tuyo. Al arrancar, se queda con el mando y deja que tu programa avance paso a paso, como gdb. Se para donde se pararía gdb y apunta lo que hay en cada momento: las funciones que esperan en la pila, sus variables, los bloques del montón y los objetos que nacen y mueren. Todo eso vuelve comprimido, y la página lo dibuja con el mismo visualizador de los capítulos.
+
+Antes de dibujar, el laboratorio comprueba que tu programa ha escrito lo mismo con el trujamán que sin él. Si no es así, o si no se puede seguir, ves lo que dice GCC y lo que escribe el programa, y una frase que explica por qué no hay dibujo. Pasa en estos casos:
+
+- **Programas con hilos.** El trujamán todavía no sabe seguir a varios a la vez.
+- **Programas que dejan mucho que contar.** Lo que ha visto el trujamán ha de caber en lo que devuelve Compiler Explorer: unos 32 KB, ya comprimido.
+- **Programas que tardan demasiado.** Ir paso a paso es mucho más lento que ejecutar de un tirón, y Compiler Explorer corta los programas que no acaban en unos segundos.
+
+Como en el libro, el dibujo se queda en los primeros 1500 pasos.
 
 ### Comprobado con los programas del libro
 
-Compiler Explorer no usa Ubuntu, como el libro, y guarda la biblioteca de C++ en otra carpeta. Por eso el laboratorio le pide lo que el GCC de Ubuntu hace sin que se lo pidas: proteger la pila y los saltos, y avisar de los formatos peligrosos. Así el código máquina y los mensajes salen iguales. También le pide que, como en una terminal, lo que escribe `printf` salga línea a línea: si el programa se rompe, no se pierde lo que ya había escrito.
+Compiler Explorer no usa Ubuntu, como el libro, y guarda la biblioteca de C++ en otra carpeta. Por eso el laboratorio le pide lo que el GCC de Ubuntu hace sin que se lo pidas: proteger la pila y los saltos, avisar de los formatos peligrosos y dejar resueltas, antes de empezar, las funciones de la biblioteca que usa el programa. Así el código máquina y los mensajes salen iguales. También le pide que, como en una terminal, lo que escribe `printf` salga línea a línea: si el programa se rompe, no se pierde lo que ya había escrito.
 
 Para comprobarlo, cada programa del libro se ha ejecutado por este mismo camino y se ha comparado con lo que guardó el libro: si compila, cada error y cada aviso con su línea y sus columnas, el mensaje entero de GCC, lo que escribe el programa y cómo acaba. Coinciden los 155. En los programas con hilos, la salida puede cambiar de una ejecución a otra, porque cada vez se reparten los turnos de otra manera. En ellos se ha comparado solo la compilación.
 

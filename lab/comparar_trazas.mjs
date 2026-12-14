@@ -9,7 +9,7 @@ const R = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const P = process.env.TRUJAMAN_PRUEBAS || "/tmp/tj/p";
 const CAMPOS_DIR = new Set(["dir", "ptr", "marco", "raiz", "izq", "der", "sig", "desde", "control"]);
 
-function canonizador(t) {
+export function canonizador(t) {
     const pasos = t.pasos || [];
     const main = pasos.length ? pasos[0].pila[pasos[0].pila.length - 1].marco : 0;
     const bloques = [];
@@ -51,7 +51,7 @@ function canonizador(t) {
     return anda;
 }
 
-function primeraDiferencia(a, b, ruta = "") {
+export function primeraDiferencia(a, b, ruta = "") {
     if (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b)) return [ruta, a, b];
     if (Array.isArray(a)) {
         for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = primeraDiferencia(a[i], b[i], ruta + "[" + i + "]"); if (d) return d; }
@@ -64,8 +64,19 @@ function primeraDiferencia(a, b, ruta = "") {
     return a === b ? null : [ruta, a, b];
 }
 
+// la traza de gdb y la del trujamán, con las direcciones relativas: null si son iguales, o [dónde, gdb, trujamán]
+export function diferencia(gdb, mio) {
+    const a = canonizador(gdb)({ pasos: gdb.pasos, fin: gdb.fin, cortado: gdb.cortado });
+    const b = canonizador(mio)({ pasos: mio.pasos, fin: mio.fin, cortado: mio.cortado });
+    return primeraDiferencia(a, b);
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === fs.realpathSync(process.argv[1])) {
+// Pueden salir distintos sin que el trujamán se equivoque: leen memoria sin iniciar que guarda direcciones
+// absolutas (de la pila o del montón), y esas cambian con la máquina y con lo que hay en el entorno.
+const PUEDEN_DIFERIR = new Set(["08-copiar-5", "09-mover-4", "20-algoritmos-4", "22-cabeceras-4"]);
 const nombres = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(P).filter(n => fs.existsSync(`${P}/${n}/tj.json`)).sort();
-let iguales = 0;
+let iguales = 0; const malos = [];
 for (const n of nombres) {
     const gdb = JSON.parse(fs.readFileSync(`${R}/datos/trazas/${n}.json`, "utf8"));
     const tj = JSON.parse(fs.readFileSync(`${P}/${n}/tj.json`, "utf8"));
@@ -74,12 +85,13 @@ for (const n of nombres) {
     const sinEntrar = fs.existsSync(op) ? JSON.parse(fs.readFileSync(op, "utf8")).sin_entrar || [] : [];
     let mio;
     try { mio = rehaz(tj, { codigo: gdb.codigo, sinEntrar }); }
-    catch (e) { console.log(n, "ERROR", e.stack.split("\n").slice(0, 3).join(" | ")); continue; }
-    const a = canonizador(gdb)({ pasos: gdb.pasos, fin: gdb.fin, cortado: gdb.cortado });
-    const b = canonizador(mio)({ pasos: mio.pasos, fin: mio.fin, cortado: mio.cortado });
-    const d = primeraDiferencia(a, b);
+    catch (e) { malos.push(n); console.log(n, "ERROR", e.stack.split("\n").slice(0, 3).join(" | ")); continue; }
+    const d = diferencia(gdb, mio);
     if (!d) { iguales++; console.log(n, "igual"); continue; }
     const corta = x => { const s = JSON.stringify(x); return s && s.length > 300 ? s.slice(0, 300) + "…" : s; };
-    console.log(n, "DIFIERE", d[0], "\n   gdb:", corta(d[1]), "\n   yo: ", corta(d[2]));
+    if (!PUEDEN_DIFERIR.has(n)) malos.push(n);
+    console.log(n, PUEDEN_DIFERIR.has(n) ? "difiere (puede: memoria sin iniciar)" : "DIFIERE", d[0], "\n   gdb:", corta(d[1]), "\n   yo: ", corta(d[2]));
 }
-console.log("iguales", iguales, "de", nombres.length);
+console.log("iguales", iguales, "de", nombres.length, "· distintos sin excusa", malos.length, malos.join(" "));
+process.exitCode = malos.length ? 1 : 0;
+}

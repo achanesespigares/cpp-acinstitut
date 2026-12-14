@@ -777,12 +777,18 @@
  {
   "capitulo": "26 · Proyecto: contar palabras, de C a C++",
   "titulo": "Minúsculas en su sitio",
-  "archivo": "datos/trazas/26-palabras-2.json"
+  "archivo": "datos/trazas/26-palabras-2.json",
+  "sin_entrar": [
+   "letra"
+  ]
  },
  {
   "capitulo": "26 · Proyecto: contar palabras, de C a C++",
   "titulo": "Partir sin copiar",
-  "archivo": "datos/trazas/26-palabras-3.json"
+  "archivo": "datos/trazas/26-palabras-3.json",
+  "sin_entrar": [
+   "letra"
+  ]
  },
  {
   "capitulo": "26 · Proyecto: contar palabras, de C a C++",
@@ -792,16 +798,41 @@
  {
   "capitulo": "27 · Proyecto: un trazador de rayos",
   "titulo": "Un rayo contra una esfera",
-  "archivo": "datos/trazas/27-rayos-1.json"
+  "archivo": "datos/trazas/27-rayos-1.json",
+  "sin_entrar": [
+   "operator+",
+   "operator-",
+   "operator*",
+   "punto",
+   "unitario"
+  ]
  },
  {
   "capitulo": "27 · Proyecto: un trazador de rayos",
   "titulo": "Luz y sombra",
-  "archivo": "datos/trazas/27-rayos-2.json"
+  "archivo": "datos/trazas/27-rayos-2.json",
+  "sin_entrar": [
+   "operator+",
+   "operator-",
+   "operator*",
+   "punto",
+   "unitario",
+   "choca"
+  ]
  },
  {
   "capitulo": "27 · Proyecto: un trazador de rayos",
   "titulo": "La imagen más pequeña",
-  "archivo": "datos/trazas/27-rayos-3.json"
+  "archivo": "datos/trazas/27-rayos-3.json",
+  "sin_entrar": [
+   "operator+",
+   "operator-",
+   "operator*",
+   "punto",
+   "unitario",
+   "choca",
+   "color",
+   "byte"
+  ]
  }
 ]

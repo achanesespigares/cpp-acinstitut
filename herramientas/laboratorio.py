@@ -35,6 +35,10 @@ def ejemplos():
                 x["varios"] = True        # varios archivos: Compiler Explorer los compila de uno en uno
             if not traza["compilacion"]["ok"]:
                 x["no_compila"] = True
+            # las funciones en las que la traza del libro no entra: el trujamán tampoco, si se cambia el ejemplo
+            op = RAIZ / "programas" / (pathlib.Path(archivo).stem + ".opciones")
+            if op.exists() and json.loads(op.read_text(encoding="utf-8")).get("sin_entrar"):
+                x["sin_entrar"] = json.loads(op.read_text(encoding="utf-8"))["sin_entrar"]
             lista.append(x)
     return lista
 

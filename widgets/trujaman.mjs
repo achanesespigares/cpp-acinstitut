@@ -19,7 +19,7 @@ export function trozo(texto) {
 export async function descomprime(b64) {
     const bin = typeof atob === "function" ? Uint8Array.from(atob(b64), c => c.charCodeAt(0)) : Uint8Array.from(Buffer.from(b64, "base64"));
     const flujo = new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return JSON.parse(await new Response(flujo).text());
+    return await new Response(flujo).text();   // el texto del JSON (quien lo pide comprueba que está entero)
 }
 
 // ── constantes de DWARF ─────────────────────────────────────────────────────────────────────────────────

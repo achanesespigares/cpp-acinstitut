@@ -96,10 +96,13 @@ def corre(nombre):
     return 'igual' + (' (hilos)' if j['fin'].get('hilos') else '')
 if __name__ == '__main__':
     ns = sys.argv[1:] or sorted(p.stem for p in (R / 'datos' / 'trazas').glob('*.json'))
-    bien = 0
+    bien, malos = 0, []
     for n in ns:
         res = corre(n)
         if res is None: continue
         bien += res == 'igual'
+        # los programas con hilos: el trujamán todavía no los sigue (el laboratorio no los dibuja)
+        if res != 'igual' and not n.startswith('23-hilos-'): malos.append(n)
         print(n, res, flush=True)
-    print('iguales', bien)
+    print('iguales', bien, '· distintos', len(malos), ' '.join(malos))
+    sys.exit(1 if malos else 0)
