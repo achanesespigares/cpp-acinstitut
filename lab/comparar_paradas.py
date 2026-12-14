@@ -1,6 +1,7 @@
 """Compara las paradas del trujamán con las trazas de gdb del libro: línea y pila (nombre corto y línea de cada marco)."""
+import os
 import json, sys, re, subprocess, pathlib, zlib, base64, os
-R = pathlib.Path('/home/claude/cpp-acinstitut')
+R = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(R / 'herramientas'))
 MARCA = re.compile(r"^// ── (\S+) ──")
 def partes(texto):
@@ -41,7 +42,7 @@ def prepara(nombre, t, d):
         arch = {n: desp for n, desp, _ in tr}
         for n, _, tx in tr: (d / n).write_text(tx)
     else:
-        arch = {'prog.cpp': 0}; (d / 'prog.cpp').write_text(codigo)
+        arch = {'programa.cpp': 0}; (d / 'programa.cpp').write_text(codigo)
     ls = codigo.split('\n')
     defecto = [str(i + 1) for i, l in enumerate(ls) if re.search(r"=\s*default", l)]
     clases = sorted(set(re.findall(r"\b(?:class|struct)\s+(\w+)", codigo)))
@@ -72,12 +73,12 @@ def sin_rebotes(ps, codigo):
 def corre(nombre):
     t = json.load(open(R / 'datos' / 'trazas' / (nombre + '.json')))
     if not t['compilacion']['ok']: return None
-    d = pathlib.Path('/tmp/tj/p') / nombre
+    d = pathlib.Path(os.environ.get('TRUJAMAN_PRUEBAS', '/tmp/tj/p')) / nombre
     unis, cfg = prepara(nombre, t, d)
-    r = subprocess.run(['g++-15', '-std=c++23', '-g', '-O0', '-fcf-protection=full', '-fstack-protector-strong', '-fstack-clash-protection', '-fPIE', '-pie'] + unis + [str(R / 'lab' / 'trujaman.cpp'), '-o', 'prog', '-pthread'], cwd=d, capture_output=True, text=True)
+    r = subprocess.run(['g++-15', '-std=c++23', '-g', '-O0', '-fcf-protection=full', '-fstack-protector-strong', '-fstack-clash-protection', '-fPIE', '-pie'] + unis + [str(R / 'lab' / 'trujaman.cpp'), '-o', 'programa', '-pthread'], cwd=d, capture_output=True, text=True)
     if r.returncode: return 'no compila: ' + r.stderr[-500:]
     try:
-        r = subprocess.run(['./prog'], cwd=d, input=(cfg + '\n' + (t.get('entrada') or '')).encode(), capture_output=True, timeout=120)
+        r = subprocess.run(['./programa'], cwd=d, input=(cfg + '\n' + (t.get('entrada') or '')).encode(), capture_output=True, timeout=120)
     except subprocess.TimeoutExpired:
         return 'tiempo'
     out = r.stdout.decode('utf-8', 'replace')

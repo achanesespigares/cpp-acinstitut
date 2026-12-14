@@ -18,6 +18,7 @@
 // La configuración llega por la primera línea de la entrada estándar, que empieza por «#trujaman»; el resto de
 // la entrada es para el programa. Ver lee_config().
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cerrno>
 #include <cinttypes>
@@ -41,10 +42,14 @@
 #include <sys/user.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <ucontext.h>
 #include <unordered_map>
 #include <vector>
 
 // ── el montón: operator new y delete avisan, como vigia.cpp del libro ───────────────────────────────────
+// Como vigia.cpp, que el libro compila con -O1: así ocupan en la pila lo mismo y dejan los mismos restos.
+#pragma GCC push_options
+#pragma GCC optimize("O1")
 extern "C" __attribute__((noinline, used)) void rastro_evento(int tipo, void *p, std::size_t tam) { __asm__ volatile("" : : "r"(tipo), "r"(p), "r"(tam) : "memory"); }
 static void *tj_pide(std::size_t n) { void *p = std::malloc(n ? n : 1); if (!p) throw std::bad_alloc{}; rastro_evento(1, p, n); return p; }
 static void tj_suelta(void *p) noexcept { if (p) rastro_evento(2, p, 0); std::free(p); }
@@ -54,12 +59,15 @@ void operator delete(void *p) noexcept { tj_suelta(p); }
 void operator delete[](void *p) noexcept { tj_suelta(p); }
 void operator delete(void *p, std::size_t) noexcept { tj_suelta(p); }
 void operator delete[](void *p, std::size_t) noexcept { tj_suelta(p); }
+// la salida, sin búfer: en el hijo (el padre nunca vuelve del arranque), y en la pila de verdad, como vigia.cpp
+__attribute__((constructor)) static void tj_sin_bufer() { std::setvbuf(stdout, nullptr, _IONBF, 0); }
+#pragma GCC pop_options
 
 namespace tj {
 
 // El trujamán arranca en un constructor que corre antes que los objetos globales normales; los suyos se
 // construyen antes todavía (prioridad 101), y el constructor que lo pone en marcha va justo detrás (102).
-#define TJ_ANTES __attribute__((init_priority(101)))
+#define TJ_ANTES __attribute__((init_priority(102)))
 
 using u8 = uint8_t;
 using u64 = uint64_t;
@@ -158,6 +166,7 @@ static std::string base64(const Bytes &d) {
 struct Seccion { const u8 *p = nullptr; size_t n = 0; u64 addr = 0; };
 Bytes exe TJ_ANTES;
 std::map<std::string, Seccion> secciones TJ_ANTES;
+u64 imagen_fin = 0;   // dónde acaba lo que ocupa el ejecutable en memoria (sin sesgo)
 u64 sesgo = 0;   // dónde ha cargado el sistema el ejecutable (PIE)
 struct Simbolo { u64 dir, tam; std::string nombre; };
 std::vector<Simbolo> simbolos TJ_ANTES;   // las funciones del ejecutable (.symtab), ordenadas
@@ -220,6 +229,8 @@ static bool lee_elf() {
     while ((k = std::fread(buf, 1, sizeof buf, f)) > 0) exe.insert(exe.end(), buf, buf + k);
     std::fclose(f);
     auto *eh = (const Elf64_Ehdr *)exe.data();
+    auto *ph = (const Elf64_Phdr *)(exe.data() + eh->e_phoff);
+    for (int i = 0; i < eh->e_phnum; i++) if (ph[i].p_type == PT_LOAD) imagen_fin = std::max<u64>(imagen_fin, ph[i].p_vaddr + ph[i].p_memsz);
     auto *sh = (const Elf64_Shdr *)(exe.data() + eh->e_shoff);
     const char *nombres = (const char *)exe.data() + sh[eh->e_shstrndx].sh_offset;
     for (int i = 0; i < eh->e_shnum; i++) {
@@ -672,6 +683,38 @@ static Donde donde(u64 pc) {
     return w;
 }
 
+// las variables globales y estáticas del programa (su dirección sin sesgo y su tamaño): su memoria viaja en
+// cada paso; la del resto del ejecutable (la biblioteca, el propio trujamán) no
+std::vector<std::pair<u64, size_t>> globales TJ_ANTES;
+static size_t tam_tipo(u64 tr, int hondo = 0) {
+    for (int k = 0; k < 16 && tr && dies.count(tr) && hondo < 8; k++) {
+        const Die &x = dies[tr];
+        if (x.a(0x0b)) return (size_t)x.num(0x0b);   // DW_AT_byte_size
+        if (x.tag == 0x01) {                          // array
+            size_t n = 1;
+            for (u64 h : x.hijos) { const Die &c = dies[h]; if (c.tag == DW_TAG_subrange_type) n *= c.a(0x37) ? (size_t)c.num(0x37) : c.a(0x2f) ? (size_t)c.num(0x2f) + 1 : 0; }
+            return n * tam_tipo(x.ref(0x49), hondo + 1);
+        }
+        tr = x.ref(0x49);
+    }
+    return 0;
+}
+static void busca_globales() {
+    std::set<u64> vistas;
+    for (auto &[off, d] : dies) {
+        if (d.tag != DW_TAG_variable) continue;
+        auto *loc = d.a(DW_AT_location);
+        if (!loc || loc->v.clase != V_BLOQUE || loc->v.bloque.size() != 9 || loc->v.bloque[0] != 0x03) continue;   // DW_OP_addr
+        u64 dir; std::memcpy(&dir, loc->v.bloque.data() + 1, 8);
+        const Die *o = d.ref(DW_AT_specification) ? die(d.ref(DW_AT_specification)) : &d;
+        u64 tr = d.ref(0x49) ? d.ref(0x49) : o ? o->ref(0x49) : 0;
+        size_t n = tam_tipo(tr);
+        if (!n || n > 65536 || vistas.count(dir)) continue;
+        vistas.insert(dir);
+        globales.push_back({dir, n});
+    }
+}
+
 static void busca_funciones() {
     for (auto &[off, d] : dies) {
         if (d.tag != DW_TAG_subprogram || !d.a(DW_AT_low_pc)) continue;
@@ -687,7 +730,10 @@ static void busca_funciones() {
         f.nombre = ln.empty() ? nombre_cualificado(o) : desenreda(ln);
         f.lambda = o->str(DW_AT_name) == "operator()" && dies.count(o->padre) && die(o->padre)->str(DW_AT_name).empty();
         // la línea de la definición (la suya, o la de la declaración), en su archivo
-        const Die *dd = d.a(DW_AT_decl_line) ? &d : o;
+        // el primero de la cadena (abstract_origin, specification) que tiene línea: la de la definición
+        const Die *dd = &d;
+        for (int k = 0; k < 4 && dd && !dd->a(DW_AT_decl_line); k++) { u64 r = dd->ref(DW_AT_abstract_origin); if (!r) r = dd->ref(DW_AT_specification); dd = r ? die(r) : nullptr; }
+        if (!dd) dd = o;
         int dl = (int)dd->num(DW_AT_decl_line);
         const Tabla *tc = nullptr;
         u64 cu = off; while (dies.count(cu) && dies[cu].tag != DW_TAG_compile_unit) cu = dies[cu].padre;
@@ -825,6 +871,8 @@ static void lee_salida() {
 
 // lo que vigila el trujamán sin parar: el montón, las excepciones, los constructores y destructores
 enum { B_ENTRADA, B_VIGIA, B_LANZA, B_RECOGE, B_ANTES, B_DESPUES, B_VUELTA, B_TEMPORAL };
+struct Marco { const Funcion *f; u64 pc, rbp, cfa; int linea; };
+static std::vector<Marco> marcos();
 struct Vigilado { int tipo; std::string que, clase, especial; u64 vuelta = 0; u64 marco_cfa = 0; std::string funcion; u64 fdie = 0; bool para = false; };
 std::multimap<u64, Vigilado> vigilados TJ_ANTES;
 u64 dir_vigia = 0, dir_lanza = 0, dir_recoge = 0;
@@ -879,6 +927,9 @@ static bool al_llegar_a(u64 pc) {
                     }
                     break;
                 }
+            // dónde se lanza: el primer marco del programa
+            auto ms = marcos();
+            if (!ms.empty()) { o.raw(",\"linea\":"); o.num(ms[0].linea); o.raw(",\"f\":"); o.unum(ms[0].f->die); }
             o.raw("}");
             eventos.push_back(o.s);
             en_vuelo.push_back(clase + "|" + std::to_string(obj));
@@ -910,7 +961,7 @@ static bool al_llegar_a(u64 pc) {
                 borrar.push_back(it);
             } else if (r.rsp == v.marco_cfa) {
                 Salida o; o.raw("{\"funcion\":"); o.str(v.funcion); o.raw(",\"f\":"); o.unum(v.fdie);
-                o.raw(",\"rax\":"); o.unum(r.rax); o.raw(",\"rdx\":"); o.unum(r.rdx);
+                o.raw(",\"rax\":"); o.hex((const u8 *)&r.rax, 8); o.raw(",\"rdx\":"); o.hex((const u8 *)&r.rdx, 8);
                 user_fpregs_struct fp{}; ptrace(PTRACE_GETFPREGS, hijo, 0, &fp);
                 o.raw(",\"xmm0\":"); o.hex((const u8 *)fp.xmm_space, 16); o.raw("}");
                 vuelve_paso = o.s;
@@ -1037,8 +1088,6 @@ static bool next() {
 }
 
 // ── la pila: los marcos (por la cadena de rbp) ───────────────────────────────────────────────────────────
-struct Marco { const Funcion *f; u64 pc, rbp, cfa; int linea; };
-
 // En el prólogo de una función (endbr64; push %rbp; mov %rsp,%rbp) el marco aún no está hecho: la vuelta
 // se lee de rsp. Vale también para las funciones de las bibliotecas, solo en su primera instrucción.
 struct Prologo { bool en = false; u64 vuelta = 0, marco = 0, rsp_tras = 0; };
@@ -1059,6 +1108,54 @@ static Prologo prologo(u64 pc_, u64 rsp) {
     else if (tras_mov && pc_ >= tras_push && pc_ < tras_mov) { w.en = true; w.vuelta = palabra(rsp + 8); w.marco = rsp; w.rsp_tras = rsp + 16; }
     return w;
 }
+// ¿Hay una instrucción call justo antes de esta dirección? (call rel32, call *reg, call *[reg+d], call *[rip+d])
+static bool tras_llamada(u64 ret) {
+    u8 b[8] = {0}; lee(ret - 7, b, 7);   // b[7 - k] es el byte en ret - k
+    auto en = [&](int k) { return b[7 - k]; };
+    if (en(5) == 0xE8) return true;
+    if (en(2) == 0xFF && (en(1) & 0xF8) == 0xD0) return true;
+    if (en(3) == 0xFF && (en(2) & 0xF8) == 0x50) return true;
+    if (en(3) == 0x41 && en(2) == 0xFF && (en(1) & 0xF8) == 0xD0) return true;
+    if (en(6) == 0xFF && (en(5) == 0x15 || (en(5) & 0xF8) == 0x90)) return true;
+    return false;
+}
+// Cuánto hay entre el rbp de una función del programa y su rsp en el cuerpo: endbr64; push rbp; mov rbp,rsp;
+// push de registros; sub rsp,N. Sin ese prólogo, -1.
+static long hueco_del_cuerpo(const Funcion *f) {
+    u8 b[40] = {0}; lee(f->desde + sesgo, b, sizeof b);
+    size_t i = 0;
+    if (b[0] == 0xF3 && b[1] == 0x0F && b[2] == 0x1E && b[3] == 0xFA) i = 4;
+    if (b[i] != 0x55 || b[i + 1] != 0x48 || b[i + 2] != 0x89 || b[i + 3] != 0xE5) return -1;
+    i += 4;
+    long h = 0;
+    while (i + 1 < sizeof b) {
+        if (b[i] >= 0x50 && b[i] <= 0x57) { h += 8; i += 1; }
+        else if (b[i] == 0x41 && b[i + 1] >= 0x50 && b[i + 1] <= 0x57) { h += 8; i += 2; }
+        else break;
+    }
+    if (i + 3 < sizeof b && b[i] == 0x48 && b[i + 1] == 0x83 && b[i + 2] == 0xEC) h += b[i + 3];
+    else if (i + 6 < sizeof b && b[i] == 0x48 && b[i + 1] == 0x81 && b[i + 2] == 0xEC) { int32_t n; std::memcpy(&n, b + i + 3, 4); h += n; }
+    return h;
+}
+// Parado dentro de una biblioteca que no guarda rbp (abort, tras un free doble): la función del programa que
+// la llamó es la de la primera dirección de vuelta a ella que hay en la pila, y su rbp sale de su prólogo
+// (como la encuentra gdb con la información de desenrollar de la biblioteca)
+static bool desde_biblioteca(u64 rsp, u64 &pc_, u64 &rbp) {
+    for (u64 a = rsp; a < rsp + (1 << 16); a += 8) {
+        u64 v = palabra(a);
+        if (!del_programa(v) || !tras_llamada(v)) continue;
+        const Funcion *f = funcion_en(v - sesgo);
+        if (!f) continue;
+        long h = hueco_del_cuerpo(f);
+        if (h < 0) continue;
+        u64 m = a + 8 + (u64)h;
+        u64 sig = palabra(m), vu = palabra(m + 8);
+        if (sig <= m || !tras_llamada(vu)) continue;
+        pc_ = v; rbp = m;
+        return true;
+    }
+    return false;
+}
 static std::vector<Marco> marcos() {
     std::vector<Marco> out;
     auto r = regs();
@@ -1074,6 +1171,7 @@ static std::vector<Marco> marcos() {
                 pc_ = w.vuelta; primero = false;
                 continue;
             }
+            if (!f && desde_biblioteca(r.rsp, pc_, rbp)) { primero = false; continue; }
         }
         int l = f ? donde((primero ? pc_ : pc_ - 1) - sesgo).linea : 0;
         if (l > 0) {
@@ -1089,23 +1187,68 @@ static std::vector<Marco> marcos() {
 }
 
 // ── la memoria de cada paso: lo que ha cambiado desde el anterior ───────────────────────────────────────
-std::map<u64, Bytes> visto TJ_ANTES;   // trozo (dirección) → bytes del paso anterior
+// los textos de .rodata a los que apunta algo (un const char*, una string_view de un literal): solo esos
+// trozos viajan, no la sección entera
+std::set<u64> a_rodata TJ_ANTES;
+static u64 fin_constante(u64 w);
+static void apunta_a_rodata(const Bytes &b);
+std::map<u64, Bytes> textos TJ_ANTES;   // lo leído de cada una, al verla por primera vez
+// cada texto, hasta su 0 (como mucho 400 bytes, y al menos 32: un source_location son punteros y números)
+static Bytes trozo_constante(u64 d) {
+    Bytes b = lee(d, 400);
+    if (b.empty()) b = lee(d, std::min<u64>(400, fin_constante(d) - d));
+    size_t k = 0; while (k < b.size() && b[k]) k++;
+    if (k < b.size()) k++;
+    b.resize(std::min(b.size(), std::max<size_t>(k, 32)));
+    return b;
+}
+static void lee_textos() {
+    // lo que señalan los 32 primeros bytes de cada uno también viaja (un nivel)
+    for (int vuelta = 0; vuelta < 2; vuelta++) {
+        std::vector<u64> nuevas;
+        for (u64 d : a_rodata) if (!textos.count(d)) nuevas.push_back(d);
+        for (u64 d : nuevas) {
+            Bytes b = trozo_constante(d);
+            textos[d] = b;
+            if (vuelta == 0) { b.resize(std::min<size_t>(32, b.size())); apunta_a_rodata(b); }
+        }
+    }
+}
+// .rodata y .data.rel.ro (lo constante que lleva punteros, como el de un source_location)
+static bool constante(u64 w) {
+    for (const char *n : {".rodata", ".data.rel.ro", ".data"}) { auto &s = secciones[n]; if (s.n && w >= s.addr + sesgo && w < s.addr + sesgo + s.n) return true; }
+    return false;
+}
+static u64 fin_constante(u64 w) {
+    for (const char *n : {".rodata", ".data.rel.ro", ".data"}) { auto &s = secciones[n]; if (s.n && w >= s.addr + sesgo && w < s.addr + sesgo + s.n) return s.addr + sesgo + s.n; }
+    return w;
+}
+static void apunta_a_rodata(const Bytes &b) {
+    for (size_t i = 0; i + 8 <= b.size(); i += 8) {
+        u64 w; std::memcpy(&w, b.data() + i, 8);
+        if (constante(w)) a_rodata.insert(w);
+    }
+}
+// lo que sabe ya el laboratorio de la memoria (lo mismo que su Memoria de trujaman.mjs: lo no enviado es 0)
+std::unordered_map<u64, std::array<u8, 4096>> sombra TJ_ANTES;
 static void memoria(Salida &o, const std::vector<std::pair<u64, size_t>> &trozos) {
     o.raw("[");
     bool primero = true;
     for (auto [d, n] : trozos) {
         Bytes b = lee(d, n);
         if (b.empty()) continue;
-        auto &v = visto[d];
-        if (v == b) continue;
-        // solo los tramos que cambian, de 16 en 16 bytes
-        for (size_t i = 0; i < b.size(); i += 64) {
-            size_t k = std::min<size_t>(64, b.size() - i);
-            if (v.size() >= i + k && std::memcmp(v.data() + i, b.data() + i, k) == 0) continue;
+        // de 64 en 64 bytes (alineados), solo lo que cambia respecto a lo que ya se ha enviado
+        for (u64 a = d & ~63ull; a < d + b.size(); a += 64) {
+            u64 x0 = std::max(a, d), x1 = std::min(a + 64, d + (u64)b.size());
+            bool cambia = false;
+            for (u64 x = x0; x < x1; x++) {
+                auto &pg = sombra[x >> 12];
+                if (pg[x & 4095] != b[x - d]) { cambia = true; pg[x & 4095] = b[x - d]; }
+            }
+            if (!cambia) continue;
             if (!primero) o.raw(","); primero = false;
-            o.raw("["); o.unum(d + i); o.raw(","); o.hex(b.data() + i, k); o.raw("]");
+            o.raw("["); o.unum(x0); o.raw(","); o.hex(b.data() + (x0 - d), x1 - x0); o.raw("]");
         }
-        v = b;
     }
     o.raw("]");
 }
@@ -1121,6 +1264,13 @@ static void guarda() {
     for (auto &m : ms) ultima_pila.push_back(m.f->die);
     lee_salida();
     auto r = regs();
+    // como el FinishBreakpoint de gdb (out_of_scope): si el marco de la función ya no está en la pila
+    // (una excepción lo ha deshecho sin pasar por su ret), lo que se esperaba a su vuelta ya no llegará
+    for (auto it = vigilados.begin(); it != vigilados.end();) {
+        if (it->second.tipo == B_VUELTA && r.rsp > it->second.marco_cfa - 16) it = vigilados.erase(it); else ++it;
+    }
+    { std::set<u64> siguen; for (auto &[d, v] : vigilados) siguen.insert(d);
+      for (auto it = puestos.begin(); it != puestos.end();) { if (!siguen.count(it->first)) it = puestos.erase(it); else ++it; } }
     Salida o;
     o.raw(npasos ? ",{" : "{");
     o.raw("\"linea\":"); o.num(ms[0].linea);
@@ -1150,10 +1300,23 @@ static void guarda() {
     // la memoria: la pila (desde rsp hasta el marco de main), los bloques vivos del montón y los datos
     std::vector<std::pair<u64, size_t>> trozos;
     u64 tope = ms.back().cfa + 16;
-    if (tope > r.rsp && tope - r.rsp < (8u << 20)) trozos.push_back({r.rsp & ~63ull, (size_t)(tope - (r.rsp & ~63ull))});
-    for (u64 d : orden_monton) if (monton[d].second) trozos.push_back({d, (size_t)std::min<u64>(monton[d].first, 4096)});
-    for (const char *sec : {".data", ".bss"}) { auto &s = secciones[sec]; if (s.n && s.n < (1 << 16)) trozos.push_back({s.addr + sesgo, s.n}); }
+    // desde 128 bytes por debajo de rsp: una función que no llama a nadie guarda ahí sus variables (zona roja)
+    u64 abajo_pila = (r.rsp - 128) & ~63ull;
+    if (tope > r.rsp && tope - r.rsp < (8u << 20)) trozos.push_back({abajo_pila, (size_t)(tope - abajo_pila)});
+    for (u64 d : orden_monton) if (monton[d].second) trozos.push_back({d, (size_t)std::min<u64>(monton[d].first, 16384)});
+    // también los liberados: malloc escribe en ellos (sus listas), y gdb lee eso si algo los sigue señalando
+    for (u64 d : orden_monton) if (!monton[d].second) trozos.push_back({d, (size_t)std::min<u64>(monton[d].first, 4096)});
+    for (auto [d, n] : globales) trozos.push_back({d + sesgo, n});
     o.raw(",\"memoria\":"); memoria(o, trozos);
+    // los textos de .rodata que señalan las variables: se miran los marcos del programa (no los de la
+    // biblioteca, que llevan tablas suyas), los bloques vivos y las globales
+    {
+        u64 abajo = r.rsp - 128;
+        for (auto &m : ms) { if (m.cfa > abajo && m.cfa - abajo < (1u << 20)) apunta_a_rodata(lee(abajo, m.cfa - abajo)); abajo = m.cfa; }
+        for (u64 d : orden_monton) if (monton[d].second) apunta_a_rodata(lee(d, (size_t)std::min<u64>(monton[d].first, 16384)));
+        for (auto [d, n] : globales) apunta_a_rodata(lee(d + sesgo, n));
+        lee_textos();
+    }
     o.raw("}");
     pasos.raw(o.s);
     npasos++;
@@ -1207,9 +1370,14 @@ static void un_paso() {
 }
 
 // ── poner en marcha ──────────────────────────────────────────────────────────────────────────────────────
+// re.sub(r"<.*>", "", t) de rastro_gdb.py: del primer «<» al último «>»; sin «>» detrás, nada
+static std::string sin_angulos(const std::string &t) {
+    auto lt = t.find('<'), gt = t.rfind('>');
+    if (lt == std::string::npos || gt == std::string::npos || gt < lt) return t;
+    return t.substr(0, lt) + t.substr(gt + 1);
+}
 static std::string base_clase(const std::string &clase) {
-    std::string b; int nivel = 0;
-    for (char c : clase) { if (c == '<') nivel++; else if (c == '>') nivel--; else if (!nivel) b += c; }
+    std::string b = sin_angulos(clase);
     auto k = b.rfind("::"); return k == std::string::npos ? b : b.substr(k + 2);
 }
 // «std::vector<int, A>::~vector()» → («std::vector<int, A>», «~vector»)
@@ -1224,7 +1392,7 @@ static std::string especial_de(const std::string &n) {
     auto par = n.find('('); if (par == std::string::npos) return "";
     auto [clase, metodo] = partes_de(n);
     std::string b = base_clase(clase);
-    std::string m = metodo; auto lt = m.find('<'); if (lt != std::string::npos) m = m.substr(0, lt);
+    std::string m = sin_angulos(metodo);
     if (m != b && m != "operator=") return "";
     std::string arg = n.substr(par + 1); arg = arg.substr(0, arg.rfind(')'));
     std::string sin; for (char c : arg) if (c != ' ') sin += c;
@@ -1264,7 +1432,7 @@ static void vigila_vidas() {
                 std::string nombre = destino(dst);
                 auto [clase, metodo] = partes_de(nombre);
                 std::string b = base_clase(clase);
-                std::string m = metodo; auto lt = m.find('<'); if (lt != std::string::npos) m = m.substr(0, lt);
+                std::string m = sin_angulos(metodo);
                 std::string que = !m.empty() && m[0] == '~' ? "muere" : (!b.empty() && m == b) ? "nace" : "";
                 if (!que.empty() && b != "allocator" && b != "new_allocator" && b != "basic_format_string" && b != "initializer_list" && !ya.count(p)) {
                     ya.insert(p);
@@ -1279,10 +1447,17 @@ static void vigila_vidas() {
     }
 }
 
+// la primera línea de la entrada, leída antes de partirse en dos sin pedir memoria: el montón del programa
+// tiene que empezar como empezaría sin el trujamán (si no, malloc reparte otros huecos)
+char linea_config[8192];
+static void lee_linea_config() {
+    size_t k = 0; char c;
+    while (k + 1 < sizeof linea_config && read(0, &c, 1) == 1 && c != '\n') linea_config[k++] = c;
+    linea_config[k] = 0;
+}
 static void lee_config() {
     // «#trujaman archivos=a.cpp:0;b.h:3 sin_entrar=x;y max=1500 default=12;40 clases=Color;Sala»
-    std::string l; char c;
-    while (read(0, &c, 1) == 1 && c != '\n') l += c;
+    std::string l = linea_config;
     if (l.rfind("#trujaman", 0) != 0) return;
     size_t i = 9;
     while (i < l.size()) {
@@ -1305,7 +1480,8 @@ static void lee_config() {
 static void escribe_dies(Salida &o) {
     std::set<u64> quiero, hechos;
     std::vector<u64> cola;
-    auto pide = [&](u64 off) { if (off && !quiero.count(off) && dies.count(off)) { quiero.insert(off); cola.push_back(off); } };
+    // quiero: lo que se escribe; hechos: lo que ya se ha mirado por dentro (un padre se escribe sin mirarlo)
+    auto pide = [&](u64 off) { if (off && !hechos.count(off) && dies.count(off)) { hechos.insert(off); quiero.insert(off); cola.push_back(off); } };
     for (auto &f : funciones) {
         pide(f.die);
         const Die *o_ = origen(die(f.die)); if (o_) pide(o_->off);
@@ -1334,6 +1510,21 @@ static void escribe_dies(Salida &o) {
         if (!primero) o.raw(","); primero = false;
         o.raw("\""); o.unum(off); o.raw("\":{\"t\":"); o.num(d.tag);
         if (d.padre) { o.raw(",\"p\":"); o.unum(d.padre); }
+        u64 cu = d.padre; while (cu && dies.count(cu) && dies[cu].tag != DW_TAG_compile_unit) cu = dies[cu].padre;
+        if (d.tag == DW_TAG_lexical_block || (d.tag == DW_TAG_subprogram && (d.a(DW_AT_low_pc) || d.a(0x55)))) {
+            // sus tramos de código (sin sesgo), ya resueltos (DW_AT_ranges incluido)
+            o.raw(",\"rg\":[");
+            bool p1 = true;
+            for (auto [a, b] : rangos(d, dies.count(cu) ? dies[cu].num(DW_AT_low_pc) : 0)) { if (!p1) o.raw(","); p1 = false; o.raw("["); o.unum(a); o.raw(","); o.unum(b); o.raw("]"); }
+            o.raw("]");
+        }
+        if (d.a(DW_AT_decl_line)) {
+            // la línea de la declaración en el listado del lector (la del archivo si no es del programa)
+            const Tabla *tc = nullptr;
+            for (auto &t : tablas) if (t.cu == cu) tc = &t;
+            int k = tc && d.a(0x3a) ? desplazamiento(tc, (uint32_t)d.num(0x3a)) : -1;
+            o.raw(",\"L\":"); o.num((int)d.num(DW_AT_decl_line) + std::max(k, 0));
+        }
         for (auto &x : d.atr) {
             if (x.at == DW_AT_sibling || x.at == DW_AT_decl_column) continue;
             o.raw(",\""); o.num(x.at); o.raw("\":");
@@ -1349,6 +1540,7 @@ static void escribe_dies(Salida &o) {
 }
 
 [[noreturn]] static void trujaman(int fd_salida) {
+    lee_config();
     VER = getenv("TJ_VER") != nullptr;
     if (!lee_elf()) _exit(97);
     auto *info = &secciones[".debug_info"];
@@ -1360,6 +1552,7 @@ static void escribe_dies(Salida &o) {
     ordena_filas();
     busca_en_linea();
     busca_funciones();
+    busca_globales();
     if (VER) {
         for (u64 u : unidades) std::fprintf(stderr, "unidad %s\n", dies[u].str(DW_AT_name).c_str());
         for (auto &t : tablas) std::fprintf(stderr, "tabla cu=%lu filas=%zu\n", (unsigned long)t.cu, t.filas.size());
@@ -1407,6 +1600,8 @@ static void escribe_dies(Salida &o) {
     }
     // la señal: si llega en una función que aún no se ha enseñado, se enseña ese momento
     int sen = estado == E_SENAL ? senal : 0;
+    int linea_senal = 0;
+    if (sen) { auto ms = marcos(); if (!ms.empty()) linea_senal = ms[0].linea; }
     if (sen && !hilos) {
         std::vector<u64> ahora;
         for (auto &m : marcos()) ahora.push_back(m.f->die);
@@ -1418,7 +1613,7 @@ static void escribe_dies(Salida &o) {
     lee_salida();
 
     Salida o;
-    o.raw("{\"version\":1,\"sesgo\":"); o.unum(sesgo);
+    o.raw("{\"version\":1,\"sesgo\":"); o.unum(sesgo); o.raw(",\"imagen\":"); o.unum(imagen_fin);
     o.raw(",\"funciones\":[");
     for (size_t i = 0; i < funciones.size(); i++) {
         auto &f = funciones[i];
@@ -1434,12 +1629,25 @@ static void escribe_dies(Salida &o) {
     o.raw("],\"filas\":[");
     // las filas del programa (dirección, línea del listado, archivo del programa): para la llave final de cada función
     { bool pr = true; for (auto &x : filas) { if (x.f.fin) continue; int d = desplazamiento(x.t, x.f.archivo); if (d < 0) continue; if (!pr) o.raw(","); pr = false; o.raw("["); o.unum(x.f.dir); o.raw(","); o.num(d + (int)x.f.linea); o.raw("]"); } }
-    o.raw("],\"rodata\":");
-    { auto &s = secciones[".rodata"]; if (s.n && s.n < (1 << 20)) { o.raw("["); o.unum(s.addr + sesgo); o.raw(","); o.hex(s.p, s.n); o.raw("]"); } else o.raw("null"); }
+    o.raw("],\"rodata\":[");
+    {
+        bool pr = true; u64 hasta = 0, ini = 0; Bytes junto;
+        auto suelta = [&]() { if (junto.empty()) return; if (!pr) o.raw(","); pr = false; o.raw("["); o.unum(ini); o.raw(","); o.hex(junto.data(), junto.size()); o.raw("]"); junto.clear(); };
+        for (auto &[d, b] : textos) {
+            if (!junto.empty() && d <= hasta) {
+                if (d + b.size() > hasta) { junto.insert(junto.end(), b.begin() + (hasta - d), b.end()); hasta = d + b.size(); }
+                continue;
+            }
+            suelta();
+            ini = d; hasta = d + b.size(); junto = b;
+        }
+        suelta();
+    }
+    o.raw("]");
     o.raw(",\"dies\":"); escribe_dies(o);
     o.raw(",\"pasos\":["); o.raw(pasos.s); o.raw("]");
     o.raw(",\"fin\":{\"estado\":"); o.str(estado == E_ACABADO ? "acaba" : sen ? "senal" : "otro");
-    o.raw(",\"codigo\":"); o.num(codigo_salida); o.raw(",\"senal\":"); o.num(sen);
+    o.raw(",\"codigo\":"); o.num(codigo_salida); o.raw(",\"senal\":"); o.num(sen); o.raw(",\"linea\":"); o.num(linea_senal);
     o.raw(",\"eventos\":["); o.raw(final_eventos); o.raw("]");
     o.raw(",\"hilos\":"); o.raw(hilos ? "true" : "false");
     o.raw(",\"cortado\":"); o.raw(cortado ? "true" : "false"); o.raw("}");
@@ -1455,33 +1663,67 @@ static void escribe_dies(Salida &o) {
 
 }  // namespace tj
 
-// antes que nada del programa: el trujamán se queda en el padre; el hijo sigue y es el programa
-__attribute__((constructor(102))) static void trujaman_empieza(int argc, char **argv, char **envp) {
-    (void)argc; (void)envp;
+// Lo que hay en la pila antes de que el trujamán haga nada: el hijo lo repone antes de seguir, y así las
+// variables sin iniciar del programa encuentran los mismos restos que sin el trujamán (y que con gdb).
+static const unsigned long TJ_FOTO = 1 << 16;
+alignas(64) static unsigned char tj_foto[TJ_FOTO];
+static unsigned char *tj_foto_base, *tj_foto_fin, *tj_rsp_arranque;
+static inline unsigned char *tj_rsp() { unsigned char *r; __asm__ volatile("mov %%rsp, %0" : "=r"(r)); return r; }
+__attribute__((constructor(101))) static void tj_foto_pila() {
+    // hasta donde llega este marco, sin llamar a nada (una llamada escribiría justo debajo)
+    unsigned char *fin = tj_rsp();
+    tj_foto_fin = fin; tj_foto_base = fin - TJ_FOTO;
+    for (unsigned long i = 0; i < TJ_FOTO; i += 8) *(volatile unsigned long *)(tj_foto + i) = *(volatile unsigned long *)(tj_foto_base + i);
+}
+
+// El trabajo de arranque corre en una pila aparte: así no deja en la pila de verdad restos que el programa
+// encontraría luego en sus variables sin iniciar (gdb no deja ninguno, y esos restos se ven en la traza).
+static char **tj_argv;
+static ucontext_t tj_vuelta, tj_aparte;
+alignas(64) static char tj_pila_aparte[1 << 18];
+
+static void trujaman_arranca() {
     if (!getenv("TRUJAMAN_SIN_AZAR")) {
         // como gdb (set disable-randomization on): la misma memoria en cada ejecución
         personality(ADDR_NO_RANDOMIZE);
         setenv("TRUJAMAN_SIN_AZAR", "1", 1);
-        execv("/proc/self/exe", argv);
+        execv("/proc/self/exe", tj_argv);
     }
     unsetenv("TRUJAMAN_SIN_AZAR");
     int tubo[2];
     if (pipe(tubo) != 0) return;
     int real = dup(1);
     // la configuración, antes de partirse: así el hijo lee de la entrada lo que es suyo
-    tj::lee_config();
+    tj::lee_linea_config();
     pid_t h = fork();
     if (h == 0) {
         close(tubo[0]);
         dup2(tubo[1], 1); dup2(tubo[1], 2); close(tubo[1]); close(real);
-        std::setvbuf(stdout, nullptr, _IONBF, 0);
+        // la pila de verdad, como estaba, hasta el marco del constructor que espera la vuelta a ella
+        if (tj_foto_base) {
+            unsigned char *hasta = tj_foto_fin < tj_rsp_arranque ? tj_foto_fin : tj_rsp_arranque;
+            if (hasta > tj_foto_base) std::memcpy(tj_foto_base, tj_foto, (size_t)(hasta - tj_foto_base));
+        }
         ptrace(PTRACE_TRACEME, 0, 0, 0);
         raise(SIGSTOP);
-        return;
+        return;   // uc_link: de vuelta a la pila de verdad, y el programa sigue
     }
     close(tubo[1]);
     fcntl(tubo[0], F_SETFL, O_NONBLOCK);
     tj::pipe_salida = tubo[0];
     tj::hijo = h;
     tj::trujaman(real);
+}
+
+// antes que nada del programa: el trujamán se queda en el padre; el hijo sigue y es el programa
+__attribute__((constructor(103))) static void trujaman_empieza(int argc, char **argv, char **envp) {
+    (void)argc; (void)envp;
+    tj_argv = argv;
+    getcontext(&tj_aparte);
+    tj_aparte.uc_stack.ss_sp = tj_pila_aparte;
+    tj_aparte.uc_stack.ss_size = sizeof tj_pila_aparte;
+    tj_aparte.uc_link = &tj_vuelta;
+    makecontext(&tj_aparte, trujaman_arranca, 0);
+    tj_rsp_arranque = tj_rsp();
+    swapcontext(&tj_vuelta, &tj_aparte);
 }
