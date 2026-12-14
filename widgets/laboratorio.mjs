@@ -222,9 +222,8 @@ export async function compilaYEjecuta(codigo, entrada, fetcher = fetch, intentos
 
 // La primera línea de la entrada es para el trujamán: dónde empieza cada archivo en el listado, en qué funciones
 // no se entra, qué líneas tienen «= default» y qué clases son del programa (como prepara en lab/comparar_paradas.py).
-// En Compiler Explorer, el archivo con main se llama example.cpp.
 export function configTrujaman(codigo, prep, sinEntrar = []) {
-  const arch = Object.entries(prep.desp).map(([n, d]) => (n === prep.principal ? "example.cpp" : n) + ":" + d);
+  const arch = Object.entries(prep.desp).map(([n, d]) => n + ":" + d);
   const ls = codigo.split("\n");
   const defecto = ls.map((l, i) => /=\s*default/.test(l) ? String(i + 1) : null).filter(Boolean);
   const clases = [...new Set([...codigo.matchAll(/\b(?:class|struct)\s+(\w+)/g)].map(m => m[1]))].sort();
@@ -235,10 +234,14 @@ export function configTrujaman(codigo, prep, sinEntrar = []) {
   return c;
 }
 
+// El trujamán va como archivo principal (Compiler Explorer lo llama example.cpp y lo pone el último en la orden) y
+// los del programa, con su nombre, en el orden de siempre. Así, cuando el programa y el trujamán usan la misma
+// función de la biblioteca (vector<int>::operator[], por ejemplo), el enlazador se queda con la del programa,
+// como sin el trujamán: un assert de la biblioteca escribe lo mismo.
 export function cuerpoTrujaman(prep, entrada, fuente, config) {
   const otros = prep.unidades.filter(u => u !== prep.principal);
-  return { source: prep.source, lang: "c++", files: prep.files.concat([{ filename: "trujaman.cpp", contents: fuente }]), allowStoreCodeDebug: true,
-    options: { userArguments: [OPCIONES, COMO_UBUNTU, "-g", "-O0", "-w", "-fdiagnostics-color=never", ...otros, "trujaman.cpp"].join(" "),
+  return { source: fuente, lang: "c++", files: [{ filename: prep.principal, contents: prep.source }].concat(prep.files), allowStoreCodeDebug: true,
+    options: { userArguments: [OPCIONES, COMO_UBUNTU, "-g", "-O0", "-w", "-fdiagnostics-color=never", ...otros, prep.principal].join(" "),
       compilerOptions: { skipAsm: true, executorRequest: true }, filters: { execute: true },
       executeParameters: { args: [], stdin: config + "\n" + (entrada || "") }, tools: [], libraries: [] } };
 }

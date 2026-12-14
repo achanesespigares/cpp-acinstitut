@@ -40,6 +40,8 @@ Compiler Explorer no usa Ubuntu, como el libro, y guarda la biblioteca de C++ en
 
 Para comprobarlo, cada programa del libro se ha ejecutado por este mismo camino y se ha comparado con lo que guardó el libro: si compila, cada error y cada aviso con su línea y sus columnas, el mensaje entero de GCC, lo que escribe el programa y cómo acaba. Coinciden los 155. En los programas con hilos, la salida puede cambiar de una ejecución a otra, porque cada vez se reparten los turnos de otra manera. En ellos se ha comparado solo la compilación.
 
+El trujamán se ha comprobado igual. Cada programa del libro que compila y no tiene hilos, 124 en total, se ha dibujado por este mismo camino y se ha comparado su traza con la de gdb, paso a paso y dato a dato: la línea de cada paso, cada función de la pila con sus variables, cada bloque del montón, cada objeto que nace o muere y lo que escribe el programa. Coinciden en 116. En los otros 8, lo único distinto es lo que el programa encuentra en memoria que no ha iniciado. Eso que había allí depende de la máquina, de su biblioteca de C y hasta de cuánto ocupa la lista de variables de entorno, y cambia de un ordenador a otro. El dibujo enseña lo que de verdad encontró tu programa al ejecutarse en Compiler Explorer.
+
 ## 2 · En Compiler Explorer
 
 El botón **Abrir en Compiler Explorer** lleva tu programa a su página, con GCC 15.2 y las opciones del libro. Allí ves además el código máquina que sale de cada línea, y puedes probar otros compiladores (Clang, MSVC, versiones anteriores de GCC) para comparar. Un programa de varios archivos llega como un proyecto, con un archivo en cada pestaña. Allí, el que tiene `main` se llama `example.cpp`, porque es el nombre que Compiler Explorer da siempre al archivo principal.
