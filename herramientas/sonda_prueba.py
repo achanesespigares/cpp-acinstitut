@@ -77,7 +77,7 @@ def paradas(texto, fuente):
     for l in texto.split("\n"):
         if l.startswith("@@P "):
             xs = l.split()
-            out.append((len(xs) - 2, int(xs[1]), xs[2].split(":")[0] if len(xs) > 2 else ""))
+            out.append((len(xs) - 3, int(xs[1]), xs[3].split(":")[0] if len(xs) > 3 else ""))
     ls = fuente.split("\n")
     ini = next((i for i, l in enumerate(ls) if l.startswith("int main(")), None)
     if ini is not None:

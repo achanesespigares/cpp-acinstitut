@@ -21,11 +21,14 @@
 //
 // Lo que escribe (una línea por registro, todas empiezan por "@@"):
 //   @@T {…}                       una vez: las funciones, sus variables y los tipos (JSON)
-//   @@P linea  f:cfa:linea:n …    una parada: la línea y la pila, de dentro afuera (función, marco, línea, llamada)
+//   @@P linea rsp f:cfa:linea:n …  una parada: la línea, el tope de la pila y la pila, de dentro afuera
+//                                 (función, marco, línea, llamada)
 //   @@M dir hex                   bytes que han cambiado (pila y montón)
-//   @@N dir tam / @@L dir         un bloque nuevo del montón / un bloque liberado
+//   @@N dir tam / @@L dir         un bloque nuevo del montón / un bloque liberado (en el momento en que pasa)
 //   @@W hex                       lo que el programa ha escrito por stdout desde la parada anterior
-//   @@X lanza dir clase / @@X recoge
+//   @@X lanza dir clase mensaje f linea / @@X recoge
+//   @@V nace|muere clase dir marco [copia|movimiento desde]   un constructor o un destructor llamado por el programa
+//   @@R f rax xmm0               lo que devuelve una función en la que se ha entrado
 //   @@C dir hex                   el texto de una cadena fija del programa a la que señala algo
 //   @@S señal / @@F fin / @@K cortado
 
@@ -801,6 +804,225 @@ static void prepara_mapas() {
         }
 }
 
+
+// ── constructores y destructores: a quién llama el programa (vigila_vidas de rastro) ──────────────────────
+struct Vida { uint64_t dir; uint8_t que; uint8_t especial; char clase[200]; };   // que: 1 nace, 2 muere · especial: 1 copia, 2 movimiento
+static Vida* vidas;
+static uint32_t nvidas;
+
+static void quita_plantilla(const char* t, const char* p, char* out, std::size_t n);
+static void limpio(const char* t, char* out, std::size_t n);
+
+// «std::vector<int, std::allocator<int> >::~vector()» → clase y método, como partes_de()
+static bool partes_de(const char* nombre, char* clase, std::size_t nc, char* metodo, std::size_t nm) {
+    char n[1024];
+    std::size_t k = 0;
+    for (const char* c = nombre; *c && k < sizeof n - 1; c++) {
+        if (!strncmp(c, "[abi:", 5)) { while (*c && *c != ']') c++; continue; }
+        n[k++] = *c;
+    }
+    n[k] = 0;
+    char* paren = nullptr;
+    int nivel = 0;
+    for (char* c = n; *c; c++) {           // el primer paréntesis fuera de los <>
+        if (*c == '<') nivel++;
+        else if (*c == '>') nivel--;
+        else if (*c == '(' && nivel == 0) { paren = c; break; }
+    }
+    if (paren) *paren = 0;
+    nivel = 0;
+    int corte = -1;
+    for (int i = 0; n[i]; i++) {
+        if (n[i] == '<') nivel++;
+        else if (n[i] == '>') nivel--;
+        else if (nivel == 0 && n[i] == ':' && n[i + 1] == ':') corte = i;
+    }
+    if (corte < 0) return false;
+    std::size_t lc = (std::size_t)corte < nc - 1 ? (std::size_t)corte : nc - 1;
+    memcpy(clase, n, lc);
+    clase[lc] = 0;
+    strncpy(metodo, n + corte + 2, nm - 1);
+    metodo[nm - 1] = 0;
+    return true;
+}
+static void sin_plantilla(const char* t, char* out, std::size_t n) {     // quita lo que va entre <>
+    std::size_t k = 0;
+    int nivel = 0;
+    for (; *t && k < n - 1; t++) {
+        if (*t == '<') nivel++;
+        else if (*t == '>') nivel--;
+        else if (!nivel) out[k++] = *t;
+    }
+    out[k] = 0;
+}
+// copia o movimiento: «Clase::Clase(Clase const&)», «Clase::operator=(Clase&&)»
+static uint8_t especial_de(const char* nombre, const char* clase_base, const char* metodo) {
+    char m[256];
+    sin_plantilla(metodo, m, sizeof m);
+    if (strcmp(m, clase_base) && strcmp(metodo, "operator=")) return 0;
+    const char* a = strchr(nombre, '(');
+    if (!a) return 0;
+    char arg[512];
+    std::size_t k = 0;
+    int nivel = 0;
+    for (const char* c = a + 1; *c && k < sizeof arg - 1; c++) {
+        if (*c == '(') nivel++;
+        if (*c == ')') { if (!nivel) break; nivel--; }
+        if (*c != ' ') arg[k++] = *c;
+    }
+    arg[k] = 0;
+    std::size_t lb = strlen(clase_base);
+    // el argumento termina en Clase&& / Clase const& / empieza por const…Clase&
+    auto acaba = [&](const char* suf) {
+        std::size_t ls = strlen(suf);
+        if (k < lb + ls) return false;
+        if (strcmp(arg + k - ls, suf)) return false;
+        if (strncmp(arg + k - ls - lb, clase_base, lb)) return false;
+        return k - ls - lb == 0 || arg[k - ls - lb - 1] == ':' || arg[k - ls - lb - 1] == 't';   // «const» delante
+    };
+    if (acaba("&&")) return 2;
+    if (acaba("const&")) return 1;
+    if (!strncmp(arg, "const", 5) && acaba("&")) return 1;
+    return 0;
+}
+static void apunta_vida(uint64_t dir, const char* decorado) {
+    if (nvidas >= 16384) return;
+    int st = -1;
+    char* dem = abi::__cxa_demangle(decorado, nullptr, nullptr, &st);
+    if (!dem || st) { free(dem); return; }
+    char clase[512], metodo[256], base_[256], mb[256];
+    if (!partes_de(dem, clase, sizeof clase, metodo, sizeof metodo)) { free(dem); return; }
+    sin_plantilla(clase, base_, sizeof base_);
+    const char* ult = base_;
+    for (const char* c = base_; *c; c++) if (c[0] == ':' && c[1] == ':') ult = c + 2;
+    sin_plantilla(metodo, mb, sizeof mb);
+    uint8_t que = metodo[0] == '~' ? 2 : (*ult && !strcmp(mb, ult) ? 1 : 0);
+    if (!que || !strcmp(ult, "allocator") || !strcmp(ult, "new_allocator") || !strcmp(ult, "__new_allocator") ||
+        !strcmp(ult, "basic_format_string") || !strcmp(ult, "initializer_list")) { free(dem); return; }
+    Vida& v = vidas[nvidas++];
+    v.dir = dir, v.que = que;
+    v.especial = que == 1 ? especial_de(dem, ult, metodo) : 0;
+    limpio(clase, v.clase, sizeof v.clase);
+    free(dem);
+}
+static int cmp_vida(const void* a, const void* b) {
+    uint64_t x = ((const Vida*)a)->dir, y = ((const Vida*)b)->dir;
+    return x < y ? -1 : x > y;
+}
+static void lee_vidas() {
+    vidas = (Vida*)reserva(sizeof(Vida) * 16384);
+    auto* eh = (const Elf64_Ehdr*)elf;
+    auto* sh = (const Elf64_Shdr*)(elf + eh->e_shoff);
+    const char* nombres = (const char*)elf + sh[eh->e_shstrndx].sh_offset;
+    // las funciones del ejecutable (constructores de las clases del programa y de plantillas metidas en él)
+    if (symtab.p) {
+        auto* sy = (const Elf64_Sym*)symtab.p;
+        for (std::size_t i = 0; i < symtab.n / sizeof(Elf64_Sym); i++)
+            if (ELF64_ST_TYPE(sy[i].st_info) == STT_FUNC && sy[i].st_value) {
+                const char* n = (const char*)strtab.p + sy[i].st_name;
+                if (!strncmp(n, "_Z", 2) && (strstr(n, "C1E") || strstr(n, "C2E") || strstr(n, "D1E") || strstr(n, "D2E") || strstr(n, "D0E") || strstr(n, "C4E") || strstr(n, "D4E")))
+                    apunta_vida(en_memoria(sy[i].st_value), n);
+            }
+    }
+    // las de la biblioteca, por la PLT: cada entrada salta por una casilla de la GOT, que la reubicación nombra
+    const Elf64_Rela* rela = nullptr;
+    std::size_t nrela = 0;
+    const Elf64_Sym* dynsym = nullptr;
+    const char* dynstr = nullptr;
+    for (int i = 0; i < eh->e_shnum; i++) {
+        const char* n = nombres + sh[i].sh_name;
+        if (!strcmp(n, ".rela.plt")) rela = (const Elf64_Rela*)(elf + sh[i].sh_offset), nrela = sh[i].sh_size / sizeof(Elf64_Rela);
+        else if (!strcmp(n, ".dynsym")) dynsym = (const Elf64_Sym*)(elf + sh[i].sh_offset);
+        else if (!strcmp(n, ".dynstr")) dynstr = (const char*)elf + sh[i].sh_offset;
+    }
+    if (rela && dynsym && dynstr)
+        for (int i = 0; i < eh->e_shnum; i++) {
+            const char* n = nombres + sh[i].sh_name;
+            if (strcmp(n, ".plt") && strcmp(n, ".plt.sec")) continue;
+            const unsigned char* c = elf + sh[i].sh_offset;
+            for (uint64_t o = 0; o + 16 <= sh[i].sh_size; o += 16)
+                for (int j = 0; j < 10; j++)
+                    if (c[o + j] == 0xff && c[o + j + 1] == 0x25) {          // jmp *disp32(%rip)
+                        int32_t disp;
+                        memcpy(&disp, c + o + j + 2, 4);
+                        uint64_t got = sh[i].sh_addr + o + j + 6 + (int64_t)disp;
+                        for (std::size_t r = 0; r < nrela; r++)
+                            if (rela[r].r_offset == got) {
+                                const char* nm = dynstr + dynsym[ELF64_R_SYM(rela[r].r_info)].st_name;
+                                if (!strncmp(nm, "_Z", 2)) apunta_vida(en_memoria(sh[i].sh_addr + o), nm);
+                                break;
+                            }
+                        break;
+                    }
+        }
+    qsort(vidas, nvidas, sizeof(Vida), cmp_vida);
+}
+static const Vida* vida_en(uint64_t dir) {
+    uint32_t lo = 0, hi = nvidas;
+    while (lo < hi) {
+        uint32_t m = (lo + hi) / 2;
+        if (vidas[m].dir < dir) lo = m + 1;
+        else hi = m;
+    }
+    return lo < nvidas && vidas[lo].dir == dir ? &vidas[lo] : nullptr;
+}
+
+// los nombres de tipo como los escribiría una persona: limpio() de rastro
+static void reemplaza(char* t, std::size_t n, const char* de, const char* a) {
+    char tmp[1024];
+    std::size_t ld = strlen(de), la = strlen(a);
+    for (char* p = strstr(t, de); p; p = strstr(p + la, de)) {
+        if (strlen(t) - ld + la >= n) return;
+        strncpy(tmp, p + ld, sizeof tmp - 1);
+        tmp[sizeof tmp - 1] = 0;
+        memcpy(p, a, la);
+        strcpy(p + la, tmp);
+    }
+}
+static void quita_plantilla(const char* t, const char* p, char* out, std::size_t n) {
+    // quita «, p<…>» (el último argumento de siempre)
+    std::size_t k = 0;
+    std::size_t lp = strlen(p);
+    for (std::size_t i = 0; t[i] && k < n - 1;) {
+        if (t[i] == ',') {
+            std::size_t j = i + 1;
+            while (t[j] == ' ') j++;
+            if (!strncmp(t + j, p, lp) && t[j + lp] == '<') {
+                int nivel = 1;
+                j += lp + 1;
+                while (t[j] && nivel) { if (t[j] == '<') nivel++; else if (t[j] == '>') nivel--; j++; }
+                while (t[j] == ' ' || t[j] == '*' || t[j] == '&') j++;
+                i = j;
+                continue;
+            }
+        }
+        out[k++] = t[i++];
+    }
+    out[k] = 0;
+}
+static void limpio(const char* t, char* out, std::size_t n) {
+    char a[1024], b[1024];
+    strncpy(a, t, sizeof a - 1);
+    a[sizeof a - 1] = 0;
+    reemplaza(a, sizeof a, "std::__cxx11::", "std::");
+    reemplaza(a, sizeof a, "std::basic_string<char, std::char_traits<char>, std::allocator<char> >", "std::string");
+    reemplaza(a, sizeof a, "std::basic_string<char, std::char_traits<char>, std::allocator<char>>", "std::string");
+    reemplaza(a, sizeof a, "std::basic_string_view<char, std::char_traits<char> >", "std::string_view");
+    reemplaza(a, sizeof a, "std::basic_string_view<char, std::char_traits<char>>", "std::string_view");
+    const char* ps[] = {"std::allocator", "std::default_delete", "std::less", "std::hash", "std::equal_to"};
+    for (const char* p : ps) {
+        quita_plantilla(a, p, b, sizeof b);
+        strcpy(a, b);
+    }
+    // espacios antes de >
+    std::size_t k = 0;
+    for (std::size_t i = 0; a[i] && k < n - 1; i++) {
+        if (a[i] == ' ' && a[i + 1] == '>') continue;
+        out[k++] = a[i];
+    }
+    out[k] = 0;
+}
+
 // ── la descripción para el laboratorio: funciones, variables y tipos (JSON) ──────────────────────────────
 static uint8_t* tipo_puesto;     // por DIE: 1 si ya se ha escrito
 static int32_t* cola;
@@ -955,10 +1177,17 @@ static void pon_descripcion() {
         pon(",[");
         bool primero = true;
         pon_variables((uint32_t)f.die, primero);
-        // a veces las variables están en el original abstracto (abstract_origin)
-        int32_t o = ref((uint32_t)f.die, DW_AT_abstract_origin);
-        (void)o;
-        pon("]]");
+        pon("],");
+        // lo que devuelve (su tipo), para leer rax o xmm0 al volver
+        int32_t rt = -1;
+        for (int32_t x = f.die, k = 0; x >= 0 && rt < 0 && k < 8; k++) {
+            rt = ref((uint32_t)x, DW_AT_type);
+            int32_t s2 = ref((uint32_t)x, DW_AT_specification);
+            if (s2 < 0) s2 = ref((uint32_t)x, DW_AT_abstract_origin);
+            x = s2;
+        }
+        if (rt >= 0) { pond(dies[rt].off); pide_tipo(rt); } else pon("0");
+        pon("]");
     }
     pon("],\"tipos\":[");
     for (uint32_t i = 0; i < ncola; i++) {
@@ -977,18 +1206,38 @@ static std::size_t usado_copias, tam_copias;
 static bool vigilando;           // desde que empieza main
 static bool dentro;              // el manejador o la sonda están trabajando: lo suyo no cuenta
 
+// cada petición y cada liberación se escribe al momento, en orden con los constructores y destructores
 static void* nuevo(std::size_t n) {
+    bool antes = dentro;
+    dentro = true;                 // el manejador no mira lo que hace la sonda
     void* p = std::malloc(n ? n : 1);
+    if (p && vigilando && !antes && nbloques < 65536) {
+        bloques[nbloques++] = {(uint64_t)p, n, true, false, false, nullptr};
+        pon("@@N ");
+        ponx((uint64_t)p);
+        pon(" ");
+        pond(n);
+        pon("\n");
+    }
+    dentro = antes;
     if (!p) throw std::bad_alloc{};
-    if (vigilando && !dentro && nbloques < 65536) bloques[nbloques++] = {(uint64_t)p, n, true, false, false, nullptr};
     return p;
 }
 static void libera(void* p) {
     if (!p) return;
-    if (vigilando && !dentro)
+    bool antes = dentro;
+    dentro = true;
+    if (vigilando && !antes)
         for (uint32_t i = nbloques; i-- > 0;)
-            if (bloques[i].dir == (uint64_t)p && bloques[i].vivo) { bloques[i].vivo = false; break; }
+            if (bloques[i].dir == (uint64_t)p && bloques[i].vivo) {
+                bloques[i].vivo = false;
+                pon("@@L ");
+                ponx((uint64_t)p);
+                pon("\n");
+                break;
+            }
     std::free(p);
+    dentro = antes;
 }
 
 // ── el seguimiento ───────────────────────────────────────────────────────────────────────────────────────
@@ -1014,6 +1263,10 @@ static int32_t ultima_pila[512];
 static int nultima_pila = -1;
 static unsigned char escrito[1 << 16];
 static std::size_t nescrito;
+
+struct Pendiente { uint64_t vuelta, rbp, dir, desde; const Vida* v; };
+static Pendiente pendientes[256];
+static int npendientes;
 
 static int32_t linea_en(uint64_t rip) { return rip >= ini_texto && rip < fin_texto ? linea_de[rip - ini_texto] : 0; }
 
@@ -1083,6 +1336,8 @@ static void para(int32_t linea) {
     }
     pon("@@P ");
     pond((uint64_t)linea);
+    pon(" ");
+    ponx(nmarcos ? marcos[nmarcos - 1].rsp : 0);
     for (int i = nmarcos - 1; i >= 0; i--) {
         const Marco& m = marcos[i];
         pon(" ");
@@ -1095,29 +1350,17 @@ static void para(int32_t linea) {
         pond(m.llamada);
     }
     pon("\n");
-    // el montón: los bloques nuevos, lo que ha cambiado en los vivos y los que se han liberado
+    // el montón: los bytes de los bloques nuevos y lo que ha cambiado en los vivos
     for (uint32_t i = 0; i < nbloques; i++) {
         Bloque& b = bloques[i];
+        if (!b.vivo) { b.copia = nullptr; continue; }
         if (!b.contado) {
             b.contado = true;
-            pon("@@N ");
-            ponx(b.dir);
-            pon(" ");
-            pond(b.tam);
-            pon("\n");
-            if (b.vivo && (b.copia = copia_de(b.tam)))
-                diferencias(b.dir, (const unsigned char*)b.dir, b.copia, b.tam, true);
-        } else if (b.vivo && b.copia) {
+            if ((b.copia = copia_de(b.tam))) diferencias(b.dir, (const unsigned char*)b.dir, b.copia, b.tam, true);
+        } else if (b.copia) {
             diferencias(b.dir, (const unsigned char*)b.dir, b.copia, b.tam, false);
         }
-        if (!b.vivo && !b.avisado) {
-            b.avisado = true;
-            b.copia = nullptr;
-            pon("@@L ");
-            ponx(b.dir);
-            pon("\n");
-        }
-        if (b.vivo) mira_punteros((const unsigned char*)b.dir, b.tam);
+        mira_punteros((const unsigned char*)b.dir, b.tam);
     }
     // los marcos: de su rsp a su cfa
     for (int i = 0; i < nmarcos; i++) {
@@ -1146,8 +1389,23 @@ static void para_aqui(Marco& m, int32_t linea) {
 }
 
 static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
-    if (rip == dir_lanza) { vuelo = true; uint64_t obj = (uint64_t)uc->uc_mcontext.gregs[REG_RDI], ti = (uint64_t)uc->uc_mcontext.gregs[REG_RSI];
-        pon("@@X lanza "); ponx(obj); pon(" "); const char* n = *(const char* const*)(ti + 8); pon(n ? (*n == '*' ? n + 1 : n) : "?"); pon("\n"); return; }
+    if (rip == dir_lanza) {
+        vuelo = true;
+        uint64_t obj = (uint64_t)uc->uc_mcontext.gregs[REG_RDI], ti = (uint64_t)uc->uc_mcontext.gregs[REG_RSI];
+        const char* n = *(const char* const*)(ti + 8);
+        pon("@@X lanza ");
+        ponx(obj);
+        pon(" ");
+        pon(n ? (*n == '*' ? n + 1 : n) : "?");
+        pon(" ");
+        ponx(*(const uint64_t*)(obj + 8));       // las de la biblioteca: el texto del mensaje, con su cabecera delante
+        pon(" ");
+        pond(nmarcos ? (uint64_t)marcos[nmarcos - 1].func : 0);
+        pon(" ");
+        pond(nmarcos && marcos[nmarcos - 1].linea > 0 ? (uint64_t)marcos[nmarcos - 1].linea : 0);
+        pon("\n");
+        return;
+    }
     if (rip == dir_recoge) {
         if (vuelo) { vuelo = false; pend_catch = (int64_t)*(const uint64_t*)rsp; pon("@@X recoge\n"); }
         return;
@@ -1186,6 +1444,48 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
     Marco& m = marcos[nmarcos - 1];
     if (!(m.lo <= rip && rip < m.hi)) return;
     m.rsp = rsp;
+    const unsigned char* ins = (const unsigned char*)rip;
+    uint64_t rbp = (uint64_t)uc->uc_mcontext.gregs[REG_RBP];
+    // la vuelta de una llamada a un constructor o un destructor: el evento
+    for (int i = npendientes - 1; i >= 0; i--)
+        if (pendientes[i].vuelta == rip && pendientes[i].rbp == rbp) {
+            const Pendiente& p = pendientes[i];
+            pon("@@V ");
+            pon(p.v->que == 1 ? "nace " : "muere ");
+            ponx(p.dir);
+            pon(" ");
+            ponx(rbp);
+            pon(" ");
+            pond(p.v->especial);
+            pon(" ");
+            ponx(p.desde);
+            pon(" ");
+            pon(p.v->clase);
+            pon("\n");
+            for (int j = i; j + 1 < npendientes; j++) pendientes[j] = pendientes[j + 1];
+            npendientes--;
+            break;
+        }
+    // una llamada directa (call rel32) a un constructor o un destructor
+    if (ins[0] == 0xe8) {
+        int32_t rel;
+        memcpy(&rel, ins + 1, 4);
+        const Vida* v = vida_en(rip + 5 + (int64_t)rel);
+        if (v && npendientes < 256)
+            pendientes[npendientes++] = {rip + 5, rbp, (uint64_t)uc->uc_mcontext.gregs[REG_RDI], v->especial ? (uint64_t)uc->uc_mcontext.gregs[REG_RSI] : 0, v};
+    }
+    // ret de una función en la que se ha entrado: lo que devuelve (rax y xmm0)
+    if (ins[0] == 0xc3 && m.ref >= 0 && !funcs[m.func].es_main && rsp + 8 == m.cfa) {
+        uint64_t x0 = 0;
+        if (uc->uc_mcontext.fpregs) memcpy(&x0, &uc->uc_mcontext.fpregs->_xmm[0], 8);
+        pon("@@R ");
+        pond((uint64_t)m.func);
+        pon(" ");
+        ponx((uint64_t)uc->uc_mcontext.gregs[REG_RAX]);
+        pon(" ");
+        ponx(x0);
+        pon("\n");
+    }
     int32_t linea = linea_de[k];
     if (m.vuelta && !linea && llamada_de[k]) { m.vuelta = false; m.ref = llamada_de[k]; m.linea = llamada_de[k]; }
     if (!linea) return;
@@ -1213,6 +1513,7 @@ static void cada_instruccion(uint64_t rip, uint64_t rsp, const ucontext_t* uc) {
 }
 
 static void trampa(int, siginfo_t*, void* c) {
+    if (dentro) return;
     auto* uc = static_cast<ucontext_t*>(c);
     dentro = true;
     cada_instruccion((uint64_t)uc->uc_mcontext.gregs[REG_RIP], (uint64_t)uc->uc_mcontext.gregs[REG_RSP], uc);
@@ -1262,6 +1563,7 @@ __attribute__((constructor(101))) static void empieza() {
     lee_lineas();
     lee_funciones();
     prepara_mapas();
+    lee_vidas();
     // las cadenas fijas: .rodata
     {
         auto* eh = (const Elf64_Ehdr*)elf;
