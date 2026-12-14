@@ -7,6 +7,8 @@ import { rehaz } from "../widgets/trujaman.mjs";
 
 const R = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const P = process.env.TRUJAMAN_PRUEBAS || "/tmp/tj/p";
+// las trazas de gdb: las del libro, o las de $TRAZAS (las de lab/pruebas, que hace la integración continua)
+const T = process.env.TRAZAS || `${R}/datos/trazas`;
 const CAMPOS_DIR = new Set(["dir", "ptr", "marco", "raiz", "izq", "der", "sig", "desde", "control"]);
 
 export function canonizador(t) {
@@ -78,7 +80,7 @@ const PUEDEN_DIFERIR = new Set(["08-copiar-5", "09-mover-4", "20-algoritmos-4", 
 const nombres = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(P).filter(n => fs.existsSync(`${P}/${n}/tj.json`)).sort();
 let iguales = 0; const malos = [];
 for (const n of nombres) {
-    const gdb = JSON.parse(fs.readFileSync(`${R}/datos/trazas/${n}.json`, "utf8"));
+    const gdb = JSON.parse(fs.readFileSync(`${T}/${n}.json`, "utf8"));
     const tj = JSON.parse(fs.readFileSync(`${P}/${n}/tj.json`, "utf8"));
     const op = `${R}/programas/${n}.opciones`;
     const sinEntrar = fs.existsSync(op) ? JSON.parse(fs.readFileSync(op, "utf8")).sin_entrar || [] : [];

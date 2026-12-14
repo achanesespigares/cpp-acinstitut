@@ -569,7 +569,7 @@ static const EnLinea *en_linea_de(u64 pc);
 static Donde donde(u64 pc);
 // ── el código en línea (always_inline de la biblioteca, también a -O0) ──────────────────────────────────
 // gdb lo trata como una llamada: «next» pasa por encima, y la línea que cuenta es la de la llamada
-struct EnLinea { u64 desde, hasta; u64 clave; int linea; };
+struct EnLinea { u64 desde, hasta; u64 clave; int linea; u64 die = 0, entrada = 0; };   // entrada: donde empieza (su primer rango)
 std::vector<EnLinea> en_linea TJ_ANTES;
 
 static std::vector<std::pair<u64, u64>> rangos(const Die &d, u64 base) {
@@ -684,7 +684,9 @@ static void busca_en_linea() {
         int id = archivo < tc->ids.size() ? tc->ids[archivo] : 0;
         int desp = desplazamiento(tc, archivo);
         u64 base = dies.count(cu) ? dies[cu].num(DW_AT_low_pc) : 0;
-        for (auto [a, b] : rangos(d, base)) en_linea.push_back({a, b, (u64)id << 32 | linea, desp < 0 ? 0 : desp + (int)linea});
+        auto rs = rangos(d, base);
+        u64 entrada = 0; for (auto [a, b] : rs) if (!entrada || a < entrada) entrada = a;
+        for (auto [a, b] : rs) en_linea.push_back({a, b, (u64)id << 32 | linea, desp < 0 ? 0 : desp + (int)linea, off, entrada});
     }
     std::sort(en_linea.begin(), en_linea.end(), [](auto &a, auto &b) { return a.desde < b.desde; });
 }
@@ -941,7 +943,7 @@ static void lee_salida() {
 enum { B_ENTRADA, B_VIGIA, B_LANZA, B_RECOGE, B_ANTES, B_DESPUES, B_VUELTA, B_TEMPORAL };
 struct Marco { const Funcion *f; u64 pc, rbp, cfa; int linea; };
 static std::vector<Marco> marcos();
-struct Vigilado { int tipo; std::string que, clase, especial; u64 vuelta = 0; u64 marco_cfa = 0; std::string funcion; u64 fdie = 0; bool para = false; };
+struct Vigilado { int tipo; std::string que, clase, especial; u64 vuelta = 0; u64 marco_cfa = 0; std::string funcion; u64 fdie = 0; bool para = false; pid_t tid = 0; };
 std::multimap<u64, Vigilado> vigilados TJ_ANTES;
 u64 dir_vigia = 0, dir_lanza = 0, dir_recoge = 0;
 std::vector<std::string> en_vuelo TJ_ANTES;     // clase|dir de las excepciones lanzadas sin recoger
@@ -977,9 +979,11 @@ static bool al_llegar_a(u64 pc) {
                 monton[r.rsi] = {r.rdx, true};
                 orden_monton.push_back(r.rsi);
                 eventos.push_back("{\"tipo\":\"pide\",\"dir\":" + std::to_string(r.rsi) + ",\"tam\":" + std::to_string(r.rdx) + "}");
-            } else if (ocultos.count(r.rsi)) {
+            } else {
+                // gdb no aparta los bloques de los hilos: si uno ocupaba la dirección de un bloque ya liberado,
+                // su liberación se cuenta como la de aquel
                 ocultos.erase(r.rsi);
-            } else if (monton.count(r.rsi)) {
+                if (!monton.count(r.rsi)) continue;
                 monton[r.rsi].second = false;
                 eventos.push_back("{\"tipo\":\"libera\",\"dir\":" + std::to_string(r.rsi) + "}");
             }
@@ -1510,8 +1514,11 @@ static void guarda(int actual = 1) {
     auto r = regs();
     // como el FinishBreakpoint de gdb (out_of_scope): si el marco de la función ya no está en la pila
     // (una excepción lo ha deshecho sin pasar por su ret), lo que se esperaba a su vuelta ya no llegará
+    // Y como gdb busca ese marco en la pila del hilo que se acaba de parar, la vuelta de una función de otro
+    // hilo se pierde en cuanto avanza un hilo distinto
     for (auto it = vigilados.begin(); it != vigilados.end();) {
-        if (it->second.tipo == B_VUELTA && r.rsp > it->second.marco_cfa - 16) it = vigilados.erase(it); else ++it;
+        auto &v = it->second;
+        if (v.tipo == B_VUELTA && (r.rsp > v.marco_cfa - 16 || (v.tid && v.tid != hijo))) it = vigilados.erase(it); else ++it;
     }
     { std::set<u64> siguen; for (auto &[d, v] : vigilados) siguen.insert(d);
       for (auto it = puestos.begin(); it != puestos.end();) { if (!siguen.count(it->first)) it = puestos.erase(it); else ++it; } }
@@ -1601,7 +1608,7 @@ static void al_entrar() {
     auto r = regs();
     const Funcion *f = funcion_en(r.rip - sesgo);
     if (!f || f->nombre == "main" || r.rip - sesgo != f->entrada) return;
-    Vigilado v; v.tipo = B_VUELTA; v.marco_cfa = r.rbp + 16; v.funcion = f->nombre; v.fdie = f->die; v.para = f->vuelve_objeto;
+    Vigilado v; v.tipo = B_VUELTA; v.marco_cfa = r.rbp + 16; v.funcion = f->nombre; v.fdie = f->die; v.para = f->vuelve_objeto; v.tid = hijo;
     u64 vuelta = palabra(r.rbp + 8);
     vigilados.emplace(vuelta, v);
     puestos[vuelta] = 0;
@@ -1627,6 +1634,26 @@ static bool finish() {
     return para;
 }
 
+// Dentro de código en línea de la biblioteca, pasado su principio: gdb enseña ese marco en línea (no es del
+// programa), y su «finish» va hasta salir de él. En su primera instrucción, gdb aún enseña a quien lo llama.
+static const EnLinea *dentro_en_linea(u64 p) {
+    const EnLinea *e = en_linea_de(p - sesgo);
+    return e && p - sesgo != e->entrada ? e : nullptr;
+}
+static bool finish_en_linea(const EnLinea *e) {
+    u64 die = e->die;
+    for (int vueltas = 0; vivo() && vueltas < 5000000; vueltas++) {
+        u64 p = pc();
+        Ins in = ins_en(p);
+        if (in.largo && in.llamada) { if (salta_llamada(p, in.largo)) return true; }
+        else if (stepi()) return true;
+        if (!vivo()) return false;
+        const EnLinea *a = en_linea_de(pc() - sesgo);
+        if (!a || a->die != die) return false;
+    }
+    return false;
+}
+
 static bool sin_entrar(const Funcion &f) { return f.nombre == "main" || !f.entra || SIN_ENTRAR.count(f.nombre.substr(0, f.nombre.find('('))) || SIN_ENTRAR.count(f.nombre); }
 static bool en_entrada(u64 p) { for (auto &f : funciones) if (f.entrada + sesgo == p && !sin_entrar(f)) return true; return false; }
 
@@ -1636,11 +1663,12 @@ static void un_paso(int modo = N_NEXT) {
     if (modo == N_EMPIEZA) cont();
     else if (modo == N_NEXT) next();
     int vueltas = 0;
-    while (vivo() && !en_programa()) {
+    while (vivo() && (!en_programa() || dentro_en_linea(pc()))) {
         if (marcos().empty()) { cont(); break; }
-        finish();
+        if (const EnLinea *e = en_programa() ? dentro_en_linea(pc()) : nullptr) finish_en_linea(e);
+        else finish();
         vueltas++;
-        if (vivo() && donde(pc() - sesgo).linea > 0) {
+        if (vivo() && donde(pc() - sesgo).linea > 0 && !dentro_en_linea(pc())) {
             u64 p = pc();
             if (en_entrada(p)) break;
             // la vuelta cae justo al principio de otra línea (al principio de código en línea, gdb no da la

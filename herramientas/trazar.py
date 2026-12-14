@@ -273,7 +273,8 @@ def traza(ruta):
                 t["ejecucion"]["colgado"] = True
         elif dentro["salida"] != t["ejecucion"]["salida"] or dentro["codigo_salida"] != t["ejecucion"]["codigo_salida"]:
             sys.exit(f"{ruta.name}: dentro de gdb hace otra cosa:\n{dentro['salida']!r} {dentro['codigo_salida']}\n{t['ejecucion']}\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
-    destino = RAIZ / "datos" / "trazas" / (ruta.stem + ".json")
+    # $TRAZAS: otra carpeta (las pruebas del trujamán, lab/pruebas, no son del libro)
+    destino = pathlib.Path(os.environ.get("TRAZAS") or RAIZ / "datos" / "trazas") / (ruta.stem + ".json")
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(t, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print("Traza:", ruta.stem, "" if ok else "(no compila)")

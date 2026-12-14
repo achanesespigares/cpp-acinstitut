@@ -2,6 +2,8 @@
 import os
 import json, sys, re, subprocess, pathlib, zlib, base64, os
 R = pathlib.Path(__file__).resolve().parent.parent
+# las trazas de gdb: las del libro, o las de $TRAZAS (las de lab/pruebas, que hace la integración continua)
+T = pathlib.Path(os.environ.get('TRAZAS') or R / 'datos' / 'trazas')
 sys.path.insert(0, str(R / 'herramientas'))
 MARCA = re.compile(r"^// ── (\S+) ──")
 def partes(texto):
@@ -71,7 +73,7 @@ def sin_rebotes(ps, codigo):
         out.append(p)
     return out
 def corre(nombre):
-    t = json.load(open(R / 'datos' / 'trazas' / (nombre + '.json')))
+    t = json.load(open(T / (nombre + '.json')))
     if not t['compilacion']['ok']: return None
     d = pathlib.Path(os.environ.get('TRUJAMAN_PRUEBAS', '/tmp/tj/p')) / nombre
     unis, cfg = prepara(nombre, t, d)
@@ -103,7 +105,7 @@ def corre(nombre):
         return f"interbloqueo: yo {j['fin'].get('interbloqueo')} · gdb {t['fin'].get('interbloqueo')}"
     return 'igual'
 if __name__ == '__main__':
-    ns = sys.argv[1:] or sorted(p.stem for p in (R / 'datos' / 'trazas').glob('*.json'))
+    ns = sys.argv[1:] or sorted(p.stem for p in T.glob('*.json'))
     bien, malos = 0, []
     for n in ns:
         res = corre(n)

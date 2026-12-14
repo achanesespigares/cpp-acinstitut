@@ -679,6 +679,8 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
     // ── las funciones y sus bloques ──
     const funciones = tj.funciones;
     const porDie = new Map(funciones.map(f => [f.die, f]));
+    // con_codigo() de rastro_gdb.py: la línea 0 (una captura de lambda, sin línea) la tiene, porque la tabla de
+    // líneas de gdb marca con ella el final de cada secuencia
     const lineasConCodigo = new Set(tj.lineas);
     const filas = tj.filas;   // [dirección, línea del listado], ordenadas
     const lineaDe = pc => {   // find_pc_line en las filas del programa
@@ -827,7 +829,7 @@ export function rehaz(tj, { codigo = "", sinEntrar = [] } = {}) {
                 const k = clave(marco, nombre, sl);
                 const argumento = s.t === T.parametro;
                 if (!argumento && nombre !== "this") {
-                    if (linea !== sl && linea > sl && !(linea === fin && !(visitadas.get(marco) || new Set()).has(sl) && lineasConCodigo.has(sl))) nacidas.add(k);
+                    if (linea !== sl && linea > sl && !(linea === fin && !(visitadas.get(marco) || new Set()).has(sl) && (sl === 0 || lineasConCodigo.has(sl)))) nacidas.add(k);
                     if (!nacidas.has(k)) continue;
                 }
                 let v;
