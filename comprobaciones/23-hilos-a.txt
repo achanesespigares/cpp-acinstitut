@@ -22,3 +22,21 @@ $ printf 'use std::thread;\nfn main() {\n    let mut vendidas = 0;\n    let h = 
 error[E0373]: closure may outlive the current function, but it borrows `vendidas`, which is owned by the current function
 $ printf '#include <stdio.h>\n#include <threads.h>\nmtx_t taquilla;\nint vendidas = 0;\nint vender(void *arg) {\n    (void) arg;\n    mtx_lock(&taquilla);\n    vendidas++;\n    mtx_unlock(&taquilla);\n    return 0;\n}\nint main(void) {\n    mtx_init(&taquilla, mtx_plain);\n    thrd_t ana, luis;\n    thrd_create(&ana, vender, NULL);\n    thrd_create(&luis, vender, NULL);\n    thrd_join(ana, NULL);\n    thrd_join(luis, NULL);\n    printf("Vendidas: %%d\\n", vendidas);\n}\n' > c1.c && gcc-15 -std=c23 -Wall -Wextra c1.c -o c1 && ./c1
 Vendidas: 2
+$ printf '#include <generator>\n#include <print>\n\nstd::generator<int> butacas_pares(int desde, int hasta) {\n    for (int b = desde; b <= hasta; b++) {\n        if (b %% 2 == 0) {\n            co_yield b;\n        }\n    }\n}\n\nint main() {\n    for (const int b : butacas_pares(1, 9)) {\n        std::println("Libre: {}", b);\n    }\n}\n' > generador.cpp && g++-15 -std=c++23 -Wall -Wextra generador.cpp -o generador && ./generador
+Libre: 2
+Libre: 4
+Libre: 6
+Libre: 8
+$ printf '#include <coroutine>\n#include <print>\n\nstruct Tarea {\n    struct promise_type {\n        Tarea get_return_object() { return Tarea{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n        std::suspend_always initial_suspend() noexcept { return {}; }\n        std::suspend_always final_suspend() noexcept { return {}; }\n        void return_void() {}\n        void unhandled_exception() { throw; }\n    };\n    std::coroutine_handle<promise_type> h;\n    ~Tarea() { h.destroy(); }\n};\n\nTarea ensayo() {\n    std::println("Ana: primera escena");\n    co_await std::suspend_always{};\n    std::println("Ana: segunda escena");\n}\n\nint main() {\n    Tarea ana = ensayo();\n    std::println("Regidor: que empiece");\n    ana.h.resume();\n    std::println("Regidor: mientras, cambio el decorado");\n    ana.h.resume();\n    std::println("Regidor: ¿ha terminado? {}", ana.h.done());\n}\n' > tarea.cpp && g++-15 -std=c++23 -Wall -Wextra tarea.cpp -o tarea && ./tarea
+Regidor: que empiece
+Ana: primera escena
+Regidor: mientras, cambio el decorado
+Ana: segunda escena
+Regidor: ¿ha terminado? true
+$ printf '#include <coroutine>\n\nint funcion() {\n    co_return 240;\n}\n\nint main() {\n    return funcion();\n}\n' > sin.cpp && g++-15 -std=c++23 -c sin.cpp 2>&1 | grep -oE 'error: .*'
+error: unable to find the promise type for this coroutine
+$ printf '#include <cstdio>\n#include <cstdlib>\n#include <new>\nvoid* operator new(std::size_t n) {\n    std::fprintf(stderr, "operator new: %%zu bytes\\n", n);\n    return std::malloc(n);\n}\nvoid operator delete(void* p) noexcept { std::free(p); }\nvoid operator delete(void* p, std::size_t) noexcept { std::free(p); }\n' > cuenta.cpp && g++-15 -std=c++23 generador.cpp cuenta.cpp -o g2 && ./g2 2>&1 >/dev/null | head -1 && g++-15 -std=c++23 tarea.cpp cuenta.cpp -o t2 && ./t2 2>&1 >/dev/null | head -1
+operator new: 112 bytes
+operator new: 32 bytes
+$ printf '#include <execution>\nint main() { auto s = std::execution::just(1); }\n' > ex.cpp && g++-15 -std=c++26 -c ex.cpp 2>&1 | grep -oE "'just' is not a member of 'std::execution'"
+'just' is not a member of 'std::execution'

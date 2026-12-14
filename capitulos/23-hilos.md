@@ -277,6 +277,100 @@ WARNING: ThreadSanitizer: data race
 ```
 
 Señala la línea y los dos hilos: el T2 lee lo que el T1 acaba de escribir sin haberse puesto de acuerdo. El programa va bastante más lento, así que se usa para probar, no para entregar.
+(corrutinas)=
+### 8 · Corrutinas: pararse sin otro hilo
+
+Un hilo es otro actor en escena. Hay otra manera de tener dos cosas a medias sin un segundo actor: el **mutis**. El actor sale de escena a mitad de la obra y, cuando vuelve, sigue en la frase siguiente, con todo lo que llevaba encima. Una **corrutina** es una función que hace eso: se para a mitad, devuelve el control a quien la llamó y, más tarde, sigue donde lo dejó. Todo en el mismo hilo.
+
+Lo que convierte una función en corrutina es tener dentro `co_yield`, `co_await` o `co_return`. Nada más: la declaración no lo dice. El compilador la reescribe, y sus variables ya no viven en su marco de la pila, que desaparece cada vez que se para, sino en un bloque que pide al montón (en los dos programas de abajo, de 112 y de 32 bytes).
+
+El caso más sencillo trae su tipo hecho en la biblioteca: `std::generator` (C++23), una función que va entregando valores con `co_yield`.
+
+```cpp
+#include <generator>
+#include <print>
+
+std::generator<int> butacas_pares(int desde, int hasta) {
+    for (int b = desde; b <= hasta; b++) {
+        if (b % 2 == 0) {
+            co_yield b;
+        }
+    }
+}
+
+int main() {
+    for (const int b : butacas_pares(1, 9)) {
+        std::println("Libre: {}", b);
+    }
+}
+```
+
+```text
+Libre: 2
+Libre: 4
+Libre: 6
+Libre: 8
+```
+
+Cada vuelta del `for` de `main` despierta a `butacas_pares`, que sigue con su propio bucle hasta el siguiente `co_yield`, entrega la butaca y se para otra vez. Los dos bucles se turnan sin un segundo hilo. Es la pereza de las vistas del capítulo 20: el número siguiente no se calcula hasta que alguien lo pide.
+
+Con `co_await`, la cosa cambia. `co_await` dice «para aquí hasta que esto esté listo»: una respuesta de la red, un temporizador. Eso deja dos preguntas sin contestar: qué devuelve la función mientras está parada, y quién la despierta después. La primera la contesta el **tipo de tarea** que devuelve la corrutina. La segunda, un **ejecutor**: lleva la cuenta de las corrutinas paradas y despierta a cada una cuando lo que espera está listo. El lenguaje no trae ninguno de los dos, y sin tipo de tarea ni siquiera compila:
+
+```cpp
+int funcion() {
+    co_return 240;
+}
+```
+
+```text
+error: unable to find the promise type for this coroutine
+```
+
+El tipo de tarea se puede escribir a mano: una clase con un `promise_type` dentro, que le dice al compilador cómo empieza la corrutina, cómo acaba y qué hace con lo que devuelve. Esta `Tarea` se para nada más empezar, y el regidor es `main`, que la despierta con `resume()`:
+
+```cpp
+#include <coroutine>
+#include <print>
+
+struct Tarea {
+    struct promise_type {
+        Tarea get_return_object() { return Tarea{std::coroutine_handle<promise_type>::from_promise(*this)}; }
+        std::suspend_always initial_suspend() noexcept { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        void return_void() {}
+        void unhandled_exception() { throw; }
+    };
+    std::coroutine_handle<promise_type> h;
+    ~Tarea() { h.destroy(); }
+};
+
+Tarea ensayo() {
+    std::println("Ana: primera escena");
+    co_await std::suspend_always{};
+    std::println("Ana: segunda escena");
+}
+
+int main() {
+    Tarea ana = ensayo();
+    std::println("Regidor: que empiece");
+    ana.h.resume();
+    std::println("Regidor: mientras, cambio el decorado");
+    ana.h.resume();
+    std::println("Regidor: ¿ha terminado? {}", ana.h.done());
+}
+```
+
+```text
+Regidor: que empiece
+Ana: primera escena
+Regidor: mientras, cambio el decorado
+Ana: segunda escena
+Regidor: ¿ha terminado? true
+```
+
+Llamar a `ensayo()` no escribe nada: crea su bloque, se para y devuelve la `Tarea`. Cada `resume()` la lleva hasta la parada siguiente. En un programa de verdad nadie escribe esos `resume()` a mano: el ejecutor es un bucle que espera a que el sistema avise (ha llegado la respuesta, ha vencido el plazo) y despierta a la corrutina que lo esperaba. Eso lo ponen bibliotecas aparte, como Boost.Asio. C++26 añade al estándar un tipo de tarea, `std::execution::task` (aprobado en 2025), que todavía no tiene GCC 15.2, el compilador de este libro.
+
+En Rust, `async` y `.await` son la misma idea: una función `async` devuelve un *future* que no hace nada hasta que alguien lo empuja, y la biblioteca estándar tampoco trae ejecutor (lo pone una biblioteca, como Tokio).
 ::::
 
 :::{admonition} La misma idea en tres lenguajes
@@ -304,7 +398,8 @@ Comprobado con GCC 15.2 y Rust 1.97.
 {"hilos":[
 {"libro":"rust","ruta":"/capitulos/hilos","texto":"En Rust, la carrera de datos de este capítulo no compila: el préstamo mutable es de uno solo, y Mutex guarda el dato dentro."},
 {"libro":"go","ruta":"/capitulos/goroutines","texto":"En Go, poner a trabajar a otro es escribir go delante de una llamada: las goroutines son hilos ligeros."},
-{"libro":"haskell","ruta":"/capitulos/stm","texto":"En Haskell, la memoria transaccional: varios cambios que se hacen todos o ninguno, sin cerrojos a mano."}
+{"libro":"haskell","ruta":"/capitulos/stm","texto":"En Haskell, la memoria transaccional: varios cambios que se hacen todos o ninguno, sin cerrojos a mano."},
+{"libro":"rust","ruta":"/capitulos/async","texto":"En Rust, async y .await son las corrutinas del apartado 8: una función que se para y sigue después, y un ejecutor que no trae la biblioteca estándar."}
 ]}
 ```
 
