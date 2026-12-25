@@ -1,5 +1,7 @@
 # Mirar y ver · C++ · cómo piensa tu código
 
+[![DOI](https://zenodo.org/badge/github/1491856010.svg)](https://doi.org/10.5281/zenodo.25641607)
+
 Libro interactivo para aprender C++ viendo cómo piensa cada programa: línea a línea, con la memoria a la vista y viendo nacer y morir cada objeto. De Antonio Chanes Espigares, con la marca AC Institut. Se lee en **https://cpp.antonychanes.com**.
 
 Es parte de la colección «Mirar y ver», con los libros de Python, R, Julia, SageMath, Lean 4, MATLAB, SQL, C, Rust, Haskell y Go. Hecho con Jupyter Book 2 (MyST).
@@ -25,6 +27,12 @@ python3 herramientas/trazar.py         # trazas
 python3 herramientas/comprobar.py      # comprobaciones
 python3 herramientas/coincide.py       # ¿coincide con lo guardado?
 ```
+
+## Cómo citarlo
+
+Chanes Espigares, A. (2026). *Mirar y ver · C++ · cómo piensa tu código* (versión 0.1.0). AC Institut. <https://doi.org/10.5281/zenodo.25641608>
+
+Ese DOI lleva siempre a la 0.1.0. Para recomendar el libro en general, usa <https://doi.org/10.5281/zenodo.25641607>, que lleva a la última versión.
 
 ## Licencia
 
