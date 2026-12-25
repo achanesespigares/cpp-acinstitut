@@ -1,14 +1,18 @@
 {
   "title": "Mirar y ver · C++ · cómo piensa tu código",
-  "upload_type": "lesson",
-  "description": "Libro interactivo para aprender C++ viendo cómo se ejecuta cada programa, línea a línea y con la memoria a la vista: la pila, el montón y la vida de cada objeto. Compilado con GCC 15 (C++23) y trazado con gdb. Dos rutas en cada capítulo (base y a fondo). AC Institut.",
+  "upload_type": "publication",
+  "publication_type": "book",
+  "version": "0.1.0",
+  "language": "spa",
+  "access_right": "open",
+  "license": "cc-by-nc-nd-4.0",
   "creators": [
     {
       "name": "Chanes Espigares, Antonio"
     }
   ],
-  "license": "cc-by-nc-nd-4.0",
-  "language": "spa",
+  "imprint_publisher": "AC Institut",
+  "description": "<p>Libro interactivo para aprender C++ viendo cómo se ejecuta cada programa, línea a línea y con la memoria a la vista: la pila, el montón y la vida de cada objeto. Compilado con GCC 15 (C++23) y trazado con gdb. Dos rutas en cada capítulo (base y a fondo).</p><p>Son 27 capítulos. Se lee en <a href=\"https://cpp.antonychanes.com\">cpp.antonychanes.com</a>. Esta copia guarda el texto, los visualizadores, los datos y los programas con los que se construye. Forma parte de la colección «Mirar y ver», de AC Institut.</p><p>Los programas escritos para el libro pueden copiarse, modificarse y compartirse libremente para aprender o enseñar. Lo que no es del autor conserva sus condiciones: el Quijote, de dominio público (transcripción de Project Gutenberg).</p>",
   "keywords": [
     "C++",
     "C++23",
@@ -20,9 +24,8 @@
   ],
   "related_identifiers": [
     {
-      "identifier": "https://cpp.antonychanes.com/",
-      "relation": "isDocumentedBy",
-      "resource_type": "publication-book"
+      "identifier": "https://cpp.antonychanes.com",
+      "relation": "isSourceOf"
     }
   ]
 }

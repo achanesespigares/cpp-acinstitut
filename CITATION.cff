@@ -5,7 +5,20 @@ type: software
 authors:
   - family-names: "Chanes Espigares"
     given-names: "Antonio"
+version: 0.1.0
+date-released: 2026-12-25
 license: CC-BY-NC-ND-4.0
-url: "https://cpp.antonychanes.com/"
+url: "https://cpp.antonychanes.com"
 repository-code: "https://github.com/achanesespigares/cpp-acinstitut"
 keywords: ["C++", "C++23", "RAII", "gestión de memoria", "educación", "visualización de código", "Jupyter Book"]
+preferred-citation:
+  type: book
+  title: "Mirar y ver · C++ · cómo piensa tu código"
+  authors:
+    - family-names: "Chanes Espigares"
+      given-names: "Antonio"
+  publisher:
+    name: "AC Institut"
+  year: 2026
+  version: 0.1.0
+  url: "https://cpp.antonychanes.com"
