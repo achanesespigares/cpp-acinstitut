@@ -37,6 +37,12 @@ El libro está completo. Puedes leer [Cómo leer este libro](capitulos/00-como-l
 | V · Trabajar como profesional | **Cabeceras, módulos y CMake** · **Hilos** · **Pruebas y sanitizers** · **Rendimiento: abstraer sin pagar** |
 | Proyectos | **Contar palabras, de C a C++** · **Un trazador de rayos** |
 
+:::{note} Cómo citar este libro
+Chanes Espigares, A. (2026). *Mirar y ver · C++ · cómo piensa tu código* (versión 0.1.0). AC Institut. [https://doi.org/10.5281/zenodo.25641608](https://zenodo.org/records/25641608)
+
+Esa versión está guardada en Zenodo y no cambia. Para recomendar el libro, usa [https://doi.org/10.5281/zenodo.25641607](https://zenodo.org/records/25641607), que lleva siempre a la última.
+:::
+
 :::{note} Licencia
 Texto, diagramas y diseño: [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es) © Antonio Chanes Espigares. Además, los programas de ejemplo del libro pueden copiarse, modificarse y compartirse libremente para aprender o enseñar.
 :::
