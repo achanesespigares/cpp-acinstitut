@@ -1,0 +1,45 @@
+
+/* Edición en inglés: el enlace «Español» (al libro original, <libro>.antonychanes.com) va sin el monograma, que es de la
+   vuelta al hub; en el móvil se queda en «ES». Lo añade construye.py al final de estilo/ac-institut.css. */
+.myst-top-nav-item a[href*=".antonychanes.com"]::before, .myst-primary-sidebar-topnav a[href*=".antonychanes.com"]::before{ content:none; }
+@media (max-width:1023px){
+  div:has(> .myst-top-nav-item a[href*=".antonychanes.com"]){ display:flex !important; align-items:center; }
+  /* con dos enlaces, del hub solo queda el monograma (el nombre sigue para los lectores de pantalla) */
+  .myst-top-nav-item a[href*="/antonychanes.com"]{ font-size:0; }
+  .myst-top-nav-item a[href*="/antonychanes.com"]::before{ margin-right:0; }
+}
+@media (max-width:579px){
+  div:has(> .myst-top-nav-item a[href*=".antonychanes.com"]) > .myst-top-nav-item{ margin:0; }
+  .myst-top-nav-item a[href*="antonychanes.com"]{ margin:0; padding:.5rem .25rem; }
+  .myst-top-nav-item a[href*=".antonychanes.com"]{ font-size:0; }
+  .myst-top-nav-item a[href*=".antonychanes.com"]::after{ content:"ES"; font-size:.85rem; font-weight:600; }
+}
+/* Los dos enlaces, en una línea y a la misma altura. Entre móvil y ordenador, el buscador se queda en su lupa: con un nombre
+   largo (TypeScript) y dos enlaces, la barra no cabía y ensanchaba la página. En los móviles más estrechos, el logo se encoge. */
+@media (min-width:1024px){
+  div:has(> .myst-top-nav-item a[href*=".antonychanes.com"]){ display:flex !important; align-items:center; }
+}
+@media (min-width:640px) and (max-width:1279px){
+  .myst-top-nav-bar .myst-search-bar{ width:2.5rem; flex:none; }
+  .myst-top-nav-bar .myst-search-shortcut{ display:none; }
+}
+@media (max-width:1279px){
+  /* solo se esconde a la vista: es el nombre del botón para los lectores de pantalla */
+  .myst-top-nav-bar .myst-search-text-placeholder{ display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+@media (max-width:401px){
+  .myst-home-link{ margin-left:.2rem; }
+  .myst-top-nav-bar .myst-home-link-logo img{ height:1.15rem; }
+  .myst-home-link > span{ font-size:.9rem; margin-right:0; }
+}
+/* Un título largo («Git and GitHub») con dos enlaces: el logo se encoge un poco entre 480 y 680 px, y en los móviles más
+   estrechos el título va en dos líneas. A 340 px o menos solo queda el título. */
+@media (min-width:480px) and (max-width:680px){
+  .myst-top-nav-bar .myst-home-link-logo img{ height:auto; width:7.4rem; }
+}
+@media (max-width:409px){
+  .myst-home-link > span{ white-space:normal; width:min-content; min-width:3.6rem; font-size:.85rem; line-height:1.1; }
+}
+@media (max-width:340px){
+  .myst-home-link-logo{ display:none; }
+}

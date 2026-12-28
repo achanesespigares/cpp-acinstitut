@@ -1,0 +1,271 @@
+# nombres.txt · el nombre en inglés de cada variable, función, tipo, archivo, texto y comentario de los programas del libro.
+# Lo usa codigo.py: un nombre, una sola traducción. «español⟹inglés»; con [07], solo en ese capítulo (y en sus comprobaciones);
+# con «$» delante, una frase de las órdenes de la terminal (comprobaciones/*.ordenes). Un campo privado (aforo_) sale de su nombre (aforo).
+# ── los archivos ──
+programa⟹program
+# ── capítulo 0 ──
+nombre⟹name
+leo⟹leo
+butacas⟹seats
+"entra {}"⟹"{} comes on"
+"sale {}"⟹"{} goes off"
+"escena con los dos"⟹"scene with both of them"
+"escena con Ana"⟹"scene with Ana"
+# ── capítulo 1 ──
+"Hola, mundo"⟹"Hello, world"
+"Adiós, mundo"⟹"Goodbye, world"
+"Se levanta el telón"⟹"The curtain goes up"
+"{} y {}"⟹"{} and {}"
+"Hola, soy\nTony"⟹"Hello, I'm\nTony"
+" entre "⟹" divided by "
+" son "⟹" is "
+"{} entre {} son {}"⟹"{} divided by {} is {}"
+"Hola"⟹"Hello"
+"Hola, soy"⟹"Hello, I'm"
+# ── capítulo 2 ──
+edad⟹age
+altura⟹height
+fila⟹row
+socio⟹member
+puntos⟹points
+entero⟹whole
+real⟹decimal
+letra⟹letter
+texto⟹text
+"siete"⟹"seven"
+nota⟹grade
+aforo⟹capacity
+hay⟹any
+doble⟹twice
+grados⟹degrees
+bien⟹right
+copia⟹copy
+suma⟹sum
+# ── capítulo 3 ──
+votos⟹votes
+precio⟹price
+fallos⟹mistakes
+ensayos⟹rehearsals
+acto⟹act
+vendidas⟹sold
+libres⟹available
+pasos⟹steps
+"Final feliz"⟹"Happy ending"
+"Final triste"⟹"Sad ending"
+"Cae el telón"⟹"The curtain falls"
+"{} euros"⟹"{} euros"
+"Estás en primera fila"⟹"You are in the front row"
+"Fila {}"⟹"Row {}"
+"{} está entre 1 y 10"⟹"{} is between 1 and 10"
+"{} ensayos"⟹"{} rehearsals"
+"Acto {}"⟹"Act {}"
+"La obra tiene {} actos"⟹"The play has {} acts"
+"{} se puede dividir entre {}"⟹"{} can be divided by {}"
+"Planteamiento"⟹"Setup"
+"Nudo"⟹"Conflict"
+"Desenlace"⟹"Resolution"
+"Ese acto no existe"⟹"There is no such act"
+"Quedan {}"⟹"{} left"
+"{} pasos"⟹"{} steps"
+"Ensayo"⟹"Rehearsal"
+# ── capítulo 4 ──
+filas⟹rows
+sala⟹hall
+subir⟹increase
+cambiar⟹swap_rooms
+antes⟹before
+formas⟹ways
+actores⟹actors
+reiniciar⟹reset
+mayor⟹larger
+es_par⟹is_even
+llamadas⟹calls
+de2⟹of2
+"Caben {} personas"⟹"There is room for {} people"
+"Ana, camerino {}. Leo, camerino {}"⟹"Ana, dressing room {}. Leo, dressing room {}"
+"Caben {}"⟹"Room for {}"
+"{} formas de salir a saludar"⟹"{} ways to take a bow"
+"fib(10) = {}, {} llamadas, fib(2) {} veces"⟹"fib(10) = {}, {} calls, fib(2) {} times"
+# ── capítulo 5 ──
+entradas⟹tickets
+precios⟹prices
+obra⟹play
+actriz⟹actress
+prestada⟹borrowed
+[05] copia⟹copied
+titulo⟹title
+primera⟹first
+mejor⟹best
+mudanzas⟹relocations
+copiados⟹copied
+"{} noches"⟹"{} nights"
+"La segunda noche: {}"⟹"The second night: {}"
+"En total, {}"⟹"In total, {}"
+"{} noches, sitio para {}"⟹"{} nights, room for {}"
+"Noche {}: {}"⟹"Night {}: {}"
+"La cuarta noche: {}"⟹"The fourth night: {}"
+"{} letras, {} bytes"⟹"{} letters, {} bytes"
+", príncipe de Dinamarca"⟹", Prince of Denmark"
+"{} tiene {} letras"⟹"{} has {} letters"
+"La vida es sueño"⟹"Waiting for Godot"
+"{} mudanzas, sitio para {}"⟹"{} relocations, room for {}"
+"Mañana"⟹"Piñata"
+"copiados {}"⟹"copied {}"
+# ── capítulo 6 ──
+papel⟹role
+reparto⟹cast
+Sala⟹Hall
+vender⟹sell
+principal⟹main_hall
+estudio⟹studio
+Butaca⟹Seat
+numero⟹number
+lado⟹side
+Ordenada⟹Sorted
+anunciar⟹announce
+Funcion⟹Show
+dia⟹day
+devolver⟹refund
+llena⟹full
+Fraccion⟹Fraction
+signo⟹sign
+escribir⟹print
+rara⟹strange
+"el galán"⟹"the leading man"
+"{} ({} años) hace de {}"⟹"{} ({} years old) plays {}"
+"{} tiene {} años"⟹"{} is {} years old"
+"la dama"⟹"the leading lady"
+"{}, {} años: {}"⟹"{}, {} years old: {}"
+"¿Vendidas 80 más? {}. Quedan {}"⟹"80 more sold? {}. {} left"
+"{} bytes y {} bytes"⟹"{} bytes and {} bytes"
+"Quedan {} butacas"⟹"{} seats left"
+"{}, día {}: {} euros"⟹"{}, day {}: {} euros"
+"rara: {}"⟹"strange: {}"
+'I'⟹'L'
+# ── capítulo 7 ──
+grande⟹big
+salas⟹halls
+ensayar⟹rehearse
+Teatro⟹Theater
+liceo⟹liceu
+Camerino⟹DressingRoom
+llaves⟹keys
+actuar⟹perform
+cancelada⟹canceled
+mio⟹mine
+Atrezo⟹Props
+piezas⟹pieces
+baul⟹trunk
+otro⟹other
+Foco⟹Spotlight
+funcion⟹show
+"{}: enciendo las luces"⟹"{}: lights on"
+"{}: apago las luces"⟹"{}: lights off"
+"Grande"⟹"Big"
+"Estudio"⟹"Studio"
+"Función en el estudio"⟹"Performance in the studio"
+"Función en la grande"⟹"Performance in the big hall"
+"Cierra el teatro"⟹"The theater closes"
+"{}: ensayo"⟹"{}: rehearsal"
+"Prueba"⟹"Test"
+"Siguiente línea"⟹"Next line"
+"Abre el teatro"⟹"The theater opens"
+"Quedan {} llaves"⟹"{} keys left"
+"Al final, {} llaves"⟹"At the end, {} keys"
+"El baúl tiene sitio para 4 piezas"⟹"The trunk has room for 4 pieces"
+"Dos baúles"⟹"Two trunks"
+"enciende {}"⟹"on {}"
+"apaga {}"⟹"off {}"
+"Función"⟹"Show"
+$código⟹exit code
+# ── capítulo 8 ──
+funciones⟹shows
+suplente⟹understudy
+original⟹original
+poner⟹put
+pieza⟹piece
+ver⟹get
+gira⟹tour
+revisar⟹check
+primero⟹first
+focos⟹spotlights
+encender⟹turn_on
+cenital⟹overhead
+mirar⟹look
+Baul⟹Trunk
+"Ana, la suplente"⟹"Ana, the understudy"
+"baul: {}"⟹"trunk: {}"
+"gira: {}"⟹"tour: {}"
+"Asignado"⟹"Assigned"
+"  copia del foco {}"⟹"  copy of spotlight {}"
+"Reviso el foco {}"⟹"Checking spotlight {}"
+"{} focos"⟹"{} spotlights"
+"  nace el foco {}"⟹"  spotlight {} is born"
+"Listo"⟹"Ready"
+"  copia {}"⟹"  copy {}"
+"con reserve:"⟹"with reserve:"
+"con reserve y const&:"⟹"with reserve and const&:"
+# ── capítulo 9 ──
+tamano⟹size
+baules⟹trunks
+preparar⟹prepare
+"{} piezas"⟹"{} pieces"
+"baul: {} piezas"⟹"trunk: {} pieces"
+"gira: {} piezas"⟹"tour: {} pieces"
+"  se lleva el foco {}"⟹"  takes spotlight {}"
+"ana: [{}] {}"⟹"ana: [{}] {}"
+"gira: [{}] {}"⟹"tour: [{}] {}"
+"foco {}"⟹"spotlight {}"
+"-- mover un const"⟹"-- moving a const"
+"-- devolver"⟹"-- returning"
+"-- string y vector"⟹"-- string and vector"
+"con swap: baul {} · gira {}"⟹"with swap: trunk {} · tour {}"
+NOEX⟹NOEX
+RET⟹RET
+RESERVA⟹RESERVE
+DRESERVA⟹DRESERVE
+# ── capítulo 10 ──
+lleno⟹full
+instalar⟹install
+foco⟹spotlight
+[10] principal⟹main_light
+Nodo⟹Node
+prestado⟹borrowed
+"pieza {}: {}"⟹"piece {}: {}"
+"¿baul tiene baúl? {}"⟹"does trunk have a trunk? {}"
+"  se apaga el foco {}"⟹"  spotlight {} goes off"
+"Instalo el foco {}"⟹"Installing spotlight {}"
+"¿Queda foco? {}"⟹"Any spotlight left? {}"
+"Fin de main"⟹"End of main"
+"dueños: {}"⟹"owners: {}"
+"muere el nodo {}"⟹"node {} dies"
+// aquí, prestado señala un foco que ya se ha apagado⟹// here, borrowed points to a spotlight that has already gone off
+"sizeof: int* {} · unique_ptr<int> {} · shared_ptr<int> {}"⟹"sizeof: int* {} · unique_ptr<int> {} · shared_ptr<int> {}"
+ceros⟹zeros
+"make_unique<int[]>(3): {} {} {}"⟹"make_unique<int[]>(3): {} {} {}"
+"-- ejercicio 4, con const Foco&"⟹"-- exercise 4, with const Spotlight&"
+"Fin del bloque"⟹"End of the block"
+"-- ejercicio 5"⟹"-- exercise 5"
+"a.use_count() = {}"⟹"a.use_count() = {}"
+"-- ejercicio 7"⟹"-- exercise 7"
+"baul: tamano {} lleno {} · gira: tamano {} lleno {}"⟹"trunk: size {} full {} · tour: size {} full {}"
+"-- ejercicio 8"⟹"-- exercise 8"
+"lock() vacío: {}"⟹"empty lock(): {}"
+"las órdenes de abajo compilan lo que no debe compilar"⟹"the commands below compile what must not compile"
+# ── capítulo 11 ──
+notas⟹grades
+Cartel⟹Poster
+cartel⟹poster
+hacer_cartel⟹make_poster
+mas_largo⟹longer
+ganador⟹winner
+vista⟹view
+saludo⟹greeting
+saludar⟹greet
+"primera: {}"⟹"first: {}"
+"notas: {}"⟹"grades: {}"
+"El cartel está colgado"⟹"The poster is up"
+"un texto bastante largo"⟹"a rather long string"
+"hola"⟹"hello"
+"Rey Lear"⟹"King Lear"
+"Hola, {}"⟹"Hello, {}"

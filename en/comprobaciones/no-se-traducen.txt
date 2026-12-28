@@ -1,0 +1,9 @@
+alignas alignof and asm auto bool break case catch char char8_t class concept const consteval constexpr constinit const_cast continue co_await co_return co_yield decltype default delete do double dynamic_cast else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not nullptr operator or private protected public register reinterpret_cast requires return short signed sizeof static static_assert static_cast struct switch template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile while wchar_t final override import module include define ifndef endif ifdef undef pragma once elif
+std main print println string vector size begin end push_back emplace_back iostream cout cin cstdint uint8_t uint32_t uint64_t numeric_limits min max swap fib at capacity reserve numeric gcd size_t string_view cstddef utility move
+a b c d e f g h i j k l m n o p q r s t u v w x y z A B C D E F N P S T U V S1 S2 n1 n2 v1 v2 u8 total Actor ana leo no real
+"Leo" "Ana" "Hamlet" "Muñoz" "Íñigo" "Fuenteovejuna" printn
+ok algorithm copy_n ranges views Clone derive
+"Ana Martínez Ruiz"
+memory unique_ptr shared_ptr weak_ptr make_unique make_shared use_count lock reset "-- Actor"
+"-- Actor"
+get substr v3 v4 "Luis"
