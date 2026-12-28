@@ -99,7 +99,7 @@ Un bloque del montón **no puede crecer**: lo que tiene detrás puede estar ocup
 2. Copia en él todo lo que tenía.
 3. Devuelve el bloque viejo.
 
-Con cinco `push_back` hay cuatro mudanzas: a sitio para 1, para 2, para 4 y para 8. `size()` es cuántos hay; `capacity()`, para cuántos hay sitio. Que el sitio se doble cada vez es la clave: un millón de `push_back` hacen unas veinte mudanzas, no un millón.
+Con cinco `push_back` se piden cuatro bloques, para 1, para 2, para 4 y para 8, y hay tres mudanzas. `size()` es cuántos hay; `capacity()`, para cuántos hay sitio. Que el sitio se doble cada vez es la clave: un millón de `push_back` hacen unas veinte mudanzas, no un millón.
 
 ### 3 · Recorrer con índices
 
@@ -358,7 +358,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 ## Conexiones
 
 - **Matemáticas.** En matemáticas, un vector tiene un número fijo de componentes y se suma y se multiplica por números. Un `std::vector` no hace nada de eso y además crece. Su creador, Alexander Stepanov, que diseñó la biblioteca de contenedores de C++, lamentó el nombre: lo tomó de Scheme y Lisp, y no casa con el significado matemático. Debería haberse llamado *array*. En el capítulo 13 harás un vector de verdad, con sus sumas, para el trazador de rayos.
-- **La eñe.** UTF-8, la forma de guardar texto que hace que la `ñ` ocupe dos bytes, la dibujó Ken Thompson en el mantel de papel de un restaurante de Nueva Jersey, con Rob Pike delante, en septiembre de 1992. Funcionaba en su sistema operativo en una semana. Hoy la usa casi toda la web. Los dos, años después, crearon el lenguaje Go.
+- **La eñe.** UTF-8, la forma de guardar texto que hace que la `ñ` ocupe dos bytes, la dibujó Ken Thompson en el mantel de papel de un restaurante de Nueva Jersey, con Rob Pike delante, en septiembre de 1992. Funcionaba en su sistema operativo en una semana. Hoy la usa casi toda la web. Los dos, años después, crearon el lenguaje Go, junto con Robert Griesemer.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -412,7 +412,7 @@ El reparto tiene, para cada actor, un nombre, una edad y un papel. Con lo que sa
    ```
 
    (La biblioteca ya lo trae: `std::ranges::max(entradas)`, en el capítulo 20.)
-3. Seis mudanzas, a sitio para 1, 2, 4, 8, 16 y 32. Al final, 20 elementos y sitio para 32.
+3. Cinco mudanzas. Se piden seis bloques, para 1, 2, 4, 8, 16 y 32, y el primero no tiene nada que mudar. Al final, 20 elementos y sitio para 32.
 4. 3, 7 y 7: la `Í` y la `ñ` ocupan dos bytes cada una, y la `ñ` de «Mañana», también.
 5. `int suma(const std::vector<int>& v) { int s{0}; for (const int n : v) { s += n; } return s; }`. Por valor, cada llamada copiaría el `vector` entero, con su bloque. `const &` lo presta sin copiarlo; `&` a secas también, pero no admitiría un `vector` constante ni un valor suelto, y no prometería no tocarlo.
 6. Un `std::size_t i` que baja hasta 0 no puede preguntar `i >= 0`: siempre es verdad, y al restar 1 a 0 da la vuelta. Una forma segura es contar hacia arriba y leer desde el final:

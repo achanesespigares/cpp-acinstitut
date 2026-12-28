@@ -281,7 +281,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 ## Conexiones
 
 - **Matemáticas.** Encadenar vistas es **componer funciones**: `x | f | g` es g(f(x)), escrito en el orden en que ocurre, de izquierda a derecha. Y la búsqueda binaria es el **método de la bisección** con el que se buscan las raíces de una función continua: si en un extremo es negativa y en el otro positiva, por el teorema de Bolzano hay una raíz en medio; se mira el punto medio y se descarta la mitad que no la tiene. Cada paso divide el intervalo entre dos, y por eso un millón de casillas se reduce a una en log₂ 1 000 000 ≈ 20 pasos.
-- **Historia.** Los algoritmos genéricos son de la STL de Stepanov (capítulo 17). Los rangos vienen de range-v3, una biblioteca de Eric Niebler. Pasaron por una propuesta de 2014 (N4128) y una especificación técnica de 2015, y la versión final, P0896R4 («The One Ranges Proposal»), entró en el borrador de C++20 en noviembre de 2018. Entró incompleta a propósito: C++20 traía más de cien algoritmos pero solo 17 adaptadores y vistas, y faltaba `ranges::to`, que llegó en C++23 junto con `enumerate`, `zip` y `fold_left`.
+- **Historia.** Los algoritmos genéricos son de la STL de Stepanov (capítulo 17). Los rangos vienen de range-v3, una biblioteca de Eric Niebler. Pasaron por una propuesta de 2014 (N4128) y una especificación técnica, publicada en 2017, y la versión final, P0896R4 («The One Ranges Proposal»), entró en el borrador de C++20 en noviembre de 2018. Entró incompleta a propósito: C++20 traía más de cien algoritmos pero solo 17 adaptadores y vistas, y faltaba `ranges::to`, que llegó en C++23 junto con `enumerate`, `zip` y `fold_left`.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -317,7 +317,7 @@ Todo lo de este capítulo ocurre **al ejecutar**: ordenar, buscar o sumar las en
 
    ```cpp
    const std::vector<int> v{1, 4, 2, 5};
-   const auto vista = v | std::views::filter([](int x) { return x > 2; });
+   auto vista = v | std::views::filter([](int x) { return x > 2; });
    for (const int n : vista) {
        std::println("{}", n);
    }

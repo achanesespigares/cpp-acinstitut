@@ -73,7 +73,7 @@ int main() {
 
 El responsable es el campo `piezas_`. Cuando `baul` muere, el compilador destruye sus campos, y el destructor de `unique_ptr` hace el `delete[]`. Lo que en el capítulo 7 escribíamos a mano, ahora lo hace un campo.
 
-Dos detalles de la línea 6:
+Dos detalles del código:
 
 - `std::make_unique<int[]>(n)` pide sitio para `n` enteros **a cero**, como el `new int[n]{}` del capítulo 8. Es de C++14; en C++11 se les olvidó.
 - `piezas_[i]` se usa igual que con el puntero: un `unique_ptr<int[]>` sabe indexar.
@@ -182,7 +182,7 @@ int main() {
 Dos maneras de pasar algo que tiene dueño:
 
 - **Prestar**: `revisar(const Foco& f)`. La función mira el foco, pero el dueño sigue siendo `foco`. Se le pasa `*foco`, el objeto señalado. Prestar no dice nada de quién devuelve.
-- **Entregar**: `instalar(std::unique_ptr<Foco> f)`. El parámetro es un `unique_ptr` por valor: un dueño nuevo. Para dárselo hay que mover, con permiso, como en el capítulo 9. Desde ese momento, el responsable es `f`, y cuando `instalar` termina y `f` muere, **el foco se apaga allí**, antes de volver a `main`.
+- **Entregar**: `instalar(std::unique_ptr<Foco> f)`. El parámetro es un `unique_ptr` por valor: un dueño nuevo. Para dárselo hay que mover, con permiso, como en el capítulo 9. Desde ese momento, el responsable es `f`, y cuando `instalar` termina y `f` muere, **el foco se apaga allí mismo**, en esa línea, antes de que `main` pase a la siguiente.
 
 La firma de la función dice el trato: con `const Foco&` o `Foco*`, «te lo dejo»; con `std::unique_ptr<Foco>`, «te lo doy». Quien lee `instalar(std::move(foco))` sabe, sin abrir `instalar`, que `foco` se queda vacío.
 
@@ -307,7 +307,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 ## Conexiones
 
 - **Economía.** Una cooperativa con varios socios no se disuelve porque se vaya uno: se disuelve cuando se va el último. Es el contador del `shared_ptr`. Y si dos sociedades son dueñas cada una de la otra, sin nadie más fuera, ninguna se cierra nunca sola: el ciclo de los nodos.
-- **Historia.** El primer puntero con dueño de C++, `auto_ptr`, era de 1998, cuando aún no existía mover. Para «entregar», **copiar** un `auto_ptr` vaciaba el original, a escondidas, y eso lo hacía inservible dentro de un `vector`. El C++ de 2011 lo marcó como obsoleto y trajo `unique_ptr`, que mueve de verdad; el de 2017 lo quitó. `make_unique` llegó en 2014, para tapar un olvido: `make_shared` ya existía y su pareja no.
+- **Historia.** El primer puntero con dueño de C++, `auto_ptr`, era de 1998, cuando aún no existía mover. Para «entregar», **copiar** un `auto_ptr` vaciaba el original, a escondidas, y eso lo hacía inservible dentro de un `vector`. C++11 lo marcó como obsoleto y trajo `unique_ptr`, que mueve de verdad; C++17 lo quitó. `make_unique` llegó en 2014, para tapar un olvido: `make_shared` ya existía y su pareja no.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -330,7 +330,7 @@ El apartado 6 dejó un hilo suelto: una dirección prestada que sobrevive a su d
 
 4. **El orden.** Escribe la salida completa del apartado 3. ¿Cambia algo si `instalar` recibe `const Foco&` y se le pasa `*foco`?
 
-5. **Contar dueños.** `auto a = std::make_shared<int>(1); auto b = a; auto c = b; b.reset();` ¿Cuánto vale `a.use_count()`? (`reset()` suelta al dueño: el puntero se queda vacío.)
+5. **Contar dueños.** `auto a = std::make_shared<int>(1); auto b = a; auto c = b; b.reset();` ¿Cuánto vale `a.use_count()`? (`reset()` suelta el objeto: el puntero se queda vacío.)
 
 6. **¿Cuál?** Elige `std::unique_ptr`, `std::shared_ptr` o ningún puntero: (a) las piezas de un baúl que no se copia; (b) una lista de notas de un examen; (c) una textura que comparten diez personajes de un juego y que debe borrarse cuando no quede ninguno.
 

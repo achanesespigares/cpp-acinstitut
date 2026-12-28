@@ -296,7 +296,7 @@ Siete copias, y `main` no ha escrito ninguna:
 - `push_back(Foco{2})`: el foco temporal se copia dentro del `vector`. Y además el `vector` se muda, de sitio para 1 a sitio para 2, y **copia** el foco 1 en el bloque nuevo. Dos.
 - `push_back(Foco{3})`: el temporal, más la mudanza, que copia los focos 1 y 2. Tres.
 
-Con un `int`, copiar no cuesta nada. Con un baúl de un millón de piezas, cada copia pide un bloque y copia el millón. Por eso existen el `const &` del capítulo 4 y el `reserve` del 5. Y por eso existe el capítulo 9: la copia del temporal y las de las mudanzas sobran. Nadie vuelve a usar el foco 2 temporal ni los focos del bloque viejo. ¿Para qué copiarlos, si se podrían **llevar**?
+Con un `int`, copiar no cuesta nada. Con un baúl de un millón de piezas, cada copia pide un bloque y copia el millón. Por eso existen el `const &` y el `reserve` del capítulo 5. Y por eso existe el capítulo 9: la copia del temporal y las de las mudanzas sobran. Nadie vuelve a usar el foco 2 temporal ni los focos del bloque viejo. ¿Para qué copiarlos, si se podrían **llevar**?
 
 ### 6 · La regla del cero
 
@@ -472,7 +472,7 @@ int main() {
 {"archivo":"datos/trazas/08-copiar-9.json","config":{"etiqueta":"a = a","idea":"Un baúl asignado a sí mismo. Mira por dónde sale operator=.","titulo":"Asignarse a sí mismo"}}
 ```
 
-La pregunta de la línea 13 se cumple, y `operator=` sale sin tocar nada. Sin ella, la línea 16 devolvería el bloque de `baul` y la 19 copiaría las piezas **de ese bloque ya devuelto**: leería memoria que ya no es de nadie. Es comportamiento indefinido, y unas veces sale bien y otras no. La pregunta `this == &otro` cuesta una comparación y lo evita.
+La pregunta de la línea 13 se cumple, y `operator=` sale sin tocar nada. Sin ella, la línea 16 devolvería el bloque de `baul`, con el 7 dentro, y la 18 pediría otro, lleno de ceros. Y como `original` **es** `baul`, la 19 copiaría ese bloque nuevo sobre sí mismo. El programa escribiría `baul: 0`: las piezas se perderían, sin un error ni un aviso. La pregunta `this == &original` cuesta una comparación y lo evita.
 ::::
 
 :::{admonition} La misma idea en tres lenguajes
@@ -490,7 +490,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 ## Conexiones
 
 - **Biología.** La vida resolvió el problema de copiar hace mucho. Al dividirse una célula, se copia el ADN entero y cada célula hija se queda con el suyo: una copia profunda, igual al principio e independiente después. Si las dos compartieran una sola molécula, cualquier daño en una sería daño en la otra: el problema de los dos dueños del baúl.
-- **Historia.** La regla de tres tiene autor y fecha: Marshall Cline la bautizó en 1991. Con el C++ de 2011 llegaron dos funciones más, las del capítulo 9, y pasó a ser la regla de cinco. La regla del cero se hizo popular en 2012, con un artículo de R. Martinho Fernandes que defendía no escribir ninguna.
+- **Historia.** La regla de tres tiene autor y fecha: Marshall Cline la bautizó en 1991. Con C++11, en 2011, llegaron dos funciones más, las del capítulo 9, y pasó a ser la regla de cinco. La regla del cero se hizo popular en 2012, con un artículo de R. Martinho Fernandes que defendía no escribir ninguna.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -502,7 +502,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 
 ## La grieta
 
-En el apartado 5 hubo siete copias, y cinco no servían para nada: el foco temporal, que muere en la línea siguiente, y los focos del bloque viejo, que se tiran después de la mudanza. Copiar un baúl de un millón de piezas para tirar el original un instante después es absurdo. Si el original no va a volver a usarse, ¿no se le podría **quitar** el baúl, en vez de copiarlo?
+En el apartado 5 hubo siete copias, y cinco no servían para nada: los focos temporales, que mueren al acabar su línea, y los focos del bloque viejo, que se tiran después de la mudanza. Copiar un baúl de un millón de piezas para tirar el original un instante después es absurdo. Si el original no va a volver a usarse, ¿no se le podría **quitar** el baúl, en vez de copiarlo?
 
 ## Ejercicios
 
@@ -536,6 +536,6 @@ En el apartado 5 hubo siete copias, y cinco no servían para nada: el foco tempo
 
 ::::{div}
 :class: afondo
-7. `delete[] piezas_` devuelve el bloque de `baul`; `new int[n_]` pide otro; y `copy_n(original.piezas_, …)` lee de `original.piezas_`… que es el bloque recién devuelto, porque `original` **es** `baul`. Leer memoria devuelta es comportamiento indefinido: puede salir bien mil veces, porque nadie ha usado aún ese bloque, y fallar la vez mil uno. Probarlo no demuestra nada.
+7. `delete[] piezas_` devuelve el bloque de `baul`, con sus piezas; `new int[n_]{}` pide otro, lleno de ceros, y `piezas_` pasa a señalarlo. Y como `original` **es** `baul`, `original.piezas_` también lo señala: `copy_n` copia los ceros sobre sí mismos. Las piezas se pierden, sin un error ni un aviso. Con probarlo una vez no basta: si pruebas `gira = baul`, funciona, y un baúl lleno de ceros queda igual antes y después.
 8. El parámetro `copia` ya es una copia completa, con su propio bloque. Al intercambiar, el objeto se queda con el bloque nuevo y `copia`, con el viejo. Cuando `operator=` termina, `copia` muere, y **su destructor devuelve el baúl viejo**. Con `baul = baul` funciona: la copia es otro baúl, distinto aunque igual. Cuesta una copia de más en ese caso raro, y a cambio no hay nada que olvidar.
 ::::

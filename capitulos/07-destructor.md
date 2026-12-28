@@ -306,7 +306,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/07-destructor-7.json","config":{"etiqueta":"new y delete","idea":"La misma clase, con dos líneas más.","titulo":"Un baúl que vuelve al almacén"}}
+{"archivo":"datos/trazas/07-destructor-7.json","config":{"etiqueta":"new y delete","idea":"La misma clase, con unas líneas más.","titulo":"Un baúl que vuelve al almacén"}}
 ```
 
 Con `delete[]` en el destructor, el bloque vuelve al almacén cuando `baul` sale de escena. Es RAII otra vez, hecho a mano. Y casi nunca hace falta: un `std::vector<int>` hace exactamente esto, y mejor. En el capítulo 10 verás la forma moderna de tener un objeto del montón con un dueño que lo devuelve solo.

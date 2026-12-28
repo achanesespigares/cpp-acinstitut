@@ -146,7 +146,7 @@ int main() {
 
 El hilo 3 llega al cerrojo y lo encuentra cogido: se queda **parado** en esa línea. Cuando el hilo 2 termina, `turno` muere y suelta `taquilla`. Entonces el hilo 3 lo coge, lee 1 y escribe 2.
 
-Las líneas entre coger y soltar el cerrojo son una **sección crítica**: solo un hilo puede estar dentro. El `lock_guard` es otra vez RAII. Si algo lanza una excepción a mitad, el cerrojo se suelta igual. Nunca se queda cogido para siempre por un `return` olvidado.
+Las líneas entre coger y soltar el cerrojo son una **sección crítica**: solo un hilo puede estar dentro. El `lock_guard` es otra vez RAII. Si algo lanza una excepción a mitad, el cerrojo se suelta igual. Nunca se queda cogido para siempre por un `return` en el que alguien olvidó soltarlo.
 
 ### 4 · Atómicos
 
@@ -178,7 +178,7 @@ int main() {
 {"archivo":"datos/trazas/23-hilos-4.json","config":{"etiqueta":"std::atomic","idea":"fetch_add lee, suma y escribe en un solo paso indivisible: ningún hilo puede colarse a mitad.","titulo":"Atómicos"}}
 ```
 
-`fetch_add(1)` lee, suma y escribe en **una sola operación indivisible**. En un procesador x86 es una sola instrucción con el prefijo `lock` (aquí, `lock add`), que no deja a ningún otro núcleo tocar ese dato mientras dura. Ningún orden de turnos puede perder una venta. `vendidas++` sobre un `std::atomic` hace lo mismo.
+`fetch_add(1)` lee, suma y escribe en **una sola operación indivisible**. En un procesador x86 es una sola instrucción con el prefijo `lock` (con `-O2`, `lock add`), que no deja a ningún otro núcleo tocar ese dato mientras dura. Ningún orden de turnos puede perder una venta. `vendidas++` sobre un `std::atomic` hace lo mismo.
 
 Ponerse de acuerdo cuesta. Con dos hilos que suman 10 millones de veces cada uno, medido en este ordenador con `-O2`:
 
@@ -263,7 +263,7 @@ const std::scoped_lock ambos{luces, sonido};
 
 ### 7 · ThreadSanitizer
 
-Una carrera de datos no siempre se nota: con `-O2`, el programa de la sección 2 da el número bueno. Para encontrarlas está **ThreadSanitizer**, primo del AddressSanitizer del capítulo 7. Se compila con `-fsanitize=thread` y vigila cada acceso a memoria:
+Una carrera de datos no siempre se nota: con `-O2`, la versión de la sección 2 con un millón de `vendidas++` por hilo da el número bueno. Para encontrarlas está **ThreadSanitizer**, primo del AddressSanitizer del capítulo 11. Se compila con `-fsanitize=thread` y vigila cada acceso a memoria. Aquí, `carrera.cpp` es esa versión, con su `vendidas++` en la línea 8:
 
 ```text
 $ g++ -std=c++23 -g -fsanitize=thread carrera.cpp -o carrera

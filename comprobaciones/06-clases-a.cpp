@@ -12,14 +12,14 @@ class Sala {
 public:
     Sala(int aforo) : aforo_{aforo < 0 ? 0 : aforo}, vendidas_{0} {}
     bool vender(int n) {
-        if (vendidas_ + n > aforo_) {
+        if (n < 0 || vendidas_ + n > aforo_) {
             return false;
         }
         vendidas_ += n;
         return true;
     }
     bool devolver(int n) {
-        if (n > vendidas_) {
+        if (n < 0 || n > vendidas_) {
             return false;
         }
         vendidas_ -= n;

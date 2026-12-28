@@ -71,7 +71,7 @@ Vec3 unitario(Vec3 a) {
 }
 ```
 
-`Vec3` ocupa 24 bytes. Es pequeño, y lo pequeño se pasa por valor (capítulo 4).
+`Vec3` ocupa 24 bytes. Es pequeño, y lo pequeño se pasa por valor (capítulo 5).
 
 `2 * v` multiplica por un número. El producto escalar, en cambio, lleva nombre: `punto(a, b)`. Escribirlo con `*` sería ambiguo, porque hay más de una forma de multiplicar dos vectores, y un operador tiene que hacer lo que promete su símbolo (capítulo 13).
 
@@ -87,7 +87,7 @@ Con $D$ unitario, y llamando $b = (O - C) \cdot D$ y $c = |O - C|^2 - r^2$, eso 
 
 $$t^2 + 2bt + c = 0, \qquad t = -b \pm \sqrt{b^2 - c}.$$
 
-Si el discriminante $b^2 - c$ es negativo, no hay solución: el rayo pasa de largo. Si no, el primer choque es la raíz pequeña, $-b - \sqrt{b^2 - c}$, siempre que sea positiva; si no lo es, la esfera queda detrás. Como el choque puede no ocurrir, `choca` devuelve un `std::optional<double>`:
+Si el discriminante $b^2 - c$ es negativo, no hay solución: el rayo pasa de largo. Si no, el primer choque es la raíz pequeña, $-b - \sqrt{b^2 - c}$, siempre que sea positiva; si no lo es, la esfera queda detrás (o el rayo sale desde dentro de ella, que aquí no ocurre). Como el choque puede no ocurrir, `choca` devuelve un `std::optional<double>`:
 
 :::{tip} Predice
 El ojo está en $(0, 1, 0)$ y la esfera amarilla tiene centro $(0, 1, 5)$ y radio 1. ¿A qué distancia chocará un rayo que mira de frente? ¿Y uno que mira un poco hacia arriba?
@@ -287,12 +287,12 @@ int main() {
 El suelo del escenario es una esfera enorme, de radio 1000, con el centro mil unidades por debajo: de cerca es casi plano, y así todas las figuras son de la misma clase. Aquí la flecha tampoco entra en `choca`.
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/27-rayos-2.json","sin_entrar":["operator+","operator-","operator*","punto","unitario","choca"],"config":{"etiqueta":"color","idea":"El rayo choca con las dos esferas y se queda con la más cercana, el suelo. Lambert da un brillo de 0,62, pero el rayo de sombra choca con la esfera amarilla antes de llegar al foco, y el brillo pasa a 0.","titulo":"Luz y sombra"}}
+{"archivo":"datos/trazas/27-rayos-2.json","sin_entrar":["operator+","operator-","operator*","punto","unitario","choca"],"config":{"etiqueta":"color","idea":"El rayo no toca la esfera amarilla: solo choca con el suelo. Lambert da un brillo de 0,62, pero el rayo de sombra choca con la esfera amarilla antes de llegar al foco, y el brillo pasa a 0.","titulo":"Luz y sombra"}}
 ```
 
 El primer bucle busca la figura más cercana: `cerca` empieza vacío, y cada choque más próximo lo sustituye. Con `cual` se recuerda qué figura era, por su índice en el `vector` (capítulo 11: índices, no referencias, en un `vector`).
 
-En el suelo, Lambert da un brillo de 0,62. Pero el rayo de sombra choca con la esfera amarilla a medio camino del foco, y el brillo pasa a 0. Queda solo la luz ambiente: el 10 % del color del suelo.
+En el suelo, Lambert da un brillo de 0,62. Pero el rayo de sombra choca con la esfera amarilla de camino al foco, y el brillo pasa a 0. Queda solo la luz ambiente: el 10 % del color del suelo.
 
 El rayo de sombra sale un poquito separado de la superficie, `1e-6 * n`: así, por los redondeos, no corre el riesgo de chocar con la misma figura de la que sale.
 
@@ -474,7 +474,7 @@ La escena entera: 640 × 360 píxeles, 230 400 rayos de vista y 115 223 de sombr
 
 El programa entero tiene 114 líneas y tarda unos 40 ms. Lanza 230 400 rayos de vista, uno por píxel, y uno de sombra por cada rayo que da con algo: 115 223 más. Cada rayo prueba las cuatro esferas.
 
-Al fondo, el borde del escenario se curva hacia abajo: el suelo es una esfera, y se nota a lo lejos. Las sombras caen hacia la derecha y hacia atrás, lejos del foco, y la amarilla tapa un trozo de la azul.
+Al fondo, el borde del escenario se curva hacia abajo: el suelo es una esfera, y se nota a lo lejos. Las sombras caen hacia la derecha y hacia atrás, lejos del foco, y la roja tapa un trozo de la amarilla.
 
 El archivo, `escena.ppm`, ocupa 1 950 931 bytes, y su SHA-256 es el mismo en este ordenador, en el de GitHub que comprueba el libro, sin optimizar, con `-O2` y con `-march=native`. Las cuentas con `double` siguen la norma IEEE 754, y la raíz cuadrada da siempre el número exacto más cercano: el mismo programa, con el mismo compilador, pinta los mismos bytes. El proyecto entero, con las versiones de las secciones siguientes, está en el [repositorio del libro](https://github.com/achanesespigares/cpp-acinstitut/tree/main/proyectos/rayos).
 
@@ -508,7 +508,7 @@ std::fflush(stdout);
 std::fwrite(bytes.data(), 1, bytes.size(), stdout);
 ```
 
-Escribir pasa a tardar unos 22 ms, y el archivo ocupa 6,2 MB. Los píxeles son exactamente los mismos. El `fflush` hace que la cabecera, que `print` deja en el búfer de `stdout`, salga antes que los bytes.
+Escribir pasa a tardar unos 22 ms, y el archivo ocupa 6,2 MB. Los píxeles son exactamente los mismos. El `fflush` no es imprescindible: `print` y `fwrite` comparten el búfer de `stdout`, y la cabecera sale antes que los bytes de todas formas.
 
 Otras cosas que se podrían tocar, medidas:
 
@@ -727,6 +727,6 @@ A partir de aquí, el camino es tuyo. Los dos proyectos están en el repositorio
 
 ::::{div}
 :class: afondo
-7. `pinta(imagen, k, n)` para `k` de 0 a `n - 1`, cada uno en su `jthread`, dentro de un `vector<std::jthread>`. La imagen sale idéntica con 2 y con 4 hilos. En un ordenador de dos núcleos, cuatro hilos tardan más que dos (~50 ms frente a ~42).
+7. `pinta(imagen, k, n)` para `k` de 0 a `n - 1`, cada uno en su `jthread`, dentro de un `vector<std::jthread>`. La imagen sale idéntica con 2 y con 4 hilos. En un ordenador de dos núcleos, cuatro hilos tardan más que dos (~50 ms frente a ~41).
 8. 1, 3 y 10 rebotes dan exactamente la misma imagen, y 0 rebotes, la misma que sin espejo. Con un solo espejo, y convexo, un rayo reflejado sale hacia fuera y ya no puede volver a darle: el segundo rebote no llega a ocurrir. Con dos espejos, los rebotes sí cambiarían la imagen.
 ::::

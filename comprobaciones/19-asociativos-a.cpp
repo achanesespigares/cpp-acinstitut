@@ -47,6 +47,8 @@ int main() {
     e["Ana"] = 1;
     e["Marta"] = 4;
     std::println("{} {}", e, e.bucket_count());
+    const std::unordered_map<std::string, int> f1{{"Marta", 1}, {"Ana", 2}, {"Luis", 3}};
+    std::println("ejercicio 1: {}", f1);
     std::map<std::string, int> entradas;
     entradas["Ana"] = 2;
     if (entradas["Luis"] == 0) {

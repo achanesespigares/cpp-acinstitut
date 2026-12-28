@@ -134,7 +134,7 @@ int main() {
 {"archivo":"datos/trazas/02-variables-4.json","config":{"etiqueta":"no compila","idea":"n se ha quedado con el papel de entero. Darle un texto ya no vale.","titulo":"Un cambio de papel","traduce":{"invalid conversion from 'const char*' to 'int'":"un texto no se puede convertir en un `int`"}}}
 ```
 
-El mensaje llama `const char*` al texto `"siete"`: es su tipo, uno muy antiguo que viene de C. Lo que importa es el resto: `to 'int'`. El compilador sabe que `n` es un `int`, y lo sabe desde la línea 4.
+El mensaje llama `const char*` al texto `"siete"`: un tipo muy antiguo, que viene de C. Lo que importa es el resto: `to 'int'`. El compilador sabe que `n` es un `int`, y lo sabe desde la línea 4.
 
 En Python, la misma variable puede ser un número ahora y un texto después. Allí el papel lo lleva el valor; aquí, la variable.
 

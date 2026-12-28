@@ -11,7 +11,7 @@ subtitle: El idioma de la obra
 
 En el teatro, la luz se mezcla. Un foco con filtro rojo y otro con filtro verde, apuntando al mismo sitio, dan **amarillo**. Con el azul encima, blanco. El técnico de luces no dice «mezcla el primero con el segundo»: dice «rojo **más** verde».
 
-`5 + 3`, `"Ana" + " Ruiz"`, `a == b`: los tipos del lenguaje y de la biblioteca hablan con símbolos. Una clase propia, como un `Color`, no: hasta ahora habría que escribir `mezclar(rojo, verde)` o `iguales(a, b)`.
+`5 + 3`, `std::string{"Ana"} + " Ruiz"`, `a == b`: los tipos del lenguaje y de la biblioteca hablan con símbolos. Una clase propia, como un `Color`, no: hasta ahora habría que escribir `mezclar(rojo, verde)` o `iguales(a, b)`.
 
 ## La pregunta
 
@@ -107,7 +107,7 @@ int main() {
 {"archivo":"datos/trazas/13-operadores-2.json","config":{"etiqueta":"== y <=>","idea":"Las comparaciones las escribe el compilador: no aparece ningún marco nuevo.","titulo":"Comparar sin escribir nada"}}
 ```
 
-`= default` le pide al compilador que escriba la comparación campo a campo, como en el capítulo 7 pedíamos el destructor. Y con esas dos líneas salen **los seis** operadores:
+`= default` le pide al compilador que escriba la comparación campo a campo, como en el capítulo 12 pedíamos el destructor. Y con esas dos líneas salen **los seis** operadores:
 
 - `==` compara `rojo` con `rojo`, `verde` con `verde` y `azul` con `azul`. `!=` no hace falta escribirlo: el compilador lo reescribe como `!(a == b)`.
 - `<=>`, la **comparación de tres vías** (por su forma, el operador «nave espacial»), dice de una vez si un color es menor, igual o mayor que otro. El compilador escribe con ella `<`, `<=`, `>` y `>=`.
@@ -118,7 +118,7 @@ El orden es el del diccionario: primero se mira `rojo`, y solo si empata, `verde
 
 ### 3 · Que `println` sepa escribirlo
 
-`std::println("{}", amarillo)` tampoco compila sin ayuda. El error es largo, pero la primera línea lo dice todo: *std::formatter must be specialized for each type being formatted*. `println` busca un `std::formatter<Color>`, una pequeña clase que sepa escribir un `Color`, y hay que dársela:
+`std::println("{}", amarillo)` tampoco compila sin ayuda. La salida es larga, pero el primer error lo dice todo: *std::formatter must be specialized for each type being formatted*. `println` busca un `std::formatter<Color>`, una pequeña clase que sepa escribir un `Color`, y hay que dársela:
 
 ```cpp
 #include <format>
@@ -209,7 +209,7 @@ Casi todo se puede redefinir, pero no todo conviene:
 - La coma `,` y la dirección `&` se pueden redefinir, y casi nadie debería.
 - No se pueden inventar símbolos nuevos (`**` no existe) ni cambiar la prioridad: `a + b * c` multiplica primero, sea `int` o `Color`.
 
-Y una regla para los que sí se escriben: que respeten las propiedades del símbolo. Si `a + b` existe, se espera que `b + a` dé lo mismo, y que `a + b + c` no dependa de dónde se pongan los paréntesis. La suma de colores con saturación cumple las dos.
+Y una regla para los que sí se escriben: que respeten las propiedades del símbolo. Si `a + b` es una suma, se espera que `b + a` dé lo mismo, y que `a + b + c` no dependa de dónde se pongan los paréntesis. La suma de colores con saturación cumple las dos.
 
 ::::{div}
 :class: afondo
@@ -313,7 +313,7 @@ Hasta ahora, cuando algo puede faltar, se ha usado un valor especial: `nullptr` 
 3. Conmutativa, sí: `std::min(x + y, 255)` es igual que `std::min(y + x, 255)`. Asociativa, también, porque las intensidades nunca son negativas: las dos formas dan `std::min(x + y + z, 255)` para cada intensidad.
 4. `{0, 0, 255}`, `{0, 255, 0}`, `{0, 255, 255}`, `{255, 0, 0}`: primero manda el rojo; con el rojo empatado a 0, el verde; y con el verde empatado, el azul.
 5. `Color operator-(const Color& a, const Color& b)` con `std::max(a.rojo - b.rojo, 0)` en cada intensidad. No es conmutativa. Es discutible que deba existir: «quitar luz» tiene sentido con filtros, pero si su significado no es obvio, una función con nombre, como `filtrar`, se entiende mejor.
-6. `*` promete una multiplicación, con sus propiedades (por ejemplo, que multiplicar por el neutro no cambie nada, o que se pueda repartir sobre `+`). «El más brillante» no cumple ninguna: una función `mas_brillante(a, b)` dice lo que hace.
+6. `*` promete una multiplicación, con sus propiedades (por ejemplo, que multiplicar por cero dé cero, o que se pueda repartir sobre `+`). «El más brillante» no cumple ninguna de las dos: una función `mas_brillante(a, b)` dice lo que hace.
 
 ::::{div}
 :class: afondo

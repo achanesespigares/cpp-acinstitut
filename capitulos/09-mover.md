@@ -11,7 +11,7 @@ subtitle: Entregar el baúl
 
 La gira termina y el baúl vuelve al teatro. Nadie encarga un baúl nuevo para copiar dentro las piezas y quemar después el viejo: se le **entrega** el baúl al teatro, con todo lo que lleva. Cambia la etiqueta del dueño y nada más.
 
-En el capítulo 8, el `vector` de focos hacía justo lo absurdo. Copiaba el foco temporal, que moría en la línea siguiente, y copiaba los focos del bloque viejo antes de tirarlos. De siete copias, cinco sobraban.
+En el capítulo 8, el `vector` de focos hacía justo lo absurdo. Copiaba los focos temporales, que morían al acabar su línea, y copiaba los focos del bloque viejo antes de tirarlos. De siete copias, cinco sobraban.
 
 ## La pregunta
 
@@ -308,7 +308,7 @@ int main() {
 
 En el montón hay dos bloques, el del nombre y el de las funciones. Después de la línea 13 son los mismos dos bloques, ahora de `gira`. A `ana` le quedan un texto vacío y un `vector` vacío.
 
-Con los tipos de la biblioteca, el estándar solo promete que el original queda **válido pero sin especificar**: se puede usar, pero no sabes qué vale. Con GCC, un `string` o un `vector` movido se queda vacío, como aquí. No te fíes de eso: después de mover, asigna o deja morir.
+En general, con los tipos de la biblioteca, el estándar solo promete que el original queda **válido pero sin especificar**: se puede usar, pero no sabes qué vale. Con GCC, un `string` o un `vector` movido se queda vacío, como aquí. No te fíes de eso: después de mover, asigna o deja morir.
 
 Con las dos funciones nuevas, la regla de tres del capítulo 8 se convierte en la **regla de cinco**: destructor, constructor de copia, asignación de copia, constructor de movimiento y asignación de movimiento. Si escribes una, piensa en las cinco. Pero la **regla del cero** sigue ganando: si los campos son `vector`, `string` y compañía, no escribas ninguna. El `Actor` se copia, se mueve y se destruye bien sin una línea más.
 
@@ -421,7 +421,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 ## Conexiones
 
 - **Derecho.** Vender una casa no es construir otra igual para el comprador. La casa no se mueve de sitio: cambia el nombre del dueño en el registro de la propiedad, y el vendedor sigue existiendo, pero ya sin casa. Es el constructor de movimiento: un bloque que no se toca y una etiqueta que cambia de mano.
-- **Historia.** El movimiento llegó tarde a C++. Lo propusieron Howard Hinnant, Peter Dimov y Dave Abrahams el 10 de septiembre de 2002, en el documento N1377, que ya inventaba la referencia `&&`. Entró en el lenguaje con el C++ de 2011, casi diez años después. Antes, los programas de C++ copiaban los temporales sin remedio.
+- **Historia.** El movimiento llegó tarde a C++. Lo propusieron Howard Hinnant, Peter Dimov y Dave Abrahams el 10 de septiembre de 2002, en el documento N1377, que ya inventaba la referencia `&&`. Entró en el lenguaje con C++11, en 2011, casi diez años después. Antes, los programas de C++ copiaban los temporales sin remedio.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[

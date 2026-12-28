@@ -182,7 +182,7 @@ Esta vez no había manera de predecirlo: salen Marta, Ana y Luis. El visualizado
 
 - Con la primera pareja, el `unordered_map` pide al montón un array de **13 cubetas**, de 8 bytes cada una: 104 bytes.
 - Para cada nombre se calcula su hash, un número de 64 bits sacado de las letras, y la cubeta es el resto de dividirlo entre 13. `"Luis"` cae en la 4, `"Ana"` en la 10 y `"Marta"` en la 8.
-- Los nodos (56 bytes: la dirección del siguiente, la pareja y el hash ya calculado) forman una sola fila encadenada, y cada cubeta señala dónde empiezan los suyos. (Para ser exactos, la cubeta guarda la dirección del nodo de justo antes, que es lo que hace falta para meter o quitar uno; el visualizador enseña ya el primero de la cubeta.) Recorrer el `unordered_map` es seguir esa fila, y su orden lo deciden los hash.
+- Los nodos (56 bytes: la dirección del siguiente, la pareja y el hash ya calculado) forman una sola fila encadenada, y cada cubeta señala dónde empiezan los suyos. (Para ser exactos, la cubeta guarda la dirección del nodo de justo antes, que es lo que hace falta para meter o quitar uno; el visualizador enseña ya el primero de la cubeta.) Recorrer el `unordered_map` es seguir esa fila. Si la cubeta de un nodo nuevo está vacía, GCC pone el nodo al principio de la fila; si no, junto a los de su cubeta. Por eso estos tres salen al revés de como entraron.
 
 Buscar `"Ana"` es calcular su hash, ir a la cubeta 10 y mirar los pocos nodos que haya allí. No importa cuántos nombres tenga el contenedor. Para que las cubetas sigan casi vacías, el contenedor vigila la **carga**: elementos entre cubetas. Cuando pasaría de 1, pide un array mayor y vuelve a repartir todos los nodos. Con GCC 15, un `unordered_map<int, int>` pasa de 13 a 29 cubetas al meter el elemento 14, y luego a 59, 127, 257, 541…
 
@@ -206,7 +206,7 @@ Y el coste de buscar una clave, medido con GCC 15 y `-O2` en claves `int` (fuera
 | 100 000 | ~16 000 ns | ~400 ns | ~17 ns |
 | 1 000 000 | ~200 000 ns | ~1 400 ns | ~27 ns |
 
-Con mil veces más datos, el `vector` tarda unas mil veces más: lo recorre. El `map` tarda unas 25 veces más, en vez de las 2 que pediría el paso de 10 a 20 niveles. La diferencia la ponen sus nodos, repartidos por el montón: cada salto de nivel puede ser una visita lenta a la memoria. El `unordered_map` casi no cambia.
+Con mil veces más datos, el `vector` tarda unas mil veces más: lo recorre. El `map` tarda unas 25 veces más, en vez de las 2 que pediría el paso de 10 a 20 niveles. La diferencia la ponen sus nodos, repartidos por el montón: cada salto de nivel puede ser una visita lenta a la memoria. El `unordered_map` es el que menos cambia: no da más pasos, pero también tiene los nodos repartidos por la memoria.
 
 Aun así, el `vector` no está de más. Con pocos elementos, recorrer un bloque seguido es muy rápido. Y si los datos se cargan una vez y luego solo se consultan, un `vector` ordenado con búsqueda binaria (`std::ranges::lower_bound`, en el capítulo siguiente) gasta menos memoria que un `map` y es igual de rápido o más.
 
@@ -333,7 +333,7 @@ En estos capítulos han ido apareciendo `std::ranges::sort`, `count_if`, `find` 
 
 ## Solucionario
 
-1. `Ana`, `Luis`, `Marta`: un `map` siempre recorre por orden de clave. Con un `unordered_map`, el orden lo deciden los hash y el número de cubetas: con GCC 15 y estos tres nombres sale `Marta`, `Ana`, `Luis`, pero no se puede contar con ningún orden.
+1. `Ana`, `Luis`, `Marta`: un `map` siempre recorre por orden de clave. Con un `unordered_map`, el orden depende de los hash, del número de cubetas y del orden en que entraron los nombres: con GCC 15 sale `Luis`, `Ana`, `Marta`, pero no se puede contar con ningún orden.
 2. 3. `entradas["Luis"]` crea a Luis con 0 (y escribe «Luis no tiene»), y `entradas["Pepe"]` crea a Pepe.
 3. `std::map<std::string, int> f; for (const std::string p : {"a", "b", "a", "c", "b", "a"}) { f[p]++; } std::println("{}", f);` escribe `{"a": 3, "b": 2, "c": 1}`. Aquí el cepo de `[]` es justo lo que hace falta: la primera vez crea la palabra con 0.
 4. `const std::set<std::string> distintos(nombres.begin(), nombres.end()); std::println("{}", distintos.size());`. Con un `unordered_set` también vale.

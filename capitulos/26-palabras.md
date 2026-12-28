@@ -17,7 +17,7 @@ Este libro tiene su trujamán desde el primer capítulo: el visualizador, que se
 
 ## La pregunta
 
-El libro de C de esta colección termina con un proyecto: un programa que lee el *Quijote* entero y dice qué palabras usa más Cervantes. Tiene 173 líneas, con su tabla hash hecha a mano, sus `malloc` y sus `free`.
+Cerca del final del libro de C de esta colección hay un proyecto: un programa que lee el *Quijote* entero y dice qué palabras usa más Cervantes. Tiene 173 líneas, con su tabla hash hecha a mano, sus `malloc` y sus `free`.
 
 ¿Cómo queda ese programa en C++? Después de veinticinco capítulos hay muchas piezas a mano: clases, plantillas, conceptos, rangos, hilos… ¿Cuáles hacen falta de verdad, y cuáles serían afectación? ¿Pide el programa de C++ más memoria o menos? ¿Es más rápido?
 
@@ -111,7 +111,7 @@ int main() {
 
 Es la misma función que la de C, casi carácter por carácter: los bytes de UTF-8 son los mismos en los dos lenguajes. Lo que cambia es el tipo. En C recibía un puntero y un tamaño por separado. Aquí recibe un `std::string_view`, que son los dos juntos. Le vale un `std::string`, como `s`, y también un trozo de otro texto, como se verá en la sección 3.
 
-`c` se guarda como `unsigned char` porque un `char` de GCC tiene signo, y `0xC3` sería un número negativo.
+`c` se guarda como `unsigned char` porque, en este tipo de procesador (x86-64), un `char` de GCC tiene signo, y `0xC3` sería un número negativo.
 
 Para pasar a minúsculas, las de un byte suben 32 (de `0x41`, `A`, a `0x61`, `a`). En las de dos bytes, las mayúsculas van de `0x80` a `0x9E`, y su minúscula está `0x20` más arriba en el segundo byte: `Ñ`, `0xC3 0x91`, pasa a `ñ`, `0xC3 0xB1`. Como ninguna letra cambia de tamaño, el texto se puede cambiar en su sitio, sin copiarlo:
 
@@ -294,7 +294,7 @@ La lambda es la función `compara` de C, en tres líneas y sin `void*` que conve
 
 ### 5 · El libro entero
 
-Con las cuatro funciones de arriba delante, `main` solo junta las piezas:
+Con las cinco funciones de arriba delante, `main` solo junta las piezas:
 
 :::{tip} Predice
 ¿Cuál crees que es la palabra que más sale en el *Quijote*? ¿Cuántas veces pedirá memoria el programa?
@@ -343,7 +343,7 @@ Con Valgrind se ve cuánta memoria piden los dos:
 
 C++ pide memoria la mitad de veces, porque no copia ninguna palabra. C pedía dos bloques por palabra distinta: la entrada de la tabla y la copia con `strdup`. Aquí, 22 943 de las 22 982 reservas son los nodos de la tabla, uno por palabra distinta. Las demás: 12 para las cubetas, cada vez que la tabla crece, 20 para la lista de vistas, cada vez que crece, una para la lista de cuentas, dos para leer el archivo y unas pocas de la biblioteca.
 
-Pero pide el doble de bytes: la lista de 383 633 vistas ocupa 6 MB, y al crecer se muda veinte veces (capítulo 25). Valgrind cuenta 22 982 liberaciones, tantas como reservas, y AddressSanitizer no encuentra nada. Nadie ha escrito un solo `free`.
+Pero pide el doble de bytes: la lista de 383 633 vistas ocupa 6 MB, y al crecer se muda 19 veces (capítulo 25). Valgrind cuenta 22 982 liberaciones, tantas como reservas, y AddressSanitizer no encuentra nada. Nadie ha escrito un solo `free`.
 
 ### 6 · ¿Copiar o señalar?
 
@@ -629,7 +629,7 @@ std::vector<Cuenta> cuenta(std::vector<std::string_view> todas) {
 }
 ```
 
-Da la misma salida y pide memoria solo 43 veces: ningún nodo. Pero tarda 77,1 ms, el doble. Ordenar 383 633 vistas cuesta $O(n \log n)$ comparaciones de textos. La tabla hace $O(n)$ consultas, y casi todas caen en una cubeta con una sola palabra. Pedir menos memoria no siempre es ir más rápido.
+Da la misma salida y pide memoria solo 43 veces: ningún nodo. Pero tarda 77,1 ms, el doble. Ordenar 383 633 vistas cuesta $O(n \log n)$ comparaciones de textos. La tabla hace $O(n)$ consultas, y la mayoría cae en una cubeta con una sola palabra. Pedir menos memoria no siempre es ir más rápido.
 ::::
 
 :::{admonition} La misma idea en tres lenguajes
@@ -695,11 +695,11 @@ El último proyecto del libro es al revés. Casi no lee nada y calcula muchísim
 ## Solucionario
 
 1. `quijote` sale 2241 veces y es la 21.ª; `sancho`, 2174, la 22.ª; `dulcinea`, 286, la 145.ª; y `rocinante`, 207, la 196.ª. Con `std::ranges::find(lista, "sancho", &Cuenta::palabra)`, el puesto es la distancia desde `lista.begin()` más uno.
-2. Salen 24 484 distintas: `Que` y `que` cuentan aparte, igual que `Sancho` y `sancho`. Las diez primeras son casi las mismas, con menos veces (`que`, 20 668), pero `el` (8014) adelanta a `en` (7951).
+2. Salen 24 484 distintas: `Que` y `que` cuentan aparte, igual que `Sancho` y `sancho`. Las diez primeras son las mismas, con menos veces (`que`, 20 668), pero `el` (8014) adelanta a `en` (7951), y `se` (4752), a `los` (4702).
 3. `bienintencionadamente`, con 21 letras y 21 bytes. `std::ranges::max(lista, {}, [](const Cuenta& c) { return c.palabra.size(); })` la encuentra.
 4. No cambia. `std::ranges::partial_sort(lista, lista.begin() + 10, …)` deja ordenadas las diez primeras y el resto sin ordenar, que no se escribe.
 5. 11 151, casi la mitad de las distintas: `std::ranges::count_if(lista, [](const Cuenta& c) { return c.veces == 1; })`. Entre ellas está `trujamán`.
-6. No compila: *invalid initialization of reference of type 'const std::string&' … from expression of type 'const std::string_view'*. Un `string_view` no se convierte solo en un `string`, porque eso sería copiar el texto. Con `std::string_view` en el parámetro, `letra` sirve para los dos sin copiar nada.
+6. No compila: *invalid initialization of reference of type 'const std::string&' … from expression of type 'std::string_view'*. Un `string_view` no se convierte solo en un `string`, porque eso sería copiar el texto. Con `std::string_view` en el parámetro, `letra` sirve para los dos sin copiar nada.
 
 ::::{div}
 :class: afondo

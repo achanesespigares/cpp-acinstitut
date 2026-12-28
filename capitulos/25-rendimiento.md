@@ -91,7 +91,7 @@ Sumando cien millones de `int` (mediana de cinco vueltas):
 | `ranges::fold_left` | ~516 ms | ~69 ms |
 | `for_each` con lambda | ~732 ms | ~68 ms |
 
-Sin optimizar, la versión con lambda es la más lenta: cada elemento es una llamada a `for_each`, otra a la lambda y otra al operador del iterador. Con `-O2`, las cuatro tardan casi lo mismo, y las más abstractas van un poco **por delante**.
+Sin optimizar, la versión con lambda es la más lenta: por cada elemento hay una llamada a la lambda, que pasa por `std::invoke`, y varias más a los operadores del iterador. Con `-O2`, las cuatro tardan casi lo mismo, y las más abstractas van un poco **por delante**. (El `for` del apartado 1 tardaba menos porque allí el compilador ve cuántos elementos tiene el `vector`, y suma varios a la vez.)
 
 El ensamblador lo explica. En las cuatro, el bucle que se repite cien millones de veces tiene cinco instrucciones, y en las tres últimas son exactamente estas:
 
@@ -127,7 +127,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/25-rendimiento-1.json","config":{"etiqueta":"sin reserve","idea":"Cuatro bloques para cinco números: de 4, 8, 16 y 32 bytes, y en cada cambio se copia todo lo anterior.","titulo":"Pedir memoria cinco veces"}}
+{"archivo":"datos/trazas/25-rendimiento-1.json","config":{"etiqueta":"sin reserve","idea":"Cuatro bloques para cinco números: de 4, 8, 16 y 32 bytes, y en cada cambio se copia todo lo anterior.","titulo":"Pedir memoria cuatro veces"}}
 ```
 
 Cuatro peticiones al montón, de 4, 8, 16 y 32 bytes, y tres mudanzas. Si se sabe de antemano cuántos elementos vendrán, `reserve` pide el sitio de una vez:
@@ -158,7 +158,7 @@ Un solo bloque, de 20 bytes. Con diez millones de `push_back`, la diferencia se 
 
 ### 4 · Copias sin querer
 
-El capítulo 4 lo dejó escrito como costumbre: lo grande que solo se lee, por `const &`. Aquí se ve por qué.
+El capítulo 5 lo dejó escrito como regla: lo grande que solo se lee, por `const &`. Aquí se ve por qué.
 
 :::{tip} Predice
 Las dos funciones devuelven lo mismo. ¿Cuál pide un bloque al montón?
@@ -256,7 +256,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 
 ## Conexiones
 
-- **Matemáticas.** La notación $O$ que usan los capítulos 19 y 20 viene de la teoría de números. Paul Bachmann la introdujo en 1894, y Edmund Landau la hizo habitual en 1909. $O(n)$ dice cómo crece el coste con $n$, pero se calla las constantes. Recorrer un `vector` y recorrer una `list` son los dos $O(n)$, y uno va nueve veces más rápido que el otro. La notación sirve para elegir el algoritmo. Para elegir entre dos programas con el mismo algoritmo, hay que medir.
+- **Matemáticas.** La notación $O$, que se usa para comparar algoritmos, viene de la teoría de números. Paul Bachmann la introdujo en 1894, y Edmund Landau la hizo habitual en 1909. $O(n)$ dice cómo crece el coste con $n$, pero se calla las constantes. Recorrer un `vector` y recorrer una `list` son los dos $O(n)$, y uno va nueve veces más rápido que el otro. La notación sirve para elegir el algoritmo. Para elegir entre dos programas con el mismo algoritmo, hay que medir.
 - **Historia.** Stroustrup escribió el principio del coste cero en *The Design and Evolution of C++* (1994), cuando había que convencer a programadores de C de que las clases no los hacían más lentos. Veinte años antes, Donald Knuth había dejado la advertencia opuesta, en su artículo de 1974 sobre `go to`: no hay que preocuparse de las pequeñas eficiencias el 97 % de las veces, porque optimizar antes de tiempo es la raíz de todos los males. Pero tampoco hay que dejar escapar el 3 % que sí importa. Las dos frases se leen juntas: escribir claro, medir, y optimizar solo donde la medida lo pide.
 
 ```{anywidget} ../widgets/hilo.mjs

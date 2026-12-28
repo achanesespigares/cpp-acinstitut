@@ -129,7 +129,7 @@ int main() {
 
 El compilador no protesta. En C++ puede haber dos funciones con el mismo nombre y distintos parámetros (la sobrecarga del capítulo 4). Así que `sala.cpp` define tranquilamente **otra** función, `butacas(int, long)`, y `main.cpp` sigue usando la `butacas(int, int)` que promete la cabecera. Protesta el enlazador: *undefined reference to 'butacas(int, int)'*. La señal está en un cuaderno y nadie la ha escrito en el otro.
 
-Los errores del enlazador no llevan número de línea. El enlazador no lee código, sino objetos, y lo único que dice es en qué archivo se usa lo que falta (`main.cpp`) y qué falta.
+Si no se compila con `-g`, los errores del enlazador no llevan número de línea. El enlazador no lee código, sino objetos, y lo único que dice es en qué archivo se usa lo que falta (`main.cpp`) y qué falta.
 
 ### 3 · Una definición por programa
 

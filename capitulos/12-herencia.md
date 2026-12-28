@@ -329,7 +329,7 @@ GCC no avisa. Por eso los objetos de una jerarquía se pasan por referencia o po
 
 Cada clase con funciones virtuales tiene una **tabla** con la dirección de su versión de cada una: la de `Foco` apunta a `Foco::encender`; la de `Proyector`, a `Proyector::encender`. Cada objeto lleva, en sus primeros 8 bytes, un puntero escondido a la tabla de su clase, que pone el constructor. `luz.encender()` se traduce a: leer ese puntero, buscar en la tabla la casilla de `encender` y saltar a esa dirección.
 
-Son dos lecturas de memoria más que una llamada normal, y el compilador ya no puede meter el cuerpo de la función dentro de quien la llama. Casi siempre da igual; en un bucle de millones de vueltas, puede notarse (capítulo 25). Es el mismo truco que se haría a mano en C con un `struct` de punteros a función, pero escrito y comprobado por el compilador.
+Son dos lecturas de memoria más que una llamada normal, y, si el compilador no logra averiguar de qué clase es el objeto, ya no puede meter el cuerpo de la función dentro de quien la llama. Casi siempre da igual; en un bucle de millones de vueltas, puede notarse (capítulo 25). Es el mismo truco que se haría a mano en C con un `struct` de punteros a función, pero escrito y comprobado por el compilador.
 ::::
 
 :::{admonition} La misma idea en tres lenguajes

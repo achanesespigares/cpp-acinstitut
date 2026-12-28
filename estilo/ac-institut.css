@@ -55,7 +55,7 @@ html.dark .myst-top-nav-item a[href*="antonychanes"]::before, html.dark .myst-pr
 @media (max-width:1023px){
   div:has(> .myst-top-nav-item a[href*="antonychanes"]){ display:block !important; flex-grow:0; margin-left:auto; }
 }
-@media (max-width:520px){
+@media (max-width:600px){
   /* en pantallas estrechas, solo el monograma (el nombre sigue disponible para lectores de pantalla) */
   .myst-top-nav-item a[href*="antonychanes"]{ font-size:0; }
   .myst-top-nav-item a[href*="antonychanes"]::before{ margin-right:0; }
@@ -69,4 +69,19 @@ html.dark .myst-top-nav-item a[href*="antonychanes"]::before, html.dark .myst-pr
   .myst-home-link-logo img{ height:1.45rem; width:auto; }
   .myst-home-link > span{ font-size:1rem; }
   .myst-top-nav-bar .myst-theme-button{ margin-left:.35rem; }
+}
+
+/* Tableta: entre móvil y ordenador, el buscador se queda en su lupa. Con el nombre del libro y la vuelta al hub, la barra
+   no cabía y ensanchaba la página entre 521 y 827 px. Las mismas reglas que en R, SQL y TypeScript. */
+@media (min-width:640px) and (max-width:1023px){
+  .myst-top-nav-bar .myst-search-bar{ width:2.5rem; flex:none; }
+  .myst-top-nav-bar .myst-search-shortcut{ display:none; }
+}
+@media (max-width:1023px){
+  /* solo se esconde a la vista: es el nombre del botón para los lectores de pantalla */
+  .myst-top-nav-bar .myst-search-text-placeholder{ display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+/* En los móviles más estrechos (320 px), el logo se encoge para que quepa la vuelta al hub. */
+@media (max-width:359px){
+  .myst-top-nav-bar .myst-home-link-logo img{ height:1.15rem; }
 }

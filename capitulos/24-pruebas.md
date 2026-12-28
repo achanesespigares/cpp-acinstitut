@@ -284,9 +284,9 @@ Hay errores que ninguna prueba escrita a mano encuentra, porque el resultado pue
 
 El aviso de `-fsanitize=undefined` señala la línea y la columna: `ub.cpp:6:19`. Para un desplazamiento demasiado grande dice *shift exponent 33 is too large for 32-bit type 'int'*.
 
-Desde GCC 15, la primera fila viene puesta sin pedirla al compilar **sin optimizar**: un `butacas[5]` en un `vector` de 5 para el programa con ese mensaje. Con `-O2` desaparece y el mismo programa escribe un 0 que no viene de ninguna parte.
+Desde GCC 15, `-D_GLIBCXX_ASSERTIONS` viene puesta sin pedirla al compilar **sin optimizar**: un `butacas[5]` en un `vector` de 5 para el programa con ese mensaje. Con `-O2` desaparece y el mismo programa escribe un 0 que no viene de ninguna parte.
 
-Los vigilantes se combinan: `-fsanitize=address,undefined` es lo habitual al probar. `address` y `thread` no: *'-fsanitize=thread' is incompatible with '-fsanitize=address'*. Ninguno sirve para entregar el programa, porque lo hacen más lento y más grande. Se usan al probar: las pruebas se compilan con vigilantes y se ejecutan con ellos.
+Los vigilantes se combinan: `-fsanitize=address,undefined` es lo habitual al probar. `address` y `thread` no: *'-fsanitize=thread' is incompatible with '-fsanitize=address'*. Los tres `-fsanitize` no son para el programa que se entrega, porque lo hacen más lento y más grande. Se usan al probar: las pruebas se compilan con vigilantes y se ejecutan con ellos.
 
 Hay un vigilante más, que no cuesta nada al ejecutar: los **avisos** del compilador. Con `-Werror`, cada aviso de `-Wall -Wextra` se convierte en un error, y el programa no compila hasta que se resuelve:
 
@@ -379,7 +379,7 @@ Las pruebas dicen que el programa hace lo que debe, y los vigilantes, que no com
 
 1. **El mensaje.** ¿Qué escribe el visualizador 1 si se cambia el tercer `assert` por `assert(!es_bisiesto(2100));`?
 
-2. **Sin `NDEBUG`.** ¿Por qué esto es un error?
+2. **Con `NDEBUG`.** ¿Por qué esto es un error?
 
    ```cpp
    assert(vendidas.erase("Pepe") == 1);
@@ -402,7 +402,7 @@ Las pruebas dicen que el programa hace lo que debe, y los vigilantes, que no com
 
 ## Solucionario
 
-1. `programa: programa.cpp:11: int main(): Assertion `!es_bisiesto(2100)' failed.`: 2100 es múltiplo de 4 y la primera versión dice que es bisiesto, pero no lo es.
+1. ``programa: programa.cpp:11: int main(): Assertion `!es_bisiesto(2100)' failed.``: 2100 es múltiplo de 4 y la primera versión dice que es bisiesto, pero no lo es.
 2. Con `-DNDEBUG`, el `assert` desaparece **con todo lo que tiene dentro**: Pepe no se borraría. Primero se hace la operación y después se comprueba: `const auto borrados = vendidas.erase("Pepe"); assert(borrados == 1);`.
 3. La línea de dentro de `comprueba` donde se escribiera `current()`, la misma para todas las pruebas. El argumento por defecto es lo que hace que se calcule en la llamada.
 4. `p.comprueba(!es_bisiesto(2100), "2100 no lo es");`. Con la versión del visualizador 1 falla; con la del 3 pasa (2100 sale por el segundo `if`).

@@ -149,7 +149,7 @@ Hay mucho en pocas líneas. Por partes:
 `vender(80)` devuelve `false`: con 150 vendidas, 80 más se pasarían de 200. La taquillera dice que no, y las vendidas siguen en 150. `println` escribe un `bool` como `false`. Quedan 50.
 
 :::{important} El invariante
-Ningún método deja la sala con más vendidas que aforo, y desde fuera no hay otra forma de tocarla. Así que **nunca** puede ocurrir. No hace falta comprobarlo en todo el programa: basta con comprobarlo en un sitio, dentro de la clase.
+Ningún método deja la sala con más vendidas que aforo, y desde fuera no hay otra forma de tocarla. Así que **nunca** puede ocurrir. No hace falta comprobarlo en todo el programa: basta con comprobarlo en un sitio, dentro de la clase. En esta todavía queda un hueco pequeño: lo cerrarás en el ejercicio 3.
 :::
 
 ### 4 · Saltarse la ventanilla
@@ -441,7 +441,7 @@ La sala, al cerrar, tiene que apagar las luces y devolver las llaves. Si cada ve
 
 2. **¿Dónde está el error?** Con la `Sala` del apartado 3, ¿cuáles de estas líneas no compilan, y por qué? (a) `Sala s{100};` (b) `s.libres();` (c) `s.aforo_;` (d) `Sala t;` (e) `const Sala u{50}; u.vender(1);`
 
-3. **Devolver entradas.** Añade a `Sala` un método `bool devolver(int n)` que devuelva entradas sin romper el invariante. ¿Qué tiene que comprobar?
+3. **Devolver entradas.** Añade a `Sala` un método `bool devolver(int n)` que devuelva entradas sin romper el invariante. ¿Qué tiene que comprobar? ¿Y qué se le ha olvidado comprobar a `vender`?
 
 4. **¿Lleno?** Añade un método `bool llena() const`. ¿Por qué lleva `const`?
 
@@ -472,11 +472,11 @@ La sala, al cerrar, tiene que apagar las luces y devolver las llaves. Si cada ve
    ```
 
 2. (a) y (b) compilan. (c) no: `aforo_` es privado. (d) no: no hay constructor sin argumentos. (e) no: `u` es `const` y `vender` no lo es.
-3. Tiene que comprobar que no se devuelven más entradas de las vendidas, para que `vendidas_` no baje de 0:
+3. Tiene que comprobar que no se devuelven más entradas de las vendidas, para que `vendidas_` no baje de 0, y que `n` no es negativo. Eso último se le ha olvidado a `vender`: con `vender(-5)` quedarían más butacas libres que aforo. Se arregla igual, con `n < 0 ||`:
 
    ```text
    bool devolver(int n) {
-       if (n > vendidas_) {
+       if (n < 0 || n > vendidas_) {
            return false;
        }
        vendidas_ -= n;

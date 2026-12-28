@@ -224,7 +224,7 @@ auto mayor(const auto& a, const auto& b) {
 }
 ```
 
-Es una plantilla escrita en corto, con una diferencia: cada `auto` es un tipo en blanco **distinto**. `mayor(3, 7.5)` ahora compila, y el compilador escribe `mayor<int, double>`. Pero esta versión tiene su propia trampa: los dos `return` devuelven tipos distintos (`double` y `int`) y no compila hasta que los dos coincidan, por ejemplo con el operador `? :`.
+Es una plantilla escrita en corto, con una diferencia: cada `auto` es un tipo en blanco **distinto**. A `mayor(3, 7.5)` ahora sí se la puede llamar, y el compilador escribe `mayor<int, double>`. Pero esta versión tiene su propia trampa: los dos `return` devuelven tipos distintos (`double` y `int`) y no compila hasta que los dos coincidan, por ejemplo con el operador `? :`.
 
 Dentro de una plantilla, a veces el trabajo depende del tipo. `if constexpr` decide **al compilar**, y la rama que no toca ni siquiera se escribe en esa copia:
 
@@ -250,7 +250,7 @@ int mayor<int>(int const&, int const&)
 double mayor<double>(double const&, double const&)
 char mayor<char>(char const&, char const&)
 std::string mayor<std::string>(std::string const&, std::string const&)
-Pila<int>::poner(int const&)
+Pila<int>::poner(int)
 Pila<int>::quitar()
 int sumar<int, 3ul>(std::array<int, 3ul> const&)
 int sumar<int, 4ul>(std::array<int, 4ul> const&)
@@ -319,7 +319,7 @@ El error del `Color` sin `<` salió **dentro** de la plantilla, en la línea 5, 
 3. `template <typename T> T menor(const T& a, const T& b) { if (b < a) { return b; } return a; }`. Con un solo operador, `<`, basta: así la plantilla pide lo mínimo.
 4. Dos: `mayor<int>` (para las dos primeras llamadas) y `mayor<double>` (para las dos últimas). Una copia por tipo, no por llamada.
 5. 3, 2 y 1. Una `Pila<int>` ocupa 24 bytes, como cualquier `vector`: lo de dentro está en el montón.
-6. Con `auto operator<=>(const Color&) const = default;` dentro de `Color` (y `bool operator==(const Color&) const = default;`, si se quiere `==`). Sale el rojo, `{255, 0, 0}`: la comparación va campo a campo, y el primero, `rojo`, ya decide.
+6. Con `auto operator<=>(const Color&) const = default;` dentro de `Color` (esa línea también da el `==`). Sale el rojo, `{255, 0, 0}`: la comparación va campo a campo, y el primero, `rojo`, ya decide.
 
 ::::{div}
 :class: afondo

@@ -20,7 +20,8 @@ $ printf '#include <print>\n#include <string>\nauto crear_saludo() {\n    const 
 ERROR: AddressSanitizer: stack-use-after-return
 $ printf 'int main() {\n    auto a = [](int x) { return x; };\n    auto b = [](int x) { return x; };\n    a = b;\n}\n' > i.cpp && g++-15 -std=c++23 i.cpp -o i 2>&1 | grep -oE "error: no match for 'operator='"
 error: no match for 'operator='
-$ printf '#include <algorithm>\n#include <string>\n#include <vector>\nint main() {\n    const std::vector<std::string> r{"Marta", "Luis", "Ana"};\n    const int n = 3;\n    return std::ranges::count_if(r, [n](const std::string& s) { return s.size() > n; });\n}\n' > w.cpp && g++-15 -std=c++23 -Wall w.cpp -o w 2>&1 | grep -oE 'warning: comparison of integer expressions of different signedness'
+$ printf '#include <algorithm>\n#include <string>\n#include <vector>\nint main() {\n    const std::vector<std::string> r{"Marta", "Luis", "Ana"};\n    int n = 3;\n    return std::ranges::count_if(r, [n](const std::string& s) { return s.size() > n; });\n}\n' > w.cpp && g++-15 -std=c++23 -Wall w.cpp -o w 2>&1 | grep -oE 'warning: comparison of integer expressions of different signedness'
+warning: comparison of integer expressions of different signedness
 $ printf 'fn crear() -> impl Fn() -> String {\n    let nombre = String::from("Ana");\n    || format!("Hola, {}", nombre)\n}\nfn main() {\n    let s = crear();\n    println!("{}", s());\n}\n' > r.rs && rustc r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]: .*'
 error[E0373]: closure may outlive the current function, but it borrows `nombre`, which is owned by the current function
 $ printf 'fn crear() -> impl Fn() -> String {\n    let nombre = String::from("Ana");\n    move || format!("Hola, {}", nombre)\n}\nfn main() {\n    let s = crear();\n    println!("{}", s());\n    let minimo = 100;\n    let grande = |a: i32| a >= minimo;\n    println!("{}", [120, 80, 300, 45].iter().filter(|&&a| grande(a)).count());\n}\n' > m.rs && rustc -A warnings m.rs && ./m

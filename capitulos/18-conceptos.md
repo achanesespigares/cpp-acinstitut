@@ -75,7 +75,7 @@ El error está ahora en la **llamada**, la línea 21, y dice dos cosas:
 - *no matching function for call to 'mayor(const Color&, const Color&)'*: no hay ningún `mayor` que acepte un `Color`.
 - *constraints not satisfied*: el motivo. `mayor` pide `totally_ordered`, y `Color` no lo cumple.
 
-Las notas que siguen señalan la línea 5, pero ya no el `a < b` del cuerpo: señalan la cabecera de `mayor`, la candidata que se ha quedado fuera. Después, GCC añade una lista de notas que bajan hasta el fondo del concepto. Allí aparece una sorpresa: la primera expresión que falla no es `a < b`, sino `a == b`. `std::totally_ordered` pide más que `<`: pide los seis operadores de comparación (`<`, `>`, `<=`, `>=`, `==` y `!=`), porque así se define en matemáticas un orden total. Al leer el concepto en la cabecera se sabe exactamente qué hay que darle al `Color`.
+Las notas que siguen señalan la línea 5, pero ya no el `a < b` del cuerpo: señalan la cabecera de `mayor`, la candidata que se ha quedado fuera. Después, GCC añade una lista de notas que bajan hasta el fondo del concepto. Allí aparece una sorpresa: la primera expresión que falla no es `a < b`, sino `a == b`. `std::totally_ordered` pide más que `<`: pide los seis operadores de comparación (`<`, `>`, `<=`, `>=`, `==` y `!=`), y que todos estén de acuerdo en un mismo orden total. Al leer el concepto en la cabecera se sabe exactamente qué hay que darle al `Color`.
 
 ### 2 · Un concepto propio
 

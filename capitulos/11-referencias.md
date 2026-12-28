@@ -117,10 +117,10 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/11-referencias-3.json","config":{"etiqueta":"campo referencia","idea":"Mira el campo nombre_ de cartel cuando hacer_cartel ya ha terminado.","titulo":"El programa de mano viejo","sso":true,"notas":{"10":"La flecha vuelve a la línea 15 porque GCC marca ahí el final de la salida de la función: el return no se repite."}}}
+{"archivo":"datos/trazas/11-referencias-3.json","config":{"etiqueta":"campo referencia","idea":"Mira el campo nombre_ de cartel cuando hacer_cartel ya ha terminado.","titulo":"El programa de mano viejo","sso":true,"notas":{"9":"La flecha vuelve a la línea 15 porque GCC le da ese número de línea al código que sale de la función: el return no se repite."}}}
 ```
 
-`cartel.nombre_` es otro nombre para el `nombre` de `hacer_cartel`, que muere en el `return`, y su bloque del montón con él. `cartel` sigue vivo en `main`, con un campo que señala a nadie. Ni un aviso: GCC no sigue la referencia de un campo a lo largo de las funciones. Si `Cartel` tuviera una función que devolviera `nombre_` y `main` la usara, escribiría basura, o se pararía, o escribiría «Ana Martínez Ruiz» por casualidad.
+`cartel.nombre_` es otro nombre para el `nombre` de `hacer_cartel`, que muere en el `return`, y su bloque del montón con él. `cartel` sigue vivo en `main`, con un campo que señala a nadie. Y de eso GCC no avisa: su único aviso dice que `cartel` no se usa. GCC no sigue la referencia de un campo a lo largo de las funciones. Si `Cartel` tuviera una función que devolviera `nombre_` y `main` la usara, escribiría basura, o se pararía, o escribiría «Ana Martínez Ruiz» por casualidad.
 
 **Una referencia en un campo es una promesa**: «lo que señalo vivirá más que yo». A veces se puede cumplir, como con las llaves del `Camerino`. Cuando no se sabe, el arreglo es dejar de prestar: el campo pasa a ser `std::string nombre_;`, una copia del nombre que es del cartel y muere con él.
 
@@ -233,7 +233,7 @@ La parte II ha seguido la vida de un objeto de principio a fin: nace, copia, se 
 
 ::::{div}
 :class: afondo
-7. **Hamlet otra vez.** ¿Escribe `Hamlet` este código? `const std::string& t = std::string{"Hamlet"}.substr(0, 3);` ¿Y este? `const std::string& t = mas_largo(titulo(), "Rey Lear");`
+7. **Hamlet otra vez.** ¿Es seguro este código, y cuánto vale `t`? `const std::string& t = std::string{"Hamlet"}.substr(0, 3);` ¿Y este? `const std::string& t = mas_largo(titulo(), "Rey Lear");`
 
 8. **Una vista que dura.** ¿Por qué `void saludar(std::string_view nombre) { std::println("Hola, {}", nombre); }` es segura aunque se llame con `saludar(std::string{"Ana"})`?
 ::::
@@ -249,6 +249,6 @@ La parte II ha seguido la vida de un objeto de principio a fin: nace, copia, se 
 
 ::::{div}
 :class: afondo
-7. El primero, sí: `substr` devuelve un `string` nuevo (por valor), y la referencia se ata directamente a ese temporal, que vive con ella: escribe `Ham`. El segundo, no: el temporal de `titulo()` pasa por `mas_largo`, que devuelve una referencia, y muere en el punto y coma; GCC avisa con -Wdangling-reference.
+7. El primero es seguro: `substr` devuelve un `string` nuevo (por valor), y la referencia se ata directamente a ese temporal, que vive con ella: si escribes `t`, sale `Ham`. El segundo, no: los dos temporales, el de `titulo()` y el que se hace con `"Rey Lear"`, pasan por `mas_largo`, que devuelve una referencia, y los dos mueren en el punto y coma; GCC avisa con -Wdangling-reference.
 8. El temporal `std::string{"Ana"}` muere al final de la línea que llama, es decir, **después** de que `saludar` termine. La vista solo se usa dentro de la llamada. Un parámetro `string_view` es el uso pensado: prestar mientras dura la llamada.
 ::::

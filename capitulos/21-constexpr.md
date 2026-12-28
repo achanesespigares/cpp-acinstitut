@@ -118,7 +118,7 @@ La línea 6 compila: sus argumentos se conocen. La línea 8 no: *call to constev
 
 Hay tres grados, de más permisivo a más estricto:
 
-| Palabra | Dónde se calcula | Si no se puede al compilar |
+| Palabra | Cuándo se calcula | Si no se puede al compilar |
 |---|---|---|
 | (nada) | Al ejecutar (el optimizador puede adelantarlo, pero no se promete) | — |
 | `constexpr` en una función | Al compilar si los argumentos se conocen; si no, al ejecutar | Se ejecuta al ejecutar |
@@ -212,7 +212,7 @@ int main() {
 {"archivo":"datos/trazas/21-constexpr-5.json","config":{"etiqueta":"detector","idea":"Al compilar, leer filas[5] es un error; al ejecutar, habría devuelto basura sin avisar.","titulo":"El compilador como detector"}}
 ```
 
-GCC 15 dice *array subscript value '5' is outside the bounds of array 'filas' of type 'const int [5]'* y señala la línea 3, dentro de la función, *in 'constexpr' expansion of 'fila(5)'*. Con `const int sexta = fila(5);` en lugar de `constexpr`, el mismo programa compila sin un aviso con `-Wall -Wextra` y escribe lo que haya en la memoria de al lado. Solo AddressSanitizer lo caza (*stack-buffer-overflow*). Lo mismo con un desbordamiento: `constexpr int x = 2147483647 + 1;` da *overflow in constant expression*.
+GCC 15 dice *array subscript value '5' is outside the bounds of array 'filas' of type 'const int [5]'* y señala la línea 3, dentro de la función, *in 'constexpr' expansion of 'fila(5)'*. Con `const int sexta = fila(5);` en lugar de `constexpr`, el mismo programa compila sin un aviso con `-Wall -Wextra` y escribe lo que haya en la memoria de al lado. Solo lo cazan AddressSanitizer (*stack-buffer-overflow*) y `-fsanitize=undefined`, del capítulo 24 (*index 5 out of bounds*). Lo mismo con un desbordamiento: `constexpr int x = 2147483647 + 1;` da *overflow in constant expression*.
 
 Esto convierte `static_assert` en una forma barata de probar funciones. Unas pocas comprobaciones al compilar sobre una función `constexpr` revisan el resultado y, de paso, que no haya nada indefinido en el camino.
 
@@ -279,7 +279,7 @@ Con este capítulo se cierra la parte IV. Todos los programas del libro han cabi
 
 ::::{div}
 :class: afondo
-7. **El detector.** ¿Qué dice GCC si en el ejercicio 6 se pide `constexpr int f = factorial(20);` con `factorial` devolviendo `int` en lugar de `long`?
+7. **El detector.** ¿Qué dice GCC si en el ejercicio 6 se pide `constexpr int f = factorial(20);` con `int` en lugar de `long` en `factorial`, en lo que devuelve y en `r`?
 
 8. **El límite.** ¿Por qué no conviene calcular con `constexpr` los primeros cien mil primos con el método de la sección 4?
 ::::

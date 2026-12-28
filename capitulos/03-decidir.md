@@ -347,7 +347,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 
 ## Conexiones
 
-- **Matemáticas.** Coge un número. Si es par, divídelo entre 2; si es impar, multiplícalo por 3 y súmale 1. Repite hasta llegar a 1. Es un `while` de cinco líneas, y **nadie ha podido demostrar que siempre se acabe**: es la conjetura de Collatz, de 1937. Lo tienes en el ejercicio 5.
+- **Matemáticas.** Coge un número. Si es par, divídelo entre 2; si es impar, multiplícalo por 3 y súmale 1. Repite hasta llegar a 1. Es un `while` con cinco líneas dentro, y **nadie ha podido demostrar que siempre se acabe**: es la conjetura de Collatz, de 1937. Lo tienes en el ejercicio 5.
 - **Las llaves.** Con una sola instrucción, C++ deja escribir el `if` sin llaves. En 2014, Apple descubrió que sus teléfonos y ordenadores llevaban meses sin comprobar bien si una web segura era la auténtica. Alguien había repetido una línea, `goto fail;`, debajo de un `if` sin llaves: la primera era del `if`; la segunda, aunque estaba igual de sangrada, se ejecutaba siempre y se saltaba la comprobación ([CVE-2014-1266](https://nvd.nist.gov/vuln/detail/CVE-2014-1266)). En este libro, todos los `if` llevan llaves.
 
 ```{anywidget} ../widgets/hilo.mjs
@@ -365,7 +365,7 @@ La compañía tiene un número cómico que gusta mucho, y lo mete en tres obras 
 
 ## Ejercicios
 
-1. **El orden importa.** En el programa del apartado 2, alguien cambia el orden de las dos primeras preguntas: primero `edad < 18` y después `edad < 12`. ¿Cuánto paga un niño de 9 años? ¿Por qué el programa no da ningún error?
+1. **El orden importa.** En el programa del apartado 2, alguien cambia el orden de las dos primeras preguntas, cada una con su precio: primero `edad < 18` y después `edad < 12`. ¿Cuánto paga un niño de 9 años? ¿Por qué el programa no da ningún error?
 
 2. **En matemáticas se escribe…** Pasa a C++: (a) $0 \le x \le 10$; (b) $x < 0$ o $x > 10$; (c) $x$ es múltiplo de 3 y no es múltiplo de 5. Pista para la (c): `%` da el resto.
 
@@ -389,7 +389,7 @@ La compañía tiene un número cómico que gusta mucho, y lo mete en tres obras 
 1. Paga 8 euros. A los 9 años se cumple `edad < 18`, que ahora va primero, y la otra pregunta ya no se mira. No hay error porque el programa está bien escrito: hace exactamente lo que pone. Lo que está mal es lo que pone.
 2. (a) `0 <= x && x <= 10`; (b) `x < 0 || x > 10`; (c) `x % 3 == 0 && x % 5 != 0`.
 3. `for (int i{1}; i <= 10; ++i) { std::println("7 x {} = {}", i, 7 * i); }`
-4. Una. El `;` de detrás del paréntesis es una instrucción vacía: el bucle da tres vueltas sin hacer nada, y después, ya fuera, vienen unas llaves sueltas que se ejecutan una vez. GCC no avisa.
+4. Una. El `;` de detrás del paréntesis es una instrucción vacía: el bucle da tres vueltas sin hacer nada, y después, ya fuera, vienen unas llaves sueltas que se ejecutan una vez. GCC sí avisa: *this 'for' clause does not guard...*.
 5. Tarda 111 pasos:
 
    ```text

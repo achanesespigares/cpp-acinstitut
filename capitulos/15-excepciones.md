@@ -214,7 +214,7 @@ int main() {
 {"archivo":"datos/trazas/15-excepciones-4.json","config":{"etiqueta":"std::exception","idea":"Lanza la biblioteca, dentro de at(); recoge main, con un catch de la clase base.","titulo":"La familia de las excepciones"}}
 ```
 
-Es el `.at()` del capítulo 5, que comprueba el índice. Allí nadie la recogía; aquí sí. Si un `try` tiene varios `catch`, se prueban en orden y gana el primero que encaje: los de las clases hijas tienen que ir antes que los de la base. Al revés, GCC avisa con `-Wall`: *exception of type 'std::out_of_range' will be caught by earlier handler*.
+Es el `.at()` del capítulo 5, que comprueba el índice. Allí nadie la recogía; aquí sí. Si un `try` tiene varios `catch`, se prueban en orden y gana el primero que encaje: los de las clases hijas tienen que ir antes que los de la base. Al revés, GCC avisa: *exception of type 'std::out_of_range' will be caught by earlier handler*.
 
 ### 5 · Si nadie la recoge
 

@@ -100,7 +100,7 @@ int main() {
 {"archivo":"datos/trazas/14-opcional-2.json","config":{"etiqueta":"value_or","idea":"La caja ocupa 40 bytes siempre: 32 del string y la marca. Lo que cambia es si dentro vive un string.","titulo":"La casilla del suplente"}}
 ```
 
-- Sin nada entre llaves, un `optional` nace **vacío**.
+- Sin valor inicial, un `optional` nace **vacío**.
 - `value_or("nadie")` da lo que hay dentro o, si está vacío, el valor de repuesto. Es la forma más corta de usar un `optional` sin arriesgarse.
 - Asignar un `std::string` lo llena; `reset()` lo vacía (`suplente = std::nullopt;` hace lo mismo). Al vaciarse, el `string` de dentro **muere**: si tuviera un bloque en el montón, lo devolvería, como cualquier `string` que muere.
 
@@ -287,10 +287,10 @@ Comprobado con GCC 15.2 y Rust 1.97.
 
 1. `false`, `true`, `5` y `0`. `b` no está vacío: guarda un 0, y un 0 es un valor.
 2. `if (b == 0) { return std::nullopt; } return a / b;`. Y, por ejemplo, `dividir(7, 0).value_or(0)` da 0, y `dividir(7, 2).value_or(0)`, 3.
-3. 18446744073709551615, el mayor `std::size_t`: no tiene negativos, y `-1` da la vuelta. `reparto[posicion]` lee muy lejos del almacén: comportamiento indefinido, casi seguro una violación de segmento.
+3. 18446744073709551615, el mayor `std::size_t`: no tiene negativos, y `-1` da la vuelta. `reparto[posicion]` lee fuera del almacén, justo antes de su primer elemento: comportamiento indefinido. Sin optimizar, la biblioteca de GCC 15 para el programa (*Assertion '__n < this->size()' failed*); con `-O2`, lee lo que haya allí.
 4. 2, 16 y 8: el contenido más la marca, redondeado a la alineación del contenido (1, 8 y 4).
 5. 0 (`int`), 1 (`double`) y 2 (`std::string`): cada valor va a la alternativa de su tipo exacto.
-6. No compila: `std::visit` no encuentra a quién llamar con un `Palco` (*no type named 'type' in 'struct std::invoke_result<Anunciar, Palco&>'*). Se arregla con un tercer `void operator()(const Palco& palco) const`.
+6. No compila: `std::visit` no encuentra a quién llamar con un `Palco` (*no type named 'type' in 'struct std::invoke_result<Anunciar, const Palco&>'*). Se arregla con un tercer `void operator()(const Palco& palco) const`.
 
 ::::{div}
 :class: afondo

@@ -277,7 +277,7 @@ Comprobado con GCC 15.2 y Rust 1.97.
 1. 18: `triple(2)` es 6 y `triple(6)` es 18.
 2. `return a.size() > b.size();`: Marta, Luis, Ana.
 3. Con `[precio]`, 25: la copia se hizo al escribir la lambda, cuando valía 20. Con `[&precio]`, 35: la lambda mira la variable, que ya vale 30.
-4. `const auto largos = std::ranges::count_if(reparto, [n](const std::string& nombre) { return nombre.size() > n; });`. Con `n = 3` y Marta, Luis, Ana, son 2. (Si `n` es un `int` y `size()` un `std::size_t`, `-Wall` avisa de la comparación entre con signo y sin signo: mejor `std::size_t n`.)
+4. `const auto largos = std::ranges::count_if(reparto, [n](const std::string& nombre) { return nombre.size() > n; });`. Con `n = 3` y Marta, Luis, Ana, son 2. (Si `n` es un `int` que no es `const` y `size()` un `std::size_t`, `-Wall` avisa de la comparación entre con signo y sin signo: mejor `std::size_t n`.)
 5. 8, 16 y 16: dos `int` son 8 bytes; dos referencias, dos direcciones de 8; y un `int` con una dirección también da 16, porque la dirección tiene que empezar en un múltiplo de 8 y quedan 4 bytes de relleno.
 6. Por copia. Las tareas se ejecutan más tarde, cuando las variables locales de quien las creó ya han muerto: capturarlas por referencia las dejaría colgando.
 
