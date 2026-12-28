@@ -16,3 +16,5 @@ triple x1 x2 x3 back pop_back empty array is_integral_v type_traits
 is_same_v "ana" concepts totally_ordered convertible_to integral floating_point signed_integral value_type sortable
 cmath nan map contains second insert unordered_map unordered_set hash "A12" p
 find bucket_count mc uc filter max_element min_element lower_bound binary_search unique erase to fold_left plus take greater
+accumulate erase_if iota factorial r
+_H

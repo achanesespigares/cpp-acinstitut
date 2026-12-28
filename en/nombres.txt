@@ -563,3 +563,38 @@ condicion⟹condition
 "21 iría en la posición {}"⟹"21 would go at position {}"
 "{} suman {}"⟹"{} add up to {}"
 // devuelve un vector nuevo cada vez⟹// returns a new vector each time
+"ejercicio 1: {}"⟹"exercise 1: {}"
+cuatro⟹four
+"ejercicio 2: {} {} {}"⟹"exercise 2: {} {} {}"
+"ejercicio 5:"⟹"exercise 5:"
+"take({}): {} llamadas"⟹"take({}): {} calls"
+"to: {} llamadas, {} elementos, capacidad {}"⟹"to: {} calls, {} elements, capacity {}"
+# ── capítulo 21 ──
+por_fila⟹per_row
+primeros_primos⟹first_primes
+primos⟹primes
+es_primo⟹is_prime
+sexta⟹sixth
+con_iva⟹with_tax
+centimos⟹cents
+"el aforo no es 250"⟹"the capacity isn't 250"
+avisa⟹warns
+"negativo"⟹"negative"
+# ── capítulo 22 ──
+SALA_H⟹HALL_H
+informe⟹report
+sotano⟹cellar
+[22] mas⟹most
+secreta⟹secret
+teatro⟹theater
+taquilla⟹box_office
+_Z7butacasii⟹_Z5seatsii
+_Z7butacasil⟹_Z5seatsil
+_Z7butacasid⟹_Z5seatsid
+_Z5aforoi⟹_Z8capacityi
+"Aforo: {}"⟹"Capacity: {}"
+"Sótano"⟹"Cellar"
+"La mayor tiene {} butacas"⟹"The bigger one has {} seats"
+// sala.cppm⟹// hall.cppm
+// main.cpp⟹// main.cpp
+// solo existe dentro de este .cpp⟹// exists only inside this .cpp
