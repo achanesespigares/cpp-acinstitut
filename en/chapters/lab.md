@@ -46,6 +46,8 @@ The trujamán has been checked in the same way. Each program in the original edi
 
 The book has few programs with threads, and in the lab you can write others. That's why the trujamán is also given 11 test programs that aren't in the book: a condition variable that waits with a predicate, `std::async`, `std::latch`, `std::barrier`, a semaphore, `atomic::wait`, a thread that is stopped with a `stop_token`, a promise, two locks at once with `scoped_lock`, four threads that share one lock and a recursive function inside a thread. In all 11 its trace matches gdb's.
 
+The programs in this English edition have been checked by the same route, but with GCC 15.2 run locally in place of Compiler Explorer. In all 155, the lab says the same as the book. Of the 129 drawings, 124 match gdb's, and in the other 5 the only thing that differs is, once again, memory that hasn't been initialized.
+
 ## 2 · On Compiler Explorer
 
 The **Open in Compiler Explorer** button takes your program to its page, with GCC 15.2 and the book's options. There you also see the machine code that comes out of each line, and you can try other compilers (Clang, MSVC, earlier versions of GCC) to compare. A program made of several files arrives as a project, with one file in each tab. There, the one that has `main` is called `example.cpp`, because that's the name Compiler Explorer always gives the main file.

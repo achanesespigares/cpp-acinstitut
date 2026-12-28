@@ -62,7 +62,7 @@ const VIGILADOS = {
         return { k, fin: !s || s.disabled, visor: !!s, t: [...t], narr, estado: el.querySelector('.lab-estado').innerText, ancho: el.scrollWidth > el.clientWidth + 1 };
       });
     };
-    const espanol = r => [...r.t, r.estado].filter(x => ES.test(x) && !QUIJOTE.test(x));
+    const espanol = r => [...r.t, r.estado].map(x => x.replace(/\bcon…/g, "")).filter(x => ES.test(x) && !QUIJOTE.test(x));
     if (!DV) {
       const ops = await p.locator('#lab-ej option').evaluateAll(o => o.map(x => [x.value, x.textContent]).filter(x => x[0] !== ''));
       let bien = 0, pasos = 0;

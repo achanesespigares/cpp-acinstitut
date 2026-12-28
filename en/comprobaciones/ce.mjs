@@ -28,7 +28,7 @@ export async function contesta(c) {
     const g = await corre("g++-15", ["-g", "-fmacro-prefix-map=" + dir + "/=/app/", "-ffile-prefix-map=" + dir + "/=/app/", ...args, path.join(dir, "example.cpp"), "-o", "output.s"], { cwd: dir });
     const compila = { code: g.code, stdout: [], stderr: lineas(lugar(g.err)) };
     if (!ejecuta || g.code) return ejecuta ? { code: -1, stdout: [], stderr: [], buildResult: compila } : compila;
-    const r = await corre("./output.s", [], { cwd: dir, entrada: c.options.executeParameters.stdin || "", tope: 10000, env: { PATH: "/usr/bin" } });
+    const r = await corre("./output.s", [], { cwd: dir, entrada: c.options.executeParameters.stdin || "", tope: 10000, env: { PATH: "/usr/bin", ASAN_OPTIONS: "verify_asan_link_order=0" } });   // el contenedor de Claude precarga una biblioteca
     const corta = r.out.length > 32768, salida = (corta ? r.out.subarray(0, 32768) : r.out).toString();
     const err = lineas(r.err.replaceAll(dir + "/", "/app/"));
     if (r.senal && !r.colgado) err.push({ text: "Program terminated with signal " + r.senal });

@@ -14,8 +14,10 @@
 26-words.md | texto | El programa cuenta las palabras del Quijote en español, como en los otros libros de la colección que hacen el mismo proyecto; cada palabra lleva al lado lo que significa. Las frases del retablo, en la traducción de John Ormsby (1885).
 26-words.md | párrafos | Uno dice de quién es la traducción y de dónde viene «trujamán», y otro, que no hace falta saber español.
 26-words.md | cifras | «0{,}6» se escribe 0.6, y el año de la traducción de Ormsby.
-lab.md | texto | Se dice que los 155 programas y las 129 trazas comprobados en Compiler Explorer son los de la edición original, y cómo se han comprobado los de esta.
+lab.md | texto | Se dice que los 155 programas y las 129 trazas comprobados en Compiler Explorer son los de la edición original.
 24-testing.md | cifras | La columna del aviso de UBSan pasa de 19 a 25: capacity tiene más letras que aforo.
 03-deciding.md | texto | GCC propone auto cuando no encuentra acto, pero no propone nada con act: se cuenta en general.
 12-inheritance.md | texto | La relación se llama «is-a» en inglés: el título del ejercicio 6 es «“Is a”?».
 25-performance.md | texto | La regla de Stroustrup y la frase de Knuth, con sus palabras en inglés: «you couldn't hand code any better», «premature optimization is the root of all evil».
+lab.md | párrafos | Uno más: cómo se han comprobado los programas de esta edición (en/comprobaciones/conformidad.mjs).
+lab.md | cifras | Las de ese párrafo.
