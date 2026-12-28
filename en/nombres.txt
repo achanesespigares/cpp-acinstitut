@@ -529,3 +529,37 @@ tipo⟹kind
 "{} es un real"⟹"{} is a real number"
 // que tenga un tipo value_type dentro⟹// it has a type value_type inside
 // que tenga size()⟹// it has size()
+"entero"⟹"integer"
+"entero con signo"⟹"signed integer"
+# ── capítulo 19 ──
+donde⟹where
+invitados⟹guests
+nuevo⟹is_new
+nombres⟹names
+distintos⟹distinct
+"Pepe tiene entradas"⟹"Pepe has tickets"
+"{} espectadores"⟹"{} people"
+"Marta tiene entradas"⟹"Marta has tickets"
+"Luis tiene {}"⟹"Luis has {}"
+"Luis no tiene"⟹"Luis has none"
+"¿Luis es nuevo? {}"⟹"Is Luis new? {}"
+" → {} (al meter el {})"⟹" → {} (when {} goes in)"
+"ejercicio 2: {} {}"⟹"exercise 2: {} {}"
+"ejercicio 3: {}"⟹"exercise 3: {}"
+"ejercicio 4: {}"⟹"exercise 4: {}"
+"ejercicio 6: {} {}"⟹"exercise 6: {} {}"
+"Nadie"⟹"Nobody"
+"Color: {} {}"⟹"Color: {} {}"
+# ── capítulo 20 ──
+Espectador⟹Spectator
+mas_de_dos⟹more_than_two
+otra⟹another
+fin⟹rest
+grandes⟹big_ones
+condicion⟹condition
+"{} tiene más: {}"⟹"{} has the most: {}"
+"Ana tiene {}"⟹"Ana has {}"
+"{} está en la posición {}"⟹"{} is at position {}"
+"21 iría en la posición {}"⟹"21 would go at position {}"
+"{} suman {}"⟹"{} add up to {}"
+// devuelve un vector nuevo cada vez⟹// returns a new vector each time
