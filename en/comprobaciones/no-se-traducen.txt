@@ -11,3 +11,6 @@ Color compare format formatter parse format_parse_context format_context ctx out
 "rgb({}, {}, {})"
 set ostream os sort optional nullopt has_value value_or value variant holds_alternative visit index expected unexpected transform error luis pepe "Marta" "Pepe" "rgb(" ob w
 throw stdexcept runtime_error out_of_range logic_error exception what to_string e bad_alloc terminate
+count_if functional function
+triple x1 x2 x3 back pop_back empty array is_integral_v type_traits
+is_same_v "ana" concepts totally_ordered convertible_to integral floating_point signed_integral value_type sortable

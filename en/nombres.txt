@@ -426,3 +426,106 @@ puerta⟹door
 "solo quedan "⟹"tickets left: "
 "nadie me recoge"⟹"nobody catches me"
 "fuera"⟹"outside"
+// Capítulo 15 · comprobaciones de los apartados 4 a 6 y del solucionario⟹// Chapter 15 · checks for sections 4 to 6 and for the answers
+"  Se apagan las luces: {}"⟹"  Lights off: {}"
+"  nace {}"⟹"  {} is born"
+"  muere {}"⟹"  {} dies"
+"  cuerpo de Decorado"⟹"  body of Scenery"
+"se rompe"⟹"it breaks"
+"  muere Decorado"⟹"  Scenery dies"
+"fondo"⟹"backdrop"
+"puerta"⟹"door"
+lanza⟹throws
+tres⟹three
+"cae"⟹"it falls"
+"ej1:"⟹"ex1:"
+"ej2:"⟹"ex2:"
+"ej4:"⟹"ex4:"
+"  por valor: {}"⟹"  by value: {}"
+"ej5: {} {}"⟹"ex5: {} {}"
+"ej6:"⟹"ex6:"
+"  recogida: {}"⟹"  caught: {}"
+"ej7:"⟹"ex7:"
+"  throw;  → out_of_range ({})"⟹"  throw;  → out_of_range ({})"
+"  throw;  → exception ({})"⟹"  throw;  → exception ({})"
+"  throw e → out_of_range ({})"⟹"  throw e → out_of_range ({})"
+"  throw e → exception ({})"⟹"  throw e → exception ({})"
+"  {} · quedan() = {}"⟹"  {} · left() = {}"
+"  catch (...) limpia y relanza"⟹"  catch (...) cleans up and rethrows"
+"  arriba, como runtime_error: {}"⟹"  above, as runtime_error: {}"
+# ── capítulo 16 ──
+aforos⟹capacities
+minimo⟹minimum
+cuantas⟹how_many
+SinNombre⟹Nameless
+crear_saludo⟹make_greeting
+contador⟹counter
+cuenta⟹count
+valor⟹value
+efecto⟹effect
+mas_corto⟹shorter
+Taquilla⟹BoxOffice
+vueltas⟹turns
+paso⟹step
+largos⟹long_ones
+"{} salas grandes"⟹"{} big halls"
+"Vendidas: {}"⟹"Sold: {}"
+"Hola, "⟹"Hello, "
+"{} y fuera {}"⟹"{} and outside {}"
+// nombre ya no existe⟹// name no longer exists
+// 3 y fuera 0⟹// 3 and outside 0
+// otra lambda, mismo tipo de variable⟹// another lambda, same type of variable
+// Capítulo 16 · comprobaciones de los apartados 4 a 7 y del solucionario⟹// Chapter 16 · checks for sections 4 to 7 and for the answers
+sin_nada⟹with_nothing
+referencia⟹reference
+"4. [] {} · [minimo] {} · [&vendidas] {} · [nombre] {}"⟹"4. [] {} · [minimum] {} · [&sold] {} · [name] {}"
+"6. mutable: {} y fuera {}"⟹"6. mutable: {} and outside {}"
+"6. visit: {}"⟹"6. visit: {}"
+"6. transform: {}"⟹"6. transform: {}"
+"7. function: {}"⟹"7. function: {}"
+" y luego {} · {} bytes"⟹" and then {} · {} bytes"
+"ej1 {}"⟹"ex1 {}"
+"ej2 {}"⟹"ex2 {}"
+subir_ref⟹increase_ref
+"ej3 {} {}"⟹"ex3 {} {}"
+"ej4 {}"⟹"ex4 {}"
+"ej5 {} {} {}"⟹"ex5 {} {} {}"
+" {} · otro {}"⟹" {} · other {}"
+# ── capítulo 17 ──
+Pila⟹Stack
+quitar⟹take
+vacia⟹empty
+cosa⟹thing
+cosas⟹things
+arriba⟹top
+decorados⟹backdrops
+"bosque"⟹"forest"
+"palacio"⟹"palace"
+"Sale {}"⟹"Out comes {}"
+"{} entradas · {}"⟹"{} tickets · {}"
+sumar⟹add_up
+datos⟹data
+describir⟹describe
+menor⟹smaller
+"{} es un entero"⟹"{} is an integer"
+"{} no es un entero"⟹"{} isn't an integer"
+// Capítulo 17 · comprobaciones de las secciones 4 a 7 y del solucionario⟹// Chapter 17 · checks for sections 4 to 7 and for the answers
+mayor2⟹larger2
+"  {} es un entero"⟹"  {} is an integer"
+"  {} no es un entero"⟹"  {} isn't an integer"
+"4. Pila<int> {} bytes · Pila<std::string> {} bytes"⟹"4. Stack<int> {} bytes · Stack<std::string> {} bytes"
+"5. sumar {} {} · array<int, 3> {} bytes · array<int, 4> {} bytes"⟹"5. add_up {} {} · array<int, 3> {} bytes · array<int, 4> {} bytes"
+"6. mayor2(3, 7.5) = {} · double: {}"⟹"6. larger2(3, 7.5) = {} · double: {}"
+"ej1 {} {} {}"⟹"ex1 {} {} {}"
+numeros⟹numbers
+"ej5"⟹"ex5"
+"ej6 {} {} {}"⟹"ex6 {} {} {}"
+# ── capítulo 18 ──
+Ordenable⟹Orderable
+Contenedor⟹Container
+Sumable⟹Addable
+sumar_dos⟹add_two
+tipo⟹kind
+"{} es un real"⟹"{} is a real number"
+// que tenga un tipo value_type dentro⟹// it has a type value_type inside
+// que tenga size()⟹// it has size()
