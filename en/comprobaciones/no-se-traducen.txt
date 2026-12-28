@@ -7,3 +7,7 @@ ok algorithm copy_n ranges views Clone derive
 memory unique_ptr shared_ptr weak_ptr make_unique make_shared use_count lock reset "-- Actor"
 "-- Actor"
 get substr v3 v4 "Luis"
+Color compare format formatter parse format_parse_context format_context ctx out format_to "rgb({}, {}, {})"
+"rgb({}, {}, {})"
+set ostream os sort optional nullopt has_value value_or value variant holds_alternative visit index expected unexpected transform error luis pepe "Marta" "Pepe" "rgb(" ob w
+throw stdexcept runtime_error out_of_range logic_error exception what to_string e bad_alloc terminate

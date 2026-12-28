@@ -269,3 +269,160 @@ saludar⟹greet
 "hola"⟹"hello"
 "Rey Lear"⟹"King Lear"
 "Hola, {}"⟹"Hello, {}"
+"preparar() == nullptr: {}"⟹"prepare() == nullptr: {}"
+"notas[i]: {}"⟹"grades[i]: {}"
+"las órdenes de abajo leen memoria que ya no es de nadie, con AddressSanitizer"⟹"the commands below read memory that no longer belongs to anyone, with AddressSanitizer"
+# ── capítulo 12 ──
+Luz⟹Light
+luz⟹light
+luces⟹lights
+Proyector⟹Projector
+Candileja⟹Footlight
+probar⟹test
+fondo⟹backdrop
+cualquiera⟹some_light
+"cenital"⟹"overhead"
+"  nace la luz {}"⟹"  light {} is born"
+"  muere la luz {}"⟹"  light {} dies"
+"  nace el foco, abierto a {} grados"⟹"  the spotlight is born, open to {} degrees"
+"  muere el foco"⟹"  the spotlight dies"
+"{}: {} grados"⟹"{}: {} degrees"
+"Se enciende una luz cualquiera"⟹"Some light or other turns on"
+"Se enciende el foco, con haz estrecho"⟹"The spotlight turns on, with a narrow beam"
+"Se enciende el proyector, y sale la imagen"⟹"The projector turns on, and out comes the image"
+"muere una Luz"⟹"a Light dies"
+"muere un Foco"⟹"a Spotlight dies"
+Luz1⟹Light1
+Foco1⟹Spotlight1
+Luz2⟹Light2
+Foco2⟹Spotlight2
+LuzN⟹LightN
+FocoN⟹SpotlightN
+lf⟹lf
+"sizeof: Luz1 {} Foco1 {} · Luz2 {} Foco2 {} · Luz {} Foco {}"⟹"sizeof: Light1 {} Spotlight1 {} · Light2 {} Spotlight2 {} · Light {} Spotlight {}"
+"-- ejercicio 3"⟹"-- exercise 3"
+"-- unique_ptr sin destructor virtual"⟹"-- unique_ptr without a virtual destructor"
+"-- shared_ptr sin destructor virtual"⟹"-- shared_ptr without a virtual destructor"
+# ── capítulo 13 ──
+rojo⟹red
+verde⟹green
+azul⟹blue
+mezcla⟹mix
+mezclar⟹mix
+amarillo⟹yellow
+escena⟹scene
+blanco⟹white
+apagado⟹off
+Atenuar⟹Dim
+por_ciento⟹percent
+a_la_mitad⟹by_half
+tenue⟹faint
+iguales⟹equal
+filtrar⟹filter
+mas_brillante⟹brighter
+"amarillo: {} {} {}"⟹"yellow: {} {} {}"
+"¿amarillo == {{255, 255, 0}}? {}"⟹"yellow == {{255, 255, 0}}? {}"
+"¿amarillo != rojo? {}"⟹"yellow != red? {}"
+"¿rojo < verde? {}"⟹"red < green? {}"
+"La luz es {}"⟹"The light is {}"
+"escena: {} {} {}"⟹"scene: {} {} {}"
+"blanco: {} {} {}"⟹"white: {} {} {}"
+// compila: dentro de un if se convierte⟹// compiles: inside an if it is converted
+// error: la conversión es explicit⟹// error: the conversion is explicit
+// error: sin explicit, valdría 1⟹// error: without explicit, it would be 1
+// Capítulo 13 · comprobaciones de los apartados 2 a 7 y del solucionario⟹// Chapter 13 · checks for sections 2 to 7 and for the answers
+"1. rojo + verde = {}; + azul = {}"⟹"1. red + green = {}; + blue = {}"
+"   saturación: {}"⟹"   saturation: {}"
+"2. == {} · != {} · rojo < verde {} · verde < rojo {}"⟹"2. == {} · != {} · red < green {} · green < red {}"
+paleta⟹palette
+"   set: {} colores"⟹"   set: {} colors"
+"3. cout: "⟹"3. cout: "
+"4. escena {} · blanco {}"⟹"4. scene {} · white {}"
+"6. if (apagado): {} · if (rojo): {}"⟹"6. if (off): {} · if (red): {}"
+"7. a la mitad: {}"⟹"7. by half: {}"
+// ejercicios⟹// exercises
+"ej2 {} · {}"⟹"ex2 {} · {}"
+conm⟹comm
+asoc⟹assoc
+"ej3 conmutativa {} · asociativa {}"⟹"ex3 commutative {} · associative {}"
+lista⟹list
+"← ej4"⟹"← ex4"
+"ej5 {} · {}"⟹"ex5 {} · {}"
+"ej8 {}"⟹"ex8 {}"
+// {127, 127, 0}⟹// {127, 127, 0}
+# ── capítulo 14 ──
+buscar⟹find
+sitio⟹place
+Sitio⟹Place
+Anunciar⟹Announce
+butaca⟹seat
+zona⟹section
+entrada⟹ticket
+puesto⟹position
+posicion⟹position
+encontrar⟹locate
+dividir⟹divide
+Palco⟹Loge
+palco⟹loge
+"Luis está en el puesto {}"⟹"Luis is in position {}"
+"Pepe no está en el reparto"⟹"Pepe isn't in the cast"
+"Suplente: {}"⟹"Understudy: {}"
+"nadie"⟹"nobody"
+"¿Hay suplente? {}"⟹"Is there an understudy? {}"
+"Butaca {}"⟹"Seat {}"
+"anfiteatro"⟹"balcony"
+"Zona {}"⟹"Section {}"
+"Ocupa {} bytes"⟹"It takes up {} bytes"
+"tres"⟹"three"
+// 2: el segundo de la lista⟹// 2: the second on the list
+// 0: no hay puesto⟹// 0: there is no position
+// … el mismo for, con return i;⟹// … the same for, with return i;
+"no está en el reparto: "⟹"not in the cast: "
+// no está en el reparto: Pepe⟹// not in the cast: Pepe
+// Capítulo 14 · comprobaciones de los apartados 5 a 7 y del solucionario⟹// Chapter 14 · checks for sections 5 to 7 and for the answers
+"6. transform: Luis {} · Pepe {}"⟹"6. transform: Luis {} · Pepe {}"
+"   expected: {}"⟹"   expected: {}"
+"7. int {} · optional<int> {} · optional<size_t> {} · optional<string> {} · variant<int, string> {} · string {}"⟹"7. int {} · optional<int> {} · optional<size_t> {} · optional<string> {} · variant<int, string> {} · string {}"
+"ej1 {} {} {} {}"⟹"ex1 {} {} {} {}"
+"ej2 {} {}"⟹"ex2 {} {}"
+menos⟹minus
+"ej3 {}"⟹"ex3 {}"
+"ej4 {} {} {}"⟹"ex4 {} {} {}"
+"ej5 {}"⟹"ex5 {}"
+"ej7 {}"⟹"ex7 {}"
+"ej8 if (ob) {} · if (*ob) {} · optional<bool> {} bytes"⟹"ex8 if (ob) {} · if (*ob) {} · optional<bool> {} bytes"
+# ── capítulo 15 ──
+quedan⟹left
+pedidas⟹requested
+Luces⟹Lights
+escenario⟹stage
+Entrada⟹Ticket
+buena⟹good
+mala⟹bad
+Mala⟹Bad
+SinEntradas⟹SoldOut
+Decorado⟹Scenery
+Pieza⟹Piece
+puerta⟹door
+"no quedan tantas entradas"⟹"there aren't that many tickets left"
+"No se puede: {}"⟹"Can't be done: {}"
+"La taquilla sigue abierta"⟹"The box office is still open"
+"Se encienden las luces: {}"⟹"Lights on: {}"
+"Se apagan las luces: {}"⟹"Lights off: {}"
+"se ha caído un decorado"⟹"a piece of scenery has fallen"
+"Escena {}: bien"⟹"Scene {}: fine"
+"la sala"⟹"the hall"
+"el escenario"⟹"the stage"
+"Fin de la función"⟹"End of the performance"
+"Accidente: {}"⟹"Accident: {}"
+"El teatro sigue abierto"⟹"The theater is still open"
+"no existe la butaca "⟹"there is no seat "
+"Entrada para la butaca {}"⟹"Ticket for seat {}"
+"Se anula la butaca {}"⟹"Seat {} is canceled"
+"Esto no se escribe"⟹"This is not printed"
+"Error: {}"⟹"Error: {}"
+"El quinto es {}"⟹"The fifth one is {}"
+"Algo ha fallado: {}"⟹"Something has failed: {}"
+"solo quedan "⟹"tickets left: "
+"nadie me recoge"⟹"nobody catches me"
+"fuera"⟹"outside"
