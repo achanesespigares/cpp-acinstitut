@@ -1,0 +1,18 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+the commands below read memory that no longer belongs to anyone, with AddressSanitizer
+(exit code 0)
+$ printf '#include <print>\n#include <vector>\nint main() {\n    std::vector<int> grades{7, 9};\n    int& first = grades[0];\n    grades.push_back(6);\n    std::println("{}", first);\n}\n' > v.cpp && g++-15 -std=c++23 -g -fsanitize=address v.cpp -o v && ASAN_OPTIONS=detect_leaks=0 ./v 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+'
+ERROR: AddressSanitizer: heap-use-after-free
+$ printf '#include <print>\n#include <string>\nclass Poster {\npublic:\n    explicit Poster(const std::string& name) : name_{name} {}\n    const std::string& name() const { return name_; }\nprivate:\n    const std::string& name_;\n};\nPoster make_poster() {\n    std::string name{"Ana Martínez Ruiz"};\n    Poster poster{name};\n    return poster;\n}\nint main() {\n    Poster poster = make_poster();\n    std::println("{}", poster.name());\n}\n' > c.cpp && g++-15 -std=c++23 -g -fsanitize=address c.cpp -o c && ASAN_OPTIONS=detect_leaks=0 ./c 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+'
+ERROR: AddressSanitizer: stack-use-after-return
+$ printf '#include <print>\n#include <string>\n#include <string_view>\nint main() {\n    std::string_view view = std::string{"a rather long string"};\n    std::println("{}", view);\n}\n' > w.cpp && g++-15 -std=c++23 -g -fsanitize=address w.cpp -o w && ASAN_OPTIONS=detect_leaks=0 ./w 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+'
+ERROR: AddressSanitizer: heap-use-after-free
+$ printf 'fn prepare() -> &i32 {\n    let grade = 7;\n    &grade\n}\nfn main() { println!("{}", prepare()); }\n' > r1.rs && rustc -A warnings r1.rs 2>&1 | grep -E '^error\['
+error[E0106]: missing lifetime specifier
+$ printf 'fn prepare() -> &%sstatic i32 {\n    let grade = 7;\n    &grade\n}\nfn main() { println!("{}", prepare()); }\n' "'" > r2.rs && rustc -A warnings r2.rs 2>&1 | grep -E '^error\['
+error[E0515]: cannot return reference to local variable `grade`
+$ printf 'fn main() {\n    let mut v = vec![7, 9];\n    let first = &v[0];\n    v.push(6);\n    println!("{}", first);\n}\n' > r3.rs && rustc -A warnings r3.rs 2>&1 | grep -E '^error\['
+error[E0502]: cannot borrow `v` as mutable because it is also borrowed as immutable
+$ printf 'fn main() {\n    let r;\n    {\n        let grade = 7;\n        r = &grade;\n    }\n    println!("{}", r);\n}\n' > r4.rs && rustc -A warnings r4.rs 2>&1 | grep -E '^error\['
+error[E0597]: `grade` does not live long enough

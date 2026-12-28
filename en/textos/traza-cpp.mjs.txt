@@ -1,0 +1,306 @@
+# widgets/traza-cpp.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+<span>Programa</span>⟹<span>Program</span>
+<span>Memoria</span>⟹<span>Memory</span>
+<span>g++ y el programa</span>⟹<span>g++ and the program</span>
+aria-label="Paso atrás">◀⟹aria-label="Previous step">◀
+class="pri paso">Paso ▶⟹class="pri paso">Step ▶
+<button class="repro">Reproducir</button><button class="reini">Reiniciar</button>⟹<button class="repro">Play</button><button class="reini">Restart</button>
+textContent = "Reproducir"⟹textContent = "Play"
+textContent = "Pausa"⟹textContent = "Pause"
+" (violación de segmento): ha intentado usar una dirección de memoria que no es suya."⟹" (segmentation fault): it has tried to use a memory address that isn't its own."
+" (abortar): el propio programa ha pedido pararse."⟹" (abort): the program itself has asked to be stopped."
+" (error de cálculo): una división entre cero."⟹" (arithmetic error): a division by zero."
+" (instrucción ilegal): ha llegado a una trampa que dejó el compilador, una instrucción que el procesador se niega a ejecutar."⟹" (illegal instruction): it has got to a trap left by the compiler, an instruction that the processor refuses to run."
+"nadie define `$1`: se usa, pero ningún archivo trae su cuerpo"⟹"nobody defines `$1`: it is used, but no file provides its body"
+"`$1` está definido más de una vez: lo trae más de un archivo"⟹"`$1` is defined more than once: more than one file provides it"
+"falta un `$1` antes de esto"⟹"a `$1` is missing before this"
+"aquí tendría que haber un valor"⟹"there should be a value here"
+"nadie ha presentado a `$1` hasta aquí"⟹"nobody has introduced `$1` so far"
+"en la biblioteca estándar no hay nada que se llame `$1`"⟹"in the standard library there is nothing called `$1`"
+"esto no se puede copiar: su copia está prohibida"⟹"this can't be copied: copying it is forbidden"
+"`$1` es constante: no se le puede dar otro valor"⟹"`$1` is constant: it can't be given another value"
+"al pasar de `$1` a `$2` se podría perder algo, y entre llaves no se permite"⟹"something could be lost on the way from `$1` to `$2`, and between braces that isn't allowed"
+"nadie usa `$1`"⟹"nobody uses `$1`"
+"ninguna función encaja con esta llamada"⟹"no function fits this call"
+"no se sabe hacer esta operación con estos tipos"⟹"there is no known way to do this operation with these types"
+"no se puede convertir `$1` en `$2`"⟹"`$1` can't be converted to `$2`"
+"`$1` es privado: desde aquí no se puede tocar"⟹"`$1` is private: it can't be touched from here"
+"aquí se declara privado"⟹"this is where it is declared private"
+"aquí está declarado"⟹"this is where it is declared"
+"una división entre cero"⟹"a division by zero"
+"una referencia `$1` tiene que ser otro nombre de una variable, y aquí solo hay un valor suelto"⟹"a reference `$1` has to be another name for a variable, and here there is only a loose value"
+"es el argumento $1 de `$2`"⟹"it is argument $1 of `$2`"
+"hay más de una función que podría servir para `$1`, y ninguna gana: el compilador no elige por ti"⟹"more than one function could do for `$1`, and none of them wins: the compiler doesn't choose for you"
+"hay $1 candidatas"⟹"there are $1 candidates"
+"candidata $1: `$2`"⟹"candidate $1: `$2`"
+"la función promete devolver algo y no tiene ningún `return`"⟹"the function promises to return something and has no `return`"
+"esta pide $1 y le das $2"⟹"this one asks for $1 and you give it $2"
+"el objeto es `const`, y este método no ha prometido no cambiarlo"⟹"the object is `const`, and this method hasn't promised not to change it"
+"al llamar a `$1`"⟹"when calling `$1`"
+"no hay forma permitida de convertir `$1` en `$2`"⟹"there is no allowed way to convert `$1` to `$2`"
+"un `$2` no sirve para una referencia `$1`"⟹"a `$2` won't do for a reference `$1`"
+return "vacío"⟹return "empty"
+"→ bloque "⟹"→ block "
+return "caducado"⟹return "expired"
+: "vacío";⟹: "empty";
+"cogido por el hilo " + v.de : "libre"⟹"held by thread " + v.de : "free"
+"sin hilo" : v.hilo ? "hilo " + v.hilo : "hilo terminado"⟹"no thread" : v.hilo ? "thread " + v.hilo : "thread finished"
+Falta la traza: ejecuta herramientas/trazar.py sobre este programa.⟹The trace is missing: run herramientas/trazar.py on this program.
+Cargando el visualizador…⟹Loading the viewer…
+No se ha podido cargar el visualizador (⟹The viewer couldn't be loaded (
+ARCH[n].k + " de " + ARCH[n].nom⟹ARCH[n].k + " of " + ARCH[n].nom
+.join(", ") + " y " + xs[xs.length - 1]⟹.join(", ") + " and " + xs[xs.length - 1]
+{ nombre: "la excepción" }⟹{ nombre: "the exception" }
+"el " + cl + " de " + o : enValor⟹cl + " in " + o : enValor
+"la clave " + cl + " de " + o⟹"the key " + cl + " of " + o
+"bloque "⟹"block "
+/^(bloque \d+)\[0\]$/⟹/^(block \d+)\[0\]$/
+/^bloque/⟹/^block/
+"nullptr: a ningún sitio" : "vacío"⟹"nullptr: nowhere" : "empty"
+'" (del propio programa)</span>'⟹'" (from the program itself)</span>'
+"el objeto nuevo" : c ? "el objeto que muere" : "un objeto sin nombre"⟹"the new object" : c ? "the object that is dying" : "an object without a name"
+" (naciendo)</span>"⟹" (being born)</span>"
+" (liberado)" : d.muerta ? " (ya no existe)" : d.naciendo ? " (naciendo)"⟹" (freed)" : d.muerta ? " (no longer exists)" : d.naciendo ? " (being born)"
+</span>./programa\n⟹</span>./program\n
+" para el programa: termina con el código "⟹" stops the program: it ends with code "
+(no se ha creado el programa)⟹(the program has not been created)
+"(el programa se queda colgado: hay que pararlo a mano)"⟹"(the program hangs: you have to stop it by hand)"
+"(el programa se para: "⟹"(the program stops: "
+"(el programa termina con el código "⟹"(the program ends with code "
+"el texto", v.local ? "cabe dentro de la variable"⟹"the text", v.local ? "fits inside the variable"
+fila("longitud"⟹fila("length"
+"los datos", v.ptr ? flecha(v, paso) : "todavía en ningún sitio"⟹"the data", v.ptr ? flecha(v, paso) : "nowhere yet"
+fila("capacidad"⟹fila("capacity"
+"cubeta " + x.cubeta + " "⟹"bucket " + x.cubeta + " "
+vacío: ningún nodo todavía⟹empty: no node yet
+fila("elementos"⟹fila("elements"
+fila("la raíz"⟹fila("the root"
+fila("cubetas"⟹fila("buckets"
+fila("mira a"⟹fila("looks at"
+(v.tiene ? "sí" : "no")⟹(v.tiene ? "yes" : "no")
+nada: estos bytes no son de nadie⟹nothing: these bytes belong to nobody
+"el valor" : "lo que guarda", valor⟹"the value" : "what it stores", valor
+"¿tiene valor?" : "cuál"⟹"does it have a value?" : "which one"
+Globales y static</p>⟹Globals and static</p>
+<span>fuera de las funciones</span><span>todo el programa</span>⟹<span>outside the functions</span><span>the whole program</span>
+todavía no existe</span>⟹doesn’t exist yet</span>
+"static de " + v.de⟹"static in " + v.de
+<p class="tc-sec">Pila</p>⟹<p class="tc-sec">Stack</p>
+"espera " + ((destino(e.dir, paso) || {}).nombre || "un cerrojo") : "espera al hilo " + e.de⟹"waits for " + ((destino(e.dir, paso) || {}).nombre || "a lock") : "waits for thread " + e.de
+"esperando en la línea " : "línea "⟹"waiting at line " : "line "
+<span class="tc-vacio">sin variables</span>⟹<span class="tc-vacio">no variables</span>
+!v.tiene ? "vacío" : "= "⟹!v.tiene ? "empty" : "= "
+"ya no existe" : v.tapada ? "tapada" : v.captura ? (v.clase === "ref" ? "capturada: otro nombre" : "capturada: una copia") : v.clase === "ref" ? "otro nombre"⟹"no longer exists" : v.tapada ? "hidden" : v.captura ? (v.clase === "ref" ? "captured: another name" : "captured: a copy") : v.clase === "ref" ? "another name"
+v.ptr ? "dueño" : v.clase === "compartido" && v.ptr ? "son " + v.cuenta⟹v.ptr ? "owner" : v.clase === "compartido" && v.ptr ? "owners: " + v.cuenta
+"mira, sin ser dueño" : "caducado"⟹"looks, without owning" : "expired"
+? "excepción" :⟹? "exception" :
+"guarda " + v.tipos⟹"stores " + v.tipos
+? "capturada" : ""⟹? "captured" : ""
+"tc-hilo toca">Hilo '⟹"tc-hilo toca">Thread '
+: "le toca")⟹: "its turn")
+"tc-hilo">Hilo '⟹"tc-hilo">Thread '
+"todavía no ha empezado" : x.espera ? espera(x.espera) : "espera su turno"⟹"hasn't started yet" : x.espera ? espera(x.espera) : "waits for its turn"
+<p class="tc-sec">Montón</p>⟹<p class="tc-sec">Heap</p>
+<span>bloque '⟹<span>block '
+" · liberado"⟹" · freed"
+" · dueño: " : " · dueños: "⟹" · owner: " : " · owners: "
+" · el mensaje de la excepción" : b.mensaje_de ? (o => " · el mensaje de " + (o ? esc(o) : "una excepción"))⟹" · the exception's message" : b.mensaje_de ? (o => " · the message of " + (o ? esc(o) : "an exception"))
+" · un nodo" : b.cubetas ? " · las cubetas"⟹" · a node" : b.cubetas ? " · the buckets"
+<span class="tc-vacio">nada</span>⟹<span class="tc-vacio">nothing</span>
+x.valor ? "la clave" : "el valor"⟹x.valor ? "the key" : "the value"
+fila("lo que guarda"⟹fila("what it stores"
+fila("cubeta", x.cubeta) + fila("siguiente"⟹fila("bucket", x.cubeta) + fila("next"
+fila("a la izquierda"⟹fila("to the left"
+fila("a la derecha"⟹fila("to the right"
+x.rojo ? "rojo" : "negro"⟹x.rojo ? "red" : "black"
+"empieza en " + nbm(d)⟹"starts at " + nbm(d)
+"las otras " + (b.cubetas.length - llenas.length) + ", vacías" : "las " + b.cubetas.length + ", vacías"⟹"the other " + (b.cubetas.length - llenas.length) + ", empty" : "all " + b.cubetas.length + ", empty"
+'<span class="tc-vacio">sitio libre para ' + Math.floor(b.tam / b.tam_el - b.len) + " más</span>"⟹'<span class="tc-vacio">room for ' + Math.floor(b.tam / b.tam_el - b.len) + " more</span>"
+" hilos" : " hilo")⟹" threads" : " thread")
+" marco" : " marcos"⟹" frame" : " frames"
+" en el montón"⟹" on the heap"
+return "la condición " + cod(m[1].split(";").pop().trim()) + (sigue ? " se cumple" : " no se cumple: la flecha salta a la línea "⟹return "the condition " + cod(m[1].split(";").pop().trim()) + (sigue ? " is met" : " isn't met: the arrow jumps to line "
+"la condición "⟹"the condition "
+" se cumple: una vuelta más" : " no se cumple: el bucle termina"⟹" is met: one more pass" : " isn't met: the loop ends"
+"el bucle toma el siguiente elemento" : "no quedan elementos: el bucle termina"⟹"the loop takes the next element" : "there are no elements left: the loop ends"
+" se cumple: una vuelta más" : " ya no se cumple: el bucle termina"⟹" is met: one more pass" : " is no longer met: the loop ends"
+" mira " + cod(m[1]) + " y salta a la línea "⟹" looks at " + cod(m[1]) + " and jumps to line "
+" sale del " + cod("switch") : " sale del bucle"⟹" leaves the " + cod("switch") : " leaves the loop"
+" se salta el resto de la vuelta"⟹" skips the rest of the pass"
+" prepara el " + cod(m[1]) + " para devolverlo"⟹" gets the " + cod(m[1]) + " ready to return it"
+" calcula " + cod(m[1]) + ": es lo que va a devolver"⟹" calculates " + cod(m[1]) + ": that is what it's going to return"
+return "bucle"⟹return "loop"
+cond + " se cumple"⟹cond + " is met"
+cond + " no se cumple"⟹cond + " isn't met"
+return " pasa a señalar " + (d ? (/^bloque/.test(d.nombre) ? "al " + cod(d.nombre.replace(/\[0\]$/, "")) : "a " + cod(d.nombre)) : "a otro sitio")⟹return " now points to " + (d ? cod(/^block/.test(d.nombre) ? d.nombre.replace(/\[0\]$/, "") : d.nombre) : "somewhere else")
+" se queda vacío: ha entregado lo que tenía"⟹" is left empty: it has handed over what it had"
+return " pasa a mirar " + bloqueDe(c.ptr, paso).replace(/^el /, "al ") + ", sin ser su dueño: " + (c.cuenta === 1 ? "el objeto sigue con un solo dueño" : "el objeto sigue con " + c.cuenta + " dueños")⟹return " now looks at " + bloqueDe(c.ptr, paso) + ", without owning it: " + (c.cuenta === 1 ? "the object still has a single owner" : "the object still has " + c.cuenta + " owners")
+" se queda vacío: ya no mira nada"⟹" is left empty: it no longer looks at anything"
+return " pasa a señalar " + bloqueDe(c.ptr, paso).replace(/^el /, "al ")⟹return " now points to " + bloqueDe(c.ptr, paso)
+" se queda vacío: ha entregado su texto" + (antes.local ? "" : " y su bloque del montón")⟹" is left empty: it has handed over its text" + (antes.local ? "" : " and its block on the heap")
+" se queda vacío: ha entregado su bloque del montón"⟹" is left empty: it has handed over its block on the heap"
+return " no tenía más sitio: se muda " + bloqueDe(c.ptr, paso).replace(/^el /, "al ") + ", con sitio para " + c.cap + ", y pasa a valer "⟹return " had no more room: it relocates to " + bloqueDe(c.ptr, paso) + ", with room for " + c.cap + ", and becomes "
+(recibe ? " recibe " : " pasa a valer ")⟹(recibe ? " receives " : " becomes ")
+" pasa a valer "⟹" becomes "
+"la lambda"⟹"the lambda"
+"un bloque" : "el " + cod("bloque " + (n + 1))⟹"a block" : cod("block " + (n + 1))
+", otro nombre para " + cod(d⟹", another name for " + cod(d
+", que guarda " + cod(texto(b.elementos[0]))⟹", which stores " + cod(texto(b.elementos[0]))
+" (un " + cod(es) + ", aunque " + cod(v.nombre) + " lo vea como " + cod(ve) + ")"⟹" (its type is " + cod(es) + ", even though " + cod(v.nombre) + " sees it as " + cod(ve) + ")"
+": es el dueño " + (d && d.monton ? "del " + bloqueDe(v.ptr, paso).replace(/^el /, "") + " del montón" : "de lo que señala")⟹": it owns " + (d && d.monton ? bloqueDe(v.ptr, paso) + " on the heap" : "what it points to")
+", de tipo "⟹", of type "
++ ", vacío";⟹+ ", empty";
+", que señala " + bloqueDe(v.ptr, paso).replace(/^el /, "al ")⟹", which points to " + bloqueDe(v.ptr, paso)
+": es su único dueño" : ": ya son " + v.cuenta + " dueños") : ", vacío"⟹": it is its only owner" : ": now there are " + v.cuenta + " owners") : ", empty"
+": una excepción con el mensaje "⟹": an exception with the message "
+", que se guarda en " + bloqueDe(v.ptr, paso) + " del montón"⟹", which is stored in " + bloqueDe(v.ptr, paso) + " on the heap"
+", que mira " + bloqueDe(v.ptr, paso).replace(/^el /, "al ") + guarda() + " sin ser su dueño"⟹", which looks at " + bloqueDe(v.ptr, paso) + guarda() + " without owning it"
+", caducado: lo que miraba ya no existe" : ", vacío: no mira nada"⟹", expired: what it looked at no longer exists" : ", empty: it looks at nothing"
+", con el valor " + cod(texto(v)) : ", vacío: no guarda ningún "⟹", with the value " + cod(texto(v)) : ", empty: it doesn't store any "
+|| "valor"; return⟹|| "value"; return
+", que guarda un " + cod(v.tipos[v.indice]) + ": "⟹", which stores this type: " + cod(v.tipos[v.indice]) + ", with the value "
+(v.len ? ", con " + cod(texto(v)) : ", vacío")⟹(v.len ? ", with " + cod(texto(v)) : ", empty")
+", repartido en " + v.cubetas + " cubetas" : v.len ? "" : ": todavía no ha pedido sus cubetas al montón"⟹", spread over " + v.cubetas + " buckets" : v.len ? "" : ": it hasn't asked the heap for its buckets yet"
+", un iterador: una posición dentro del contenedor, que señala a "⟹", an iterator: a position inside the container, which points to "
+", un puntero a " + cod(d ? d.nombre : hex(v.ptr)) : ", un puntero que no señala a nada"⟹", a pointer to " + cod(d ? d.nombre : hex(v.ptr)) : ", a pointer that doesn't point to anything"
+", una <b>lambda</b>" + (v.campos.length ? ", que se lleva " + lista(v.campos.map(c => c.clase === "ref" ? cod(c.nombre) + " por referencia: guarda su dirección" : "su propia copia de " + cod(c.nombre + " = " + texto(c)))) : ": no se lleva nada, solo sabe qué hacer")⟹", a <b>lambda</b>" + (v.campos.length ? ", which takes with it " + lista(v.campos.map(c => c.clase === "ref" ? cod(c.nombre) + " by reference: it stores its address" : "its own copy of " + cod(c.nombre + " = " + texto(c)))) : ": it takes nothing with it, it only knows what to do")
+", un objeto de tipo " + cod(v.tipo) + (v.campos.length ? ", con "⟹", an object of type " + cod(v.tipo) + (v.campos.length ? ", with "
+.replace(/^(bloque \d+)\[0\]$/, "$1") : "vacío")⟹.replace(/^(block \d+)\[0\]$/, "$1") : "empty")
+". Ojo: " + cod(v.nombre + "." + c.nombre) + " <b>cuelga</b>: señala " + (dd.libre ? "un bloque ya liberado" : "el " + cod(dd.nombre) + (dd.funcion ? " de " + cod(dd.funcion) : "") + ", que ya no existe")⟹". Careful: " + cod(v.nombre + "." + c.nombre) + " <b>dangles</b>: it points to " + (dd.libre ? "a block that has already been freed" : cod(dd.nombre) + (dd.funcion ? " in " + cod(dd.funcion) : "") + ", which no longer exists")
+": pone en marcha el <b>hilo " + v.hilo + "</b>, con su propia pila. Todavía no ha empezado: avanzará cuando le toque"⟹": it sets <b>thread " + v.hilo + "</b> going, with its own stack. It hasn't started yet: it will move forward when its turn comes"
+(v.cogido ? "cogido por el hilo " + v.de : "libre") + ": un <b>cerrojo</b>, que solo puede tenerlo un hilo a la vez"⟹(v.cogido ? "held by thread " + v.de : "free") + ": a <b>lock</b>, which only one thread can hold at a time"
+", que coge el cerrojo " + cod(d ? d.nombre : "?") + ": mientras " + cod(v.nombre) + " exista, ningún otro hilo puede cogerlo"⟹", which takes the lock " + cod(d ? d.nombre : "?") + ": as long as " + cod(v.nombre) + " exists, no other thread can take it"
+", con el valor "⟹", with the value "
+": el texto cabe dentro de la propia variable, sin tocar el montón"⟹": the text fits inside the variable itself, without touching the heap"
+". En la pila ocupa " + v.tam + " bytes; lo que guarda está en " + bloqueDe(v.ptr, paso) + " del montón"⟹". On the stack it takes up " + v.tam + " bytes; what it stores is in " + bloqueDe(v.ptr, paso) + " on the heap"
+": su byte es " : ": sus " + v.tam + " bytes son "⟹": its byte is " : ": its " + v.tam + " bytes are "
+" Avanza para ver lo que ha visto, en el orden en que pasó." : "Línea "⟹" Move forward to see what it has seen, in the order in which it happened." : "Line "
+"El compilador ha traducido cada archivo por separado sin quejarse, pero el <b>enlazador</b>, que junta las piezas en un solo programa, no puede: "⟹"The compiler has translated each file separately without complaining, but the <b>linker</b>, which joins the pieces into a single program, can't do its job: "
+(errores.length === 1 ? "hay un error" : "hay " + errores.length + " errores")⟹(errores.length === 1 ? "there is one error" : "there are " + errores.length + " errors")
+". No hay programa que ejecutar. Avanza para ver qué ha visto."⟹". There is no program to run. Move forward to see what it has seen."
+"El compilador ha leído el programa y no lo acepta: "⟹"The compiler has read the program and doesn't accept it: "
+". No hay programa que ejecutar. "⟹". There is no program to run. "
+"El error sale dentro de una plantilla, y GCC cuenta también de dónde viene: avanza para verlo en el orden en que pasó." : "Avanza para ver qué ha visto."⟹"The error comes up inside a template, and GCC also tells you where it comes from: move forward to see it in the order in which it happened." : "Move forward to see what it has seen."
+m.con ? " con " + cod(m.con)⟹m.con ? " with " + cod(m.con)
+"dentro de esa copia de " + cod(m.desde) + ", esta línea pide a su vez " + cod(m.plantilla) + con + ". GCC lo dice con "⟹"inside that copy of " + cod(m.desde) + ", this line asks in turn for " + cod(m.plantilla) + con + ". GCC says it with "
+"aquí empieza todo. Esta línea pide la plantilla " + cod(m.plantilla) + con + ", y el compilador tiene que escribir su copia. GCC lo dice con " + cod(m.etiqueta) + " («se necesita desde aquí»)."⟹"this is where it all starts. This line asks for the template " + cod(m.plantilla) + con + ", and the compiler has to write its copy. GCC says it with " + cod(m.etiqueta) + "."
+": el compilador escribe la copia de "⟹": the compiler writes the copy of "
+": cambia cada " + cod(uno[1]) + " por " + cod(uno[2]) : "") + ". GCC lo dice con " + cod("In instantiation of …") + " («al escribir la copia de…»). El error va a salir dentro de esa copia."⟹": it changes each " + cod(uno[1]) + " to " + cod(uno[2]) : "") + ". GCC says it with " + cod("In instantiation of …") + " (while writing the copy of…). The error is going to come up inside that copy."
+"El enlazador dice " + cod(m.etiqueta) + (m.archivo ? ", al juntar "⟹"The linker says " + cod(m.etiqueta) + (m.archivo ? ", when joining "
+", o sea: "⟹", that is: "
+": el compilador dice "⟹": the compiler says "
+: "el programa")(/⟹: "the program")(/
+" se salta " + (t === "\n" ? "el salto de línea que quedaba" : "los espacios y saltos de línea que quedaban") + " en lo que has tecleado"⟹" skips " + (t === "\n" ? "the newline that was left" : "the spaces and newlines that were left") + " in what you've typed"
+" lee " + cod(tok) + " de lo que has tecleado" + (salto ? (g ? " (y se lleva el salto de línea, sin guardarlo)" : " (con el salto de línea)")⟹" reads " + cod(tok) + " from what you've typed" + (salto ? (g ? " (and takes the newline away, without storing it)" : " (with the newline)")
+nada = /^no cambia nada de lo que se ve en la memoria\.\s*/⟹nada = /^nothing changes in what you can see of the memory\.\s*/
+: ", y " + resto⟹: ", and " + resto
+return "nace " + cod(v.nombre) + ", la " + cod("static") + " de " + cod(v.de) + ", con el valor "⟹return cod(v.nombre) + ", the " + cod("static") + " in " + cod(v.de) + ", is born with the value "
+(v.clase === "string" ? "su texto" : "sus datos") + " en " + bloqueDe(b.dir, pasos[i]) + " del montón)"⟹(v.clase === "string" ? "its text" : "its data") + " in " + bloqueDe(b.dir, pasos[i]) + " on the heap)"
+": una " + cod("static") + " se crea la primera vez que se pasa por su declaración, y desde entonces no se pierde al acabar la función"⟹": a " + cod("static") + " is created the first time its declaration is reached, and from then on it isn't lost when the function ends"
+" pide su propio bloque en el montón: [^.]*\\."⟹" asks for its own block on the heap: [^.]*\\."
+/^Línea \d+: no cambia nada de lo que se ve en la memoria\.$/⟹/^Line \d+: nothing changes in what you can see of the memory\.$/
+"Nadie puede avanzar: " + lista(est.map(h => "el hilo " + h.hilo + " espera " + (h.espera.tipo === "cerrojo" ? (d => cod(d ? d.nombre : "un cerrojo"))(destino(h.espera.dir, ult)) + ", que tiene el hilo " + h.espera.de : "a que termine el hilo " + h.espera.de)))⟹"Nobody can move forward: " + lista(est.map(h => "thread " + h.hilo + " waits for " + (h.espera.tipo === "cerrojo" ? (d => cod(d ? d.nombre : "a lock"))(destino(h.espera.dir, ult)) + ", which thread " + h.espera.de + " has" : "thread " + h.espera.de + " to finish")))
+". Cada uno espera algo que tiene otro: es un <b>interbloqueo</b>, y el programa se queda parado para siempre. El visualizador lo corta aquí."⟹". Each one waits for something that another one has: it's a <b>deadlock</b>, and the program stays stuck forever. The viewer cuts it off here."
+"<b>se lanza una excepción</b>, un " + cod(l.clase) + (l.que ? " con el mensaje "⟹"<b>an exception is thrown</b>, of type " + cod(l.clase) + (l.que ? ", with the message "
+"Nadie la recoge: cuando sale de " + cod("main") + ", se llama a " + cod("std::terminate") + ", que para el programa con la señal "⟹"Nobody catches it: when it leaves " + cod("main") + ", " + cod("std::terminate") + " is called, and it stops the program with the signal "
+"El programa se para" + (F.linea ? " en la línea " + LN(F.linea) + (ult.pila.length > 1 ? ", dentro de "⟹"The program stops" + (F.linea ? " at line " + LN(F.linea) + (ult.pila.length > 1 ? ", inside "
+": el sistema le manda la señal "⟹": the system sends it the signal "
+"Termina el último destructor. "⟹"The last destructor ends. "
+" ha terminado: su marco desaparece de la pila" + (ult.pila[ult.pila.length - 1].variables.length ? ", y con él todas sus variables"⟹" has ended: its frame disappears from the stack" + (ult.pila[ult.pila.length - 1].variables.length ? ", and with it all its variables"
+". Se " + (libera === 1 ? "libera el bloque" : "liberan los " + libera + " bloques") + " del montón, sin que nadie lo pida"⟹". " + (libera === 1 ? "The block on the heap is freed" : "The " + libera + " blocks on the heap are freed") + ", without anyone asking for it"
+". En el montón " + (perdidos === 1 ? "queda un bloque" : "quedan " + perdidos + " bloques") + " <b>sin liberar</b>"⟹". " + (perdidos === 1 ? "One block is left" : perdidos + " blocks are left") + " on the heap <b>without being freed</b>"
+" En la terminal escribe "⟹" On the terminal it prints "
+" El programa acaba con el código de salida "⟹" The program ends with the exit code "
+"El programa empieza por " + cod("main") + ". Su <b>marco</b> ya está en la pila, todavía sin variables."⟹"The program starts with " + cod("main") + ". Its <b>frame</b> is already on the stack, still without variables."
+" Fuera de la pila, desde antes de " + cod("main") + ", ya existen "⟹" Outside the stack, since before " + cod("main") + ", there already exist "
+"la variable global " : "las variables globales "⟹"the global variable " : "the global variables "
+[st.length === 1 ? "la " + cod("static") + " de " + cod(st[0].de) + ", " + cod(st[0].nombre) + " = " + cod(texto(st[0])) : "las " + cod("static") + " " + lista(st.map(v => cod(v.nombre) + " = " + cod(texto(v)) + " (de " + cod(v.de) + ")"))]⟹[st.length === 1 ? "the " + cod("static") + " in " + cod(st[0].de) + ", " + cod(st[0].nombre) + " = " + cod(texto(st[0])) : "the " + cod("static") + " variables " + lista(st.map(v => cod(v.nombre) + " = " + cod(texto(v)) + " (in " + cod(v.de) + ")"))]
+.join(", y ") + ": viven mientras dura el programa" + (st.length ? ", y una " + cod("static") + " no se pierde al acabar su función"⟹.join(", and ") + ". They live as long as the program lasts" + (st.length ? ", and a " + cod("static") + " isn't lost when its function ends"
+"la " + cod("static") + " " + cod(v.nombre) + ", de " + cod(v.de)⟹"the " + cod("static") + " variable " + cod(v.nombre) + ", in " + cod(v.de)
+", nacerá" : ", nacerán") + " la primera vez que se pase por su declaración."⟹", will be born" : ", will be born") + " the first time its declaration is reached."
+cod(ow) + " ya tiene " + bloqueDe(e.dir, p) + " del montón" : "Ya está pedido " + bloqueDe(e.dir, p) + " del montón") + ": lo pidió al crearse, antes de "⟹cod(ow) + " already has " + bloqueDe(e.dir, p) + " on the heap" : mayus(bloqueDe(e.dir, p)) + " has already been asked for on the heap") + ": it was asked for when it was created, before "
+"El <b>hilo " + h + "</b> ha terminado: su pila desaparece."⟹"<b>Thread " + h + "</b> has finished: its stack disappears."
+"Turno del <b>hilo " + p.hilo + "</b>, que arranca: tiene su propia pila."⟹"The turn of <b>thread " + p.hilo + "</b>, which starts up: it has its own stack."
+"<b>Turno del hilo " + p.hilo + "</b>" + (p.hilo === 1 ? ", el de "⟹"<b>The turn of thread " + p.hilo + "</b>" + (p.hilo === 1 ? ", the one that runs "
+"Ya puede seguir: " + cod(d ? d.nombre : "el cerrojo") + " está libre, y ahora lo coge él."⟹"Now it can go on: " + cod(d ? d.nombre : "the lock") + " is free, and it takes it."
+x.includes("hilo " + ult.espera.de + "</b> ha terminado")) ? "Ya puede seguir: el hilo " + ult.espera.de + " ha terminado." : "Ya puede seguir."⟹x.includes("Thread " + ult.espera.de + "</b> has finished")) ? "Now it can go on: thread " + ult.espera.de + " has finished." : "Now it can go on."
+": quiere coger " + cod(d ? d.nombre : "el cerrojo") + ", pero lo tiene el hilo " + e.de + ": se queda <b>esperando</b>, sin avanzar, hasta que lo suelte."⟹": it wants to take " + cod(d ? d.nombre : "the lock") + ", but thread " + e.de + " has it: it is left <b>waiting</b>, without moving forward, until it is released."
+cod(j.nombre) + " va a morir, y su destructor espera a que termine el hilo " + e.de : "espera a que termine el hilo " + e.de) + ": el hilo " + p.hilo + " se queda <b>esperando</b>."⟹cod(j.nombre) + " is about to die, and its destructor waits for thread " + e.de + " to finish" : "it waits for thread " + e.de + " to finish") + ": thread " + p.hilo + " is left <b>waiting</b>."
+"<b>se lanza una excepción</b>, un " + cod(lanza.objeto ? texto(lanza.objeto) : lanza.clase) + (copia ? ", una copia de "⟹"<b>an exception is thrown</b>, " + cod(lanza.objeto ? texto(lanza.objeto) : lanza.clase) + (copia ? ", a copy of "
+(lanza.que ? " con el mensaje " + cod('"' + lanza.que + '"') : "") + (comparte ? " (las dos comparten el bloque del mensaje)"⟹(lanza.que ? " with the message " + cod('"' + lanza.que + '"') : "") + (comparte ? " (the two share the block with the message)"
+" El mensaje se guarda en " + bloqueDe(pe.dir, p) + " del montón: la excepción tiene que sobrevivir a las funciones que va a dejar atrás."⟹" The message is stored in " + bloqueDe(pe.dir, p) + " on the heap: the exception has to outlive the functions it is going to leave behind."
+"El constructor se queda a medias: el objeto " + cod(c.clase) + " no llega a existir." : mayus(llamada(m, p)) + " se queda a medias: la excepción sale de ella, y su marco desaparece sin llegar al final."⟹"The constructor is left half done: the object " + cod(c.clase) + " never comes to exist." : mayus(llamada(m, p)) + " is left half done: the exception leaves it, and its frame disappears without getting to the end."
+"La parte de " + cod(c.clase) + " ya está lista: sigue el constructor de " + cod(cs.clase) + "."⟹"The " + cod(c.clase) + " part is ready: the constructor of " + cod(cs.clase) + " goes on."
+"El destructor termina" + (suelta ? " (lo escribe el compilador: destruye los campos del objeto, del último al primero, y cada uno suelta lo que tenía en el montón)" : "") + ": ese objeto " + cod(c.clase) + " ya no existe."⟹"The destructor ends" + (suelta ? " (the compiler writes it: it destroys the object's fields, from the last to the first, and each one lets go of what it had on the heap)" : "") + ": that " + cod(c.clase) + " object no longer exists."
+" termina" + (p.vuelve && p.vuelve.valor && p.vuelve.funcion === m.funcion ? " y devuelve " + cod(texto(p.vuelve.valor)) : "") + ": su marco desaparece de la pila."⟹" ends" + (p.vuelve && p.vuelve.valor && p.vuelve.funcion === m.funcion ? " and returns " + cod(texto(p.vuelve.valor)) : "") + ": its frame disappears from the stack."
+"El constructor termina: el objeto ya está listo." : "Terminan el constructor de " + cod(acaban[0]) + acaban.slice(1).map(x => " y el de " + cod(x)).join("") + ": el objeto ya está listo."⟹"The constructor ends: the object is ready." : "The constructor of " + cod(acaban[0]) + acaban.slice(1).map(x => " and the one of " + cod(x)).join("") + " end: the object is ready."
+"La excepción llega al <b>catch</b> de " + cod(p.pila[0].funcion) + ", que la recoge" + (atrapa ? " con el nombre " + cod(atrapa.nombre) : "") + ": el programa sigue por ahí."⟹"The exception gets to the <b>catch</b> in " + cod(p.pila[0].funcion) + ", which catches it" + (atrapa ? " under the name " + cod(atrapa.nombre) : "") + ": the program goes on from there."
+cod(v.nombre) + ", otro nombre para un objeto temporal, sin nombre"⟹cod(v.nombre) + ", another name for a temporary object, which has no name"
+cod(v.nombre) + ", otro nombre para " + (d.nombre === v.nombre ? "el " + cod(d.nombre) + " de " + cod(d.funcion) : cod(d.nombre))⟹cod(v.nombre) + ", another name for " + (d.nombre === v.nombre ? "the " + cod(d.nombre) + " in " + cod(d.funcion) : cod(d.nombre))
+(v.clase === "dueno" ? "nuevo dueño" : "un dueño más") + " " + bloqueDe(v.ptr, p).replace(/^el /, "del ")⟹(v.clase === "dueno" ? "the new owner of" : "one more owner of") + " " + bloqueDe(v.ptr, p)
+", la asignación de " + m.especial⟹", the " + ({ copia: "copy", movimiento: "move" }[m.especial] || m.especial) + " assignment"
+", la que recibe " + lista(⟹", the one that receives " + lista(
+"Muere la parte de " + cod(c.clase) + " de " + (quien ? cod(quien.nombre) : "ese " + cod(hija)) + ": el destructor de " + cod(hija) + " llama al de " + cod(c.clase) + ", "⟹"The " + cod(c.clase) + " part of " + (quien ? cod(quien.nombre) : "that " + cod(hija)) + " dies: the destructor of " + cod(hija) + " calls the one of " + cod(c.clase) + ", "
+"Empieza a nacer la parte de " + cod(c.clase) + " de este " + cod(hija) + ": se llama al <b>constructor</b> de " + cod(c.clase) + (args.length ? ", con "⟹"The " + cod(c.clase) + " part of this " + cod(hija) + " starts to be born: the <b>constructor</b> of " + cod(c.clase) + " is called" + (args.length ? ", with "
+"Por el camino se cierran las variables de "⟹"Along the way, the variables are closed in "
+"El objeto " + cod(c.clase) + " del " + cod(d.nombre) : cod(d.nombre)) : "El objeto temporal " + cod(c.clase)) + " va a morir: sin que nadie lo pida, se llama a su <b>destructor</b>, "⟹"The " + cod(c.clase) + " object in " + cod(d.nombre) : cod(d.nombre)) : "The temporary " + cod(c.clase) + " object") + " is about to die: without anyone asking for it, its <b>destructor</b> is called, "
+", el que escribe el compilador"⟹", the one that the compiler writes"
+"Nace un objeto " + cod(c.clase) + " que se lleva lo " + (dm ? "de " + cod(dm.nombre) : "de un objeto temporal") + ": se llama a su <b>constructor de movimiento</b>" + solo + (solo ? ", que mueve campo a campo."⟹"A " + cod(c.clase) + " object is born and takes away what belonged to " + (dm ? cod(dm.nombre) : "a temporary object") + ": its <b>move constructor</b> is called" + solo + (solo ? ", which moves field by field."
+"Nace un objeto " + cod(c.clase) + ", copia " + (dm ? "de " + cod(dm.nombre) : "de un objeto temporal") + ": se llama a su <b>constructor de copia</b>" + solo + (solo ? ", que copia campo a campo."⟹"A " + cod(c.clase) + " object is born, a copy of " + (dm ? cod(dm.nombre) : "a temporary object") + ": its <b>copy constructor</b> is called" + solo + (solo ? ", which copies field by field."
+"Se pide " + bloqueDe(bl.dir, p) + " al montón, y en él nace un objeto " + cod(c.clase) : "Nace un objeto " + cod(c.clase) + (bl && !/^bloque/.test(d.nombre) ? " directamente en " + cod(d.nombre) : "")) + ": se llama a su <b>constructor</b>" + (args.length ? ", con "⟹"The heap is asked for " + bloqueDe(bl.dir, p) + ", and a " + cod(c.clase) + " object is born in it" : "A " + cod(c.clase) + " object is born" + (bl && !/^block/.test(d.nombre) ? " directly in " + cod(d.nombre) : "")) + ": its <b>constructor</b> is called" + (args.length ? ", with "
+return cod(v.nombre) + ", otro nombre para " + (r ? (r.nombre === v.nombre && r.funcion ? "el " + cod(r.nombre) + " de " + cod(r.funcion) : cod(r.nombre)) : "una variable de fuera"); })() : "su copia de "⟹return cod(v.nombre) + ", another name for " + (r ? (r.nombre === v.nombre && r.funcion ? "the " + cod(r.nombre) + " in " + cod(r.funcion) : cod(r.nombre)) : "a variable from outside"); })() : "its copy of "
+"Se llama a " + llamada(m, p) + sobre + (args.length ? (sobre ? "," : "") + " con "⟹mayus(llamada(m, p)) + sobre + (sobre ? "," : "") + " is called" + (args.length ? " with "
+.join(", ") + ", y " + args[args.length - 1]⟹.join(", ") + ", and " + args[args.length - 1]
++ ": encima del marco de antes aparece el suyo" + (caps.length ? ". Lleva consigo lo que capturó: "⟹+ ": its frame appears on top of the previous one" + (caps.length ? ". It carries with it what it captured: "
+"aparece " + cod(v.nombre) + dice(v, p)⟹cod(v.nombre) + " appears" + dice(v, p)
+(toc ? " (el de " + cod(m.funcion) + ")" : "") + " se queda vacía: ha entregado su texto"⟹(toc ? " (the one in " + cod(m.funcion) + ")" : "") + " is left empty: it has handed over its text"
+": ya no cabe dentro de la variable, y el texto se muda " + bloqueDe(v.ptr, p).replace(/^el /, "al ") + " del montón"⟹": it no longer fits inside the variable, and the text relocates to " + bloqueDe(v.ptr, p) + " on the heap"
+" pide sitio en el montón para " + v.cap + ": "⟹" asks for room on the heap for " + v.cap + ": "
+" no tenía más sitio: se muda " + bloqueDe(v.ptr, p).replace(/^el /, "al ") + ", con sitio para " + v.cap⟹" had no more room: it relocates to " + bloqueDe(v.ptr, p) + ", with room for " + v.cap
+", y con él sus punteros con dueño (los objetos que señalan se quedan en sus bloques, sin copiarse)"⟹", and with it its smart pointers (the objects they point to stay in their blocks, without being copied)"
+"en " + cod(dd.nombre) + ", " : "en el objeto, "⟹"in " + cod(dd.nombre) + ", " : "in the object, "
+return " pasa a ser otro nombre para " + (r ? (r.funcion && r.nombre === c.nombre.replace(/_$/, "") ? "el " + cod(r.nombre) + " de " + cod(r.funcion) : cod(r.nombre)) : "otra variable")⟹return " becomes another name for " + (r ? (r.funcion && r.nombre === c.nombre.replace(/_$/, "") ? "the " + cod(r.nombre) + " in " + cod(r.funcion) : cod(r.nombre)) : "another variable")
+" se queda <b>colgando</b>: señala " + (dp.libre ? "un bloque ya liberado" : "el " + cod(dp.nombre) + " de " + cod(dp.funcion) + ", que ya no existe")⟹" is left <b>dangling</b>: it points to " + (dp.libre ? "a block that has already been freed" : "the " + cod(dp.nombre) + " in " + cod(dp.funcion) + ", which no longer exists")
+" ha <b>caducado</b>: al irse el último dueño, lo que miraba ha muerto (" + cod(v.nombre + ".expired()") + " da " + cod("true") + ")" + (b ? "; " + bloqueDe(b.dir, p) + " sigue reservado mientras " + cod(v.nombre) + " lo mire"⟹" has <b>expired</b>: when the last owner left, what it was looking at died (" + cod(v.nombre + ".expired()") + " gives " + cod("true") + ")" + (b ? "; " + bloqueDe(b.dir, p) + " stays reserved as long as " + cod(v.nombre) + " looks at it"
+" vuelve a ser el único dueño" : ": ahora son " + v.cuenta + " dueños"⟹" is the only owner again" : ": now there are " + v.cuenta + " owners"
+"a través de " + cod(v.nombre) + ", en el objeto temporal, "⟹"through " + cod(v.nombre) + ", in the temporary object, "
+" se reparte en " + v.cubetas + " cubetas: pide un array nuevo, " : " pide su array de " + v.cubetas + " cubetas: "⟹" spreads over " + v.cubetas + " buckets: it asks for a new array, " : " asks for its array of " + v.cubetas + " buckets: "
+" gana " + ("valor" in x ? "la pareja "⟹" gains " + ("valor" in x ? "the pair "
+", en la cubeta " + x.cubeta : "") + ": su nodo es " + nb(x.dir) + " del montón"⟹", in bucket " + x.cubeta : "") + ": its node is " + nb(x.dir) + " on the heap"
+" pierde " + cod(texto(y.clave))⟹" loses " + cod(texto(y.clave))
+"el árbol <b>gira</b> para no torcerse: la raíz pasa a ser " + (r ? "el nodo de "⟹"the tree <b>rotates</b> so as not to lean: the root is now " + (r ? "the node of "
+" deja de estar vacío: pasa a valer " + cod(texto(v)) : " se queda vacío: el " + cod(texto(w)) + " que guardaba deja de existir"⟹" is no longer empty: it becomes " + cod(texto(v)) : " is left empty: the " + cod(texto(w)) + " it stored no longer exists"
+" pasa a guardar un " + cod(v.tipos[v.indice]) + ", " + cod(texto(v)) + ": el " + cod(w.tipos[w.indice]) + " que había deja de existir y su sitio es ahora del " + cod(v.tipos[v.indice])⟹" now stores this type: " + cod(v.tipos[v.indice]) + ", with the value " + cod(texto(v)) + ". The " + cod(w.tipos[w.indice]) + " that was there no longer exists, and its place now belongs to the " + cod(v.tipos[v.indice])
+"a través de " + cod(v.nombre) + ", " + (r ? "el " + cod(r.nombre) + " de " + cod(r.funcion) : "lo que señala")⟹"through " + cod(v.nombre) + ", " + (r ? "the " + cod(r.nombre) + " in " + cod(r.funcion) : "what it points to")
+" pasa a mirar algo que ya no existe: está caducado"⟹" now looks at something that no longer exists: it has expired"
+" pasa a señalar " + (d ? "a " + cod(d.nombre) : "a otro sitio")⟹" now points to " + (d ? cod(d.nombre) : "somewhere else")
+"a través de la referencia, el " + cod(v.nombre) + " de " + cod(m.funcion) : (via ? "a través de la referencia " + cod(via.nombre) + ", " : "") + cod(v.nombre) + (tocayo ? " (el de " + cod(m.funcion) + ")"⟹"through the reference, the " + cod(v.nombre) + " in " + cod(m.funcion) : (via ? "through the reference " + cod(via.nombre) + ", " : "") + cod(v.nombre) + (tocayo ? " (the one in " + cod(m.funcion) + ")"
+", y el " + cod(v.nombre) + " de " + cod(tocayo.funcion) + " sigue valiendo "⟹", and the " + cod(v.nombre) + " in " + cod(tocayo.funcion) + " is still "
+return r ? cod(r.nombre) : "el cerrojo"⟹return r ? cod(r.nombre) : "the lock"
+(salen.length === 1 ? " desaparece" : " desaparecen") + (suelta.length ? " y suelta " + lista(suelta) : "") + (salen.length === 1 && /^for \(/.test(dl) ? ": vivía solo dentro del bucle" : salen.length === 1 && /^if \(/.test(dl) ? ": vivía solo dentro del " + cod("if") : ": se han cerrado las { } en las que " + (salen.length === 1 ? "vivía" : "vivían"))⟹(salen.length === 1 ? " disappears" : " disappear") + (suelta.length ? " and " + (salen.length === 1 ? "releases " : "release ") + lista(suelta) : "") + (salen.length === 1 && /^for \(/.test(dl) ? ": it only lived inside the loop" : salen.length === 1 && /^if \(/.test(dl) ? ": it only lived inside the " + cod("if") : ": the { } where " + (salen.length === 1 ? "it" : "they") + " lived have been closed")
+" (la " + cod("static") + " de " + cod(v.de) + ")" : " (la global)"⟹" (the " + cod("static") + " in " + cod(v.de) + ")" : " (the global one)"
+"el " + cod("bloque " + (n + 1)) + " pasa a ser de " + cod(o2) + ", sin copiar nada"⟹cod("block " + (n + 1)) + " now belongs to " + cod(o2) + ", without copying anything"
+" cambia de tamaño sin moverse: ahora tiene "⟹" changes size without moving: now it has "
+"la excepción muere al cerrarse el " + cod("catch") + ": se <b>libera</b> " + bloqueDe(e.dir, p) + " del montón, el de su mensaje" : "se <b>libera</b> " + bloqueDe(e.dir, p) + " del montón" + (ow ? ", el que tenía " + cod(ow) : "")⟹"the exception dies when the " + cod("catch") + " closes: " + bloqueDe(e.dir, p) + " on the heap, the one with its message, is <b>freed</b>" : bloqueDe(e.dir, p) + " on the heap" + (ow ? ", the one that " + cod(ow) + " had," : "") + " is <b>freed</b>"
+" no copia nada: " + cod(rv[1]) + " se ha hecho desde el principio en el sitio donde la espera " + cod(pasos[k].pila[0].funcion) + " (el compilador se ahorra la copia: se llama <b>NRVO</b>)"⟹" doesn't copy anything: " + cod(rv[1]) + " was made from the beginning in the place where " + cod(pasos[k].pila[0].funcion) + " is waiting for it (the compiler saves itself the copy: it's called <b>NRVO</b>)"
+h.startsWith("aparece " + cod(atrapa.nombre))⟹h.startsWith(cod(atrapa.nombre) + " appears")
+"Al salir del " + cod("try") + ", "⟹"On the way out of the " + cod("try") + ", "
+": el bucle toma el siguiente elemento: "⟹": the loop takes the next element: "
+"El mensaje se guarda en " + bloqueDe(e.dir, p) + " del montón: la excepción tiene que sobrevivir a las funciones que va a dejar atrás."⟹"The message is stored in " + bloqueDe(e.dir, p) + " on the heap: the exception has to outlive the functions it is going to leave behind."
+" pide su propio bloque en el montón: " + bloqueDe(e.dir, p)⟹" asks for its own block on the heap: " + bloqueDe(e.dir, p)
+"Se pide " + bloqueDe(e.dir, p) + " al montón."⟹"The heap is asked for " + bloqueDe(e.dir, p) + "."
+"Escribe en la terminal "⟹"It prints on the terminal "
+"Después, " + adios⟹"Then " + adios
+"Empieza " + (partes(p.pila[0].funcion) ? "el cuerpo " + (partes(p.pila[0].funcion).muere ? "del destructor" : "del constructor") : p.pila[0].funcion === "la lambda" ? "el cuerpo de la lambda" : cod(p.pila[0].funcion)) + "."⟹(partes(p.pila[0].funcion) ? "The body of the " + (partes(p.pila[0].funcion).muere ? "destructor" : "constructor") : p.pila[0].funcion === "the lambda" ? "The body of the lambda" : cod(p.pila[0].funcion)) + " begins."
+" no señala a nada, así que " + cod("delete" + (dm[1] || "")) + " no tiene nada que liberar: no pasa nada."⟹" doesn't point to anything, so " + cod("delete" + (dm[1] || "")) + " has nothing to free: nothing happens."
+": no cambia nada de lo que se ve en la memoria."⟹": nothing changes in what you can see of the memory."
+s.replace(": encima del marco de antes aparece el suyo", ": es el primer marco de su pila")⟹s.replace(": its frame appears on top of the previous one", ": it is the first frame on its stack")
+"falla al ejecutarlo" : enlaza ? "no enlaza" : "no compila"⟹"it fails when it runs" : enlaza ? "it doesn't link" : "it doesn't compile"
+"se queda colgado" : fin ? (roto ? "se para" : "ha terminado") : (HILOS ? "hilo "⟹"it hangs" : fin ? (roto ? "it stops" : "it has ended") : (HILOS ? "thread "
+"espera en la línea " : "va a ejecutar la línea "⟹"waits at line " : "about to run line "
+<span class="etq">Lo tecleado</span>⟹<span class="etq">What was typed</span>
+"(el programa todavía no ha leído nada)" : falta.trim() ? "(tachado: lo ya leído)" : "(ya lo ha leído todo)"⟹"(the program hasn't read anything yet)" : falta.trim() ? "(crossed out: what it has already read)" : "(it has read all of it)"
+La memoria está vacía: el programa ha terminado.⟹The memory is empty: the program has ended.
+"paso " + (k + 1) + " de " + total⟹"step " + (k + 1) + " of " + total
+"Línea "⟹"Line "
+=<div class="tc-el

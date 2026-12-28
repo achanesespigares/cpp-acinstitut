@@ -1,0 +1,19 @@
+# Lo que se ha adaptado en vez de traducir, y por qué. Formato de compara.py: «archivo inglés | qué | por qué».
+# Con «qué» = una de las cuentas de compara.py (cifras, párrafos…), esa cuenta deja de comprobarse en ese capítulo; con «texto», solo se anota.
+00-how-to-read.md | texto | Se dice que lo que GitHub vuelve a comprobar en cada cambio es la edición original, en español. Los libros de la colección que no están en inglés llevan «(in Spanish)».
+01-compiling.md | cifras | La columna del error pasa de 32 a 33: el texto de la línea tiene una letra más.
+02-variables.md | texto | Se explica quién es don Juan Tenorio. «IVA» → «sales tax». «Nueve trillones» → «nine quintillion».
+05-containers.md | texto | «La vida es sueño» → «Waiting for Godot» (17 bytes, para que tampoco quepa dentro del string), «Mañana» → «Piñata».
+05-containers.md | cifras | El texto con letras de dos bytes es «Les Misérables»: 14 letras y 15 bytes.
+06-classes.md | texto | La puerta 'I' (izquierda) es 'L' (left).
+13-operators.md | cifras | El original dice que «= default» se pidió en el capítulo 7; fue en el 12.
+19-associative.md | texto | El DNI se llama «ID number».
+21-constexpr.md | texto | «con_iva» → «with_tax»; se dice que el 21 % es el impuesto sobre las ventas de España.
+22-headers.md | cifras | El nombre de la función tiene otras letras: _Z7butacasii → _Z5seatsii, y con él las que cuenta el nombre cambiado por el compilador.
+23-threads.md | cifras | El original dice que AddressSanitizer salió en el capítulo 7; fue en el 11. «0{,}05» se escribe 0.05.
+25-performance.md | texto | Los tiempos son los del ordenador en el que se escribió el libro en español.
+26-words.md | texto | El programa cuenta las palabras del Quijote en español, como en los otros libros de la colección que hacen el mismo proyecto; cada palabra lleva al lado lo que significa. Las frases del retablo, en la traducción de John Ormsby (1885).
+26-words.md | párrafos | Uno dice de quién es la traducción y de dónde viene «trujamán», y otro, que no hace falta saber español.
+26-words.md | cifras | «0{,}6» se escribe 0.6. El año de la traducción, y las veces de se y los en la solución 2.
+27-rays.md | texto | El original dice que la esfera amarilla tapa un trozo de la azul; en la imagen, la que tapa un trozo de la amarilla es la roja.
+lab.md | texto | Se dice que los 155 programas y las 129 trazas comprobados en Compiler Explorer son los de la edición original, y cómo se han comprobado los de esta.

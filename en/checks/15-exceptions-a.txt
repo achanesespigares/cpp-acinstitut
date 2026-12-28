@@ -1,0 +1,57 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+program.cpp: In function 'int main()':
+program.cpp:95:29: warning: catching polymorphic type 'class std::exception' by value [-Wcatch-value=]
+   95 |     } catch (std::exception e) {
+      |                             ^
+$ ./program
+ex1:
+  A
+  C
+  D
+ex2:
+  Lights off: c
+  Lights off: b
+  Lights off: a
+ex4:
+  by value: std::exception
+ex5: 6 false
+ex6:
+  backdrop is born
+  door is born
+  body of Scenery
+  door dies
+  backdrop dies
+  caught: it breaks
+ex7:
+  throw;  → out_of_range (outside)
+  throw e → exception (std::exception)
+6:
+  tickets left: 3 · left() = 3
+  catch (...) cleans up and rethrows
+  above, as runtime_error: tickets left: 0
+(exit code 0)
+$ printf '#include <stdexcept>\nint main() {\n    throw std::runtime_error("nobody catches me");\n}\n' > n.cpp && g++-15 -std=c++23 n.cpp -o n && sh -c ./n 2>&1 | head -2
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  nobody catches me
+$ printf '#include <stdexcept>\nvoid f() noexcept {\n    throw std::runtime_error("inside noexcept");\n}\nint main() {\n    try {\n        f();\n    } catch (...) {\n    }\n}\n' > x.cpp && g++-15 -std=c++23 -Wall x.cpp -o x 2>&1 | grep -oE 'warning: .*' ; sh -c ./x 2>&1 | head -2
+warning: 'throw' will always call 'terminate' [-Wterminate]
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  inside noexcept
+$ printf '#include <stdexcept>\nstruct Bad {\n    ~Bad() { throw std::runtime_error("x"); }\n};\nint main() {\n    try {\n        Bad m;\n    } catch (...) {\n    }\n}\n' > m.cpp && g++-15 -std=c++23 -Wall m.cpp -o m 2>&1 | grep -oE 'warning: .*' ; sh -c ./m 2>&1 | head -1
+warning: 'throw' will always call 'terminate' [-Wterminate]
+terminate called after throwing an instance of 'std::runtime_error'
+$ printf '#include <print>\n#include <stdexcept>\nint main() {\n    try {\n        throw std::out_of_range("x");\n    } catch (const std::exception& e) {\n        std::println("a");\n    } catch (const std::out_of_range& e) {\n        std::println("b");\n    }\n}\n' > o.cpp && g++-15 -std=c++23 -Wall -Wextra o.cpp -o o 2>&1 | grep -oE 'warning: .*' ; ./o
+warning: exception of type 'std::out_of_range' will be caught by earlier handler [-Wexceptions]
+a
+$ printf '#include <stdexcept>\nint main() {\n    try {\n        throw std::out_of_range("x");\n    } catch (std::exception e) {\n    }\n}\n' > v.cpp && g++-15 -std=c++23 -Wall v.cpp -o v 2>&1 | grep -oE 'warning: .*'
+warning: catching polymorphic type 'class std::exception' by value [-Wcatch-value=]
+$ printf 'fn sell(left: i32, requested: i32) -> Result<i32, String> {\n    if requested > left {\n        return Err(String::from("there aren't that many tickets left"));\n    }\n    Ok(left - requested)\n}\nfn two_sales() -> Result<i32, String> {\n    let q = sell(10, 4)?;\n    let q = sell(q, 8)?;\n    Ok(q)\n}\nfn main() {\n    match two_sales() {\n        Ok(q) => println!("{} left", q),\n        Err(e) => println!("Can't be done: {}", e),\n    }\n}\n' > r.rs && rustc -A warnings r.rs && ./r
+error[E0765]: unterminated double quote string
+ --> r.rs:3:33
+  |
+3 |         return Err(String::from("there arent
+  |                                 ^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0765`.

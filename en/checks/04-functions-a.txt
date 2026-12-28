@@ -1,0 +1,17 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+program.cpp: In function 'void reset(int)':
+program.cpp:4:16: warning: parameter 'x' set but not used [-Wunused-but-set-parameter]
+    4 | void reset(int x) { x = 0; }
+      |            ~~~~^
+$ ./program
+18
+8
+12
+2
+4
+6
+8
+10
+4 4 194
+fib(10) = 55, 177 calls, fib(2) 34 times
+(exit code 0)

@@ -1,0 +1,8 @@
+R="$LIBRO/projects/rays"; for f in rays fast mirrors plane-variant plane-virtual; do g++-15 -std=c++23 -Wall -Wextra -O2 "$R/$f.cpp" -o $f 2>&1 | grep -c warning; done
+./rays > scene.ppm && wc -c < scene.ppm && sha256sum scene.ppm | cut -c1-16 && head -c 15 scene.ppm | head -2
+g++-15 -std=c++23 -O0 "$LIBRO/projects/rays/rays.cpp" -o r0 && g++-15 -std=c++23 -O2 -march=native "$LIBRO/projects/rays/rays.cpp" -o rn 2>/dev/null && ./r0 | cmp - scene.ppm && ./rn | cmp - scene.ppm && echo "-O0, -O2 and -march=native: the same bytes"
+./fast > fast.ppm && wc -c < fast.ppm && python3 "$LIBRO/projects/rays/compare.py" scene.ppm fast.ppm
+./mirrors | sha256sum | cut -c1-16; ./plane-variant > pv.ppm && ./plane-virtual | cmp - pv.ppm && echo "variant and virtual: the same bytes"
+g++-15 -std=c++23 -O1 -g -fsanitize=thread "$LIBRO/projects/rays/fast.cpp" -o tsan && setarch -R ./tsan 2> tsan.txt | cmp - fast.ppm && echo "TSan: $(grep -c "data race" tsan.txt) races"
+gcc -std=c17 -O2 "$LIBRO/projects/rays/box/hit.c" -lm -o hit-c && ./hit-c; rustc -O "$LIBRO/projects/rays/box/hit.rs" -o hit-rs 2>&1 | grep -c warning; ./hit-rs
+sed "s/#\[derive(Clone, Copy, Debug)\]/#[derive(Debug)]/" "$LIBRO/projects/rays/box/hit.rs" > no-copy.rs && rustc no-copy.rs 2>&1 | grep -oE "^error\[E[0-9]+\]" | sort -u

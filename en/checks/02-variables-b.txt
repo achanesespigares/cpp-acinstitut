@@ -1,0 +1,5 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+2 2
+2 1
+(exit code 0)

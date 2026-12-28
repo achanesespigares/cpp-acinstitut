@@ -1,0 +1,42 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+Sold: 2000000
+(exit code 0)
+$ printf '#include <thread>\nvoid rehearse() {}\nint main() {\n    std::thread ana{rehearse};\n}\n' > sj.cpp && g++-15 -std=c++23 sj.cpp -o sj && sh -c ./sj 2>&1 | head -1
+terminate called without an active exception
+$ printf '#include <print>\n#include <thread>\n\nint main() {\n    int sold = 0;\n    const auto sell = [&sold] {\n        for (int i = 0; i < 1'\''000'\''000; i++) {\n            sold++;\n        }\n    };\n    {\n        std::jthread ana{sell};\n        std::jthread luis{sell};\n    }\n    std::println("Sold: {}", sold);\n}\n' > race.cpp && g++-15 -std=c++23 race.cpp -o c && for i in 1 2 3 4 5; do ./c; done | awk '{ if ($2 < 2000000) minus = 1 } END { print (minus ? "some sales are lost at some point" : "not one has been lost") }'
+some sales are lost at some point
+$ g++-15 -std=c++23 -O2 race.cpp -o c2 && ./c2
+Sold: 2000000
+$ g++-15 -std=c++23 -g -fsanitize=thread race.cpp -o ct && setarch -R ./ct 2>&1 | grep -oE 'WARNING: ThreadSanitizer: data race' | head -1
+WARNING: ThreadSanitizer: data race
+$ printf '#include <mutex>\n#include <print>\n#include <thread>\n\nint main() {\n    std::mutex lights;\n    std::mutex sound;\n    const auto rehearse_ana = [&lights, &sound] {\n        const std::scoped_lock both{lights, sound};\n        std::println("Ana has the lights and the sound");\n    };\n    const auto rehearse_luis = [&lights, &sound] {\n        const std::scoped_lock both{sound, lights};\n        std::println("Luis has the lights and the sound");\n    };\n    for (int i = 0; i < 2000; i++) {\n        std::jthread ana{rehearse_ana};\n        std::jthread luis{rehearse_luis};\n    }\n    std::println("End of the rehearsal");\n}\n' > fix.cpp && g++-15 -std=c++23 fix.cpp -o fix && timeout 60 ./fix | tail -1
+End of the rehearsal
+$ printf '#include <atomic>\nstd::atomic<int> v{0};\nvoid f() { v.fetch_add(1); }\n' > at.cpp && g++-15 -std=c++23 -O2 -c at.cpp && objdump -d -M intel --no-show-raw-insn at.o | grep -oE 'lock add'
+lock add
+$ printf '#include <numeric>\n#include <print>\n#include <thread>\n#include <vector>\n\nint main() {\n    std::vector<long> v(2'\''000'\''000, 1);\n    long a = 0;\n    long b = 0;\n    {\n        const auto half = v.begin() + v.size() / 2;\n        std::jthread first{[&v, &a, half] { a = std::accumulate(v.begin(), half, 0L); }};\n        std::jthread second{[&v, &b, half] { b = std::accumulate(half, v.end(), 0L); }};\n    }\n    std::println("{}", a + b);\n}\n' > sum.cpp && g++-15 -std=c++23 -Wall -Wextra -O2 sum.cpp -o sum && ./sum
+2000000
+$ printf 'use std::thread;\nfn main() {\n    let mut sold = 0;\n    thread::scope(|s| {\n        s.spawn(|| sold += 1);\n        s.spawn(|| sold += 1);\n    });\n    println!("{sold}");\n}\n' > r1.rs && rustc r1.rs 2>&1 | grep -E '^error\['
+error[E0499]: cannot borrow `sold` as mutable more than once at a time
+$ printf 'use std::thread;\nfn main() {\n    let mut sold = 0;\n    let h = thread::spawn(|| sold += 1);\n    h.join().unwrap();\n}\n' > r3.rs && rustc r3.rs 2>&1 | grep -E '^error\['
+error[E0373]: closure may outlive the current function, but it borrows `sold`, which is owned by the current function
+$ printf '#include <stdio.h>\n#include <threads.h>\nmtx_t box_office;\nint sold = 0;\nint sell(void *arg) {\n    (void) arg;\n    mtx_lock(&box_office);\n    sold++;\n    mtx_unlock(&box_office);\n    return 0;\n}\nint main(void) {\n    mtx_init(&box_office, mtx_plain);\n    thrd_t ana, luis;\n    thrd_create(&ana, sell, NULL);\n    thrd_create(&luis, sell, NULL);\n    thrd_join(ana, NULL);\n    thrd_join(luis, NULL);\n    printf("Sold: %%d\\n", sold);\n}\n' > c1.c && gcc-15 -std=c23 -Wall -Wextra c1.c -o c1 && ./c1
+Sold: 2
+$ printf '#include <generator>\n#include <print>\n\nstd::generator<int> even_seats(int from, int to) {\n    for (int b = from; b <= to; b++) {\n        if (b %% 2 == 0) {\n            co_yield b;\n        }\n    }\n}\n\nint main() {\n    for (const int b : even_seats(1, 9)) {\n        std::println("Free: {}", b);\n    }\n}\n' > generator.cpp && g++-15 -std=c++23 -Wall -Wextra generator.cpp -o generator && ./generator
+Free: 2
+Free: 4
+Free: 6
+Free: 8
+$ printf '#include <coroutine>\n#include <print>\n\nstruct Task {\n    struct promise_type {\n        Task get_return_object() { return Task{std::coroutine_handle<promise_type>::from_promise(*this)}; }\n        std::suspend_always initial_suspend() noexcept { return {}; }\n        std::suspend_always final_suspend() noexcept { return {}; }\n        void return_void() {}\n        void unhandled_exception() { throw; }\n    };\n    std::coroutine_handle<promise_type> h;\n    ~Task() { h.destroy(); }\n};\n\nTask rehearsal() {\n    std::println("Ana: first scene");\n    co_await std::suspend_always{};\n    std::println("Ana: second scene");\n}\n\nint main() {\n    Task ana = rehearsal();\n    std::println("Stage manager: begin");\n    ana.h.resume();\n    std::println("Stage manager: meanwhile, I change the scenery");\n    ana.h.resume();\n    std::println("Stage manager: finished? {}", ana.h.done());\n}\n' > task.cpp && g++-15 -std=c++23 -Wall -Wextra task.cpp -o task && ./task
+Stage manager: begin
+Ana: first scene
+Stage manager: meanwhile, I change the scenery
+Ana: second scene
+Stage manager: finished? true
+$ printf '#include <coroutine>\n\nint show() {\n    co_return 240;\n}\n\nint main() {\n    return show();\n}\n' > without.cpp && g++-15 -std=c++23 -c without.cpp 2>&1 | grep -oE 'error: .*'
+error: unable to find the promise type for this coroutine
+$ printf '#include <cstdio>\n#include <cstdlib>\n#include <new>\nvoid* operator new(std::size_t n) {\n    std::fprintf(stderr, "operator new: %%zu bytes\\n", n);\n    return std::malloc(n);\n}\nvoid operator delete(void* p) noexcept { std::free(p); }\nvoid operator delete(void* p, std::size_t) noexcept { std::free(p); }\n' > count.cpp && g++-15 -std=c++23 generator.cpp count.cpp -o g2 && ./g2 2>&1 >/dev/null | head -1 && g++-15 -std=c++23 task.cpp count.cpp -o t2 && ./t2 2>&1 >/dev/null | head -1
+operator new: 112 bytes
+operator new: 32 bytes
+$ printf '#include <execution>\nint main() { auto s = std::execution::just(1); }\n' > ex.cpp && g++-15 -std=c++26 -c ex.cpp 2>&1 | grep -oE "'just' is not a member of 'std::execution'"
+'just' is not a member of 'std::execution'

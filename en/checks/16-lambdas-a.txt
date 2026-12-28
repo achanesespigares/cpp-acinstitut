@@ -1,0 +1,28 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+4. [] 1 · [minimum] 4 · [&sold] 8 · [name] 32
+6. mutable: 3 and outside 0
+6. visit: balcony
+6. visit: 12
+6. transform: 2
+7. function: 42 and then 101 · 32 bytes
+ex1 18
+ex2 ["Marta", "Luis", "Ana"]
+ex3 25 35
+ex4 2
+ex5 8 16 16
+ex7 1 2 0 · other 2
+(exit code 0)
+$ printf '#include <print>\nint main() {\n    int sold = 0;\n    const auto sell = [sold](int tickets) {\n        sold += tickets;\n    };\n    sell(3);\n}\n' > c.cpp && g++-15 -std=c++23 c.cpp -o c 2>&1 | grep -oE 'error: .*'
+error: assignment of read-only variable 'sold'
+$ printf '#include <print>\n#include <string>\nauto make_greeting() {\n    const std::string name{"Ana"};\n    return [&name]() {\n        return "Hello, " + name;\n    };\n}\nint main() {\n    const auto greeting = make_greeting();\n    std::println("{}", greeting());\n}\n' > s.cpp && g++-15 -std=c++23 -Wall -Wextra s.cpp -o s 2>&1 | grep -c warning ; g++-15 -std=c++23 -g -fsanitize=address s.cpp -o s2 && sh -c ./s2 2>&1 | grep -oE 'ERROR: AddressSanitizer: [a-z-]+'
+0
+ERROR: AddressSanitizer: stack-use-after-return
+$ printf 'int main() {\n    auto a = [](int x) { return x; };\n    auto b = [](int x) { return x; };\n    a = b;\n}\n' > i.cpp && g++-15 -std=c++23 i.cpp -o i 2>&1 | grep -oE "error: no match for 'operator='"
+error: no match for 'operator='
+$ printf '#include <algorithm>\n#include <string>\n#include <vector>\nint main() {\n    const std::vector<std::string> r{"Marta", "Luis", "Ana"};\n    const int n = 3;\n    return std::ranges::count_if(r, [n](const std::string& s) { return s.size() > n; });\n}\n' > w.cpp && g++-15 -std=c++23 -Wall w.cpp -o w 2>&1 | grep -oE 'warning: comparison of integer expressions of different signedness'
+$ printf 'fn create() -> impl Fn() -> String {\n    let name = String::from("Ana");\n    || format!("Hello, {}", name)\n}\nfn main() {\n    let s = create();\n    println!("{}", s());\n}\n' > r.rs && rustc r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]: .*'
+error[E0373]: closure may outlive the current function, but it borrows `name`, which is owned by the current function
+$ printf 'fn create() -> impl Fn() -> String {\n    let name = String::from("Ana");\n    move || format!("Hello, {}", name)\n}\nfn main() {\n    let s = create();\n    println!("{}", s());\n    let minimum = 100;\n    let big = |a: i32| a >= minimum;\n    println!("{}", [120, 80, 300, 45].iter().filter(|&&a| big(a)).count());\n}\n' > m.rs && rustc -A warnings m.rs && ./m
+Hello, Ana
+2

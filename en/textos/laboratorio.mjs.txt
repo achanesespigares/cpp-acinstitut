@@ -1,0 +1,89 @@
+# widgets/laboratorio.mjs · una frase por línea: español⟹inglés. Los trozos son del código fuente tal cual, espacios incluidos.
+unidades: ["programa.cpp"], principal: "programa.cpp", desp: { "programa.cpp": 0 }⟹unidades: ["program.cpp"], principal: "program.cpp", desp: { "program.cpp": 0 }
+prep.unidades.join(" ") + " -o programa"; }⟹prep.unidades.join(" ") + " -o program"; }
+"(objeto)"⟹"(object)"
+"programa: "⟹"program: "
+"Compiler Explorer contesta "⟹"Compiler Explorer answers "
+"Compiler Explorer no ha podido ejecutar el programa"⟹"Compiler Explorer couldn't run the program"
+"Compiler Explorer no ha podido ejecutar el programa vigilado"⟹"Compiler Explorer couldn't run the watched program"
+"usa un bloque del montón que ya se había liberado"⟹"it uses a block on the heap that had already been freed"
+"heap-buffer-overflow": "se sale de un bloque del montón"⟹"heap-buffer-overflow": "it goes outside a block on the heap"
+"stack-buffer-overflow": "se sale de una variable de la pila"⟹"stack-buffer-overflow": "it goes outside a variable on the stack"
+"se sale de una variable de la pila, por delante"⟹"it goes outside a variable on the stack, in front of it"
+"se sale de una variable global"⟹"it goes outside a global variable"
+"usa una variable de una función que ya ha terminado: una referencia o un puntero que cuelga"⟹"it uses a variable of a function that has already ended: a reference or a pointer that dangles"
+"usa una variable después de cerrarse las { } en las que vivía"⟹"it uses a variable after the { } where it lived have been closed"
+"libera dos veces el mismo bloque"⟹"it frees the same block twice"
+"libera un objeto con un tamaño distinto del que tenía al pedirlo"⟹"it frees an object with a size other than the one it was asked for with"
+"libera un bloque de una forma que no casa con la que se pidió (new con delete[], o new[] con delete)"⟹"it frees a block in a way that doesn't match how it was asked for (new with delete[], or new[] with delete)"
+"lee o escribe en una dirección que no es de nadie"⟹"it reads or writes at an address that belongs to nobody"
+"se sale de lo que guarda un contenedor, aunque siga dentro de su bloque"⟹"it goes outside what a container stores, even though it is still inside its block"
+"el resultado de " + m[1] + " no cabe en un " + m[2] + ": se desborda", "se desborda"⟹"the result of " + m[1] + " doesn't fit in type " + m[2] + ": it overflows", "it overflows"
+"una división entre cero", "divide entre cero"⟹"a division by zero", "it divides by zero"
+"un desplazamiento de " + m[1] + " bits, que el tipo no admite", "desplaza demasiado"⟹"a shift of " + m[1] + " bits, which the type doesn't allow", "it shifts too far"
+"el índice " + m[1] + " se sale de un " + m[2], "el índice " + m[1] + " se sale"⟹"the index " + m[1] + " is outside type " + m[2], "the index " + m[1] + " is outside"
+"se lee o se escribe a través de un puntero nulo", "usa un puntero nulo"⟹"something is read or written through a null pointer", "it uses a null pointer"
+"una referencia a lo que señala un puntero nulo", "usa un puntero nulo"⟹"a reference to what a null pointer points to", "it uses a null pointer"
+"se usa un objeto a través de un puntero nulo", "usa un puntero nulo"⟹"an object is used through a null pointer", "it uses a null pointer"
+"el valor " + m[1] + " no es un " + m[2] + " válido (¿una variable sin iniciar?)", "valor no válido"⟹"the value " + m[1] + " isn't a valid " + m[2] + " (a variable that was never initialized?)", "value that isn't valid"
+"El programa compila, pero <b>AddressSanitizer</b> lo para al ejecutarlo: " + (TIPOS[tipo] || "ha visto un error de memoria")⟹"The program compiles, but <b>AddressSanitizer</b> stops it when it runs: " + (TIPOS[tipo] || "it has seen a memory error")
+"aquí se pide el bloque", "aquí se pide el bloque al montón" + (region ? ", de " + region[3] + " bytes" : "") + "."⟹"the block is asked for here", "the heap is asked for the block here" + (region ? ", " + region[3] + " bytes" : "") + "."
+"aquí se libera la primera vez" : "aquí se libera", tipo === "double-free" ? "aquí se libera el bloque por primera vez." : "aquí se libera el bloque: desde ese momento ya no es del programa."⟹"it is freed for the first time here" : "it is freed here", tipo === "double-free" ? "the block is freed for the first time here." : "the block is freed here: from that moment on it no longer belongs to the program."
+"aquí vive " + v[1], "aquí vive " + cod(v[1]) + ", en el marco de " + cod(f.funcion) + ", que desaparece cuando la función termina."⟹v[1] + " lives here", cod(v[1]) + " lives here, in the frame of " + cod(f.funcion) + ", which disappears when the function ends."
+(acc[1] === "READ" ? "se lee" : "se escribe") : tipo === "double-free" ? "se libera otra vez" : tipo.includes("mismatch") ? "se libera" : "se usa"⟹(acc[1] === "READ" ? "it is read" : "it is written") : tipo === "double-free" ? "it is freed again" : tipo.includes("mismatch") ? "it is freed" : "it is used"
+(region[1] === "0" ? "justo " : region[1] + " bytes ") + (/after|right/.test(region[2]) ? "después de su final" : "antes de su principio")⟹(region[1] === "0" ? "right " : region[1] + " bytes ") + (/after|right/.test(region[2]) ? "after its end" : "before its beginning")
+verboDel = " un objeto de " + tam[0][2] + " bytes como si fuera de " + tam[1][2] + ": el puntero es de la clase base y esta no tiene un destructor " + cod("virtual")⟹verboDel = ", an object of " + tam[0][2] + " bytes, as if it had " + tam[1][2] + ": the pointer is of the base class, which has no " + cod("virtual") + " destructor"
+", en un bloque ya liberado"⟹", in a block that has already been freed"
+", en una variable de una función que ya ha terminado"⟹", in a variable of a function that has already ended"
+", en una variable cuyas { } ya se han cerrado"⟹", in a variable whose { } have already been closed"
+"aquí " + verbo + (tipo === "heap-use-after-free" ? ", ya liberado" : /overflow|underflow/.test(tipo) ? ", fuera" : "")⟹"here " + verbo + (tipo === "heap-use-after-free" ? ", already freed" : /overflow|underflow/.test(tipo) ? ", outside" : "")
+"aquí " + verbo + verboDel⟹"here " + verbo + verboDel
+". AddressSanitizer para el programa aquí; sin él, seguiría como si nada, con lo que hubiera en esa memoria."⟹". AddressSanitizer stops the program here; without it, the program would go on as if nothing had happened, with whatever was in that memory."
+"El programa compila, pero <b>UndefinedBehaviorSanitizer</b> lo para al ejecutarlo: hace algo que C++ deja sin definir, un <b>comportamiento indefinido</b>"⟹"The program compiles, but <b>UndefinedBehaviorSanitizer</b> stops it when it runs: it does something that C++ leaves undefined, <b>undefined behavior</b>"
+corta || "comportamiento indefinido", (tr || "comportamiento indefinido")⟹corta || "undefined behavior", (tr || "undefined behavior")
+"). Sin el vigilante, el programa seguiría con lo que saliera, sin avisar."⟹"). Without the watchman, the program would go on with whatever came out, without any warning."
+"El programa termina, pero <b>LeakSanitizer</b> (va con AddressSanitizer) ve " + (fs.length === 1 ? "un sitio" : fs.length + " sitios") + " donde se piden bloques al montón que nadie libera: se pierden, una <b>fuga de memoria</b>."⟹"The program ends, but <b>LeakSanitizer</b> (it comes with AddressSanitizer) sees " + (fs.length === 1 ? "one place" : fs.length + " places") + " where the heap is asked for blocks that nobody frees: they are lost, a <b>memory leak</b>."
+"se pide y nadie lo libera", "aquí se " + (y[2] === "1" ? "pide un bloque" : "piden " + y[2] + " bloques") + " (" + y[1] + " bytes" + ") que nadie libera."⟹"it is asked for and nobody frees it", (y[2] === "1" ? "one block is" : y[2] + " blocks are") + " asked for here (" + y[1] + " bytes" + "), and nobody frees " + (y[2] === "1" ? "it." : "them.")
+"no compila con el trujamán"⟹"it doesn't compile with the trujamán"
+"lo que ve el trujamán no cabe en lo que devuelve Compiler Explorer (unos 32 KB)"⟹"what the trujamán sees doesn't fit in what Compiler Explorer returns (about 32 KB)"
+"el programa tarda demasiado para ir paso a paso" : "el trujamán no ha terminado"⟹"the program takes too long to go step by step" : "the trujamán hasn't finished"
+"con el trujamán, el programa no ha escrito lo mismo que sin él"⟹"with the trujamán, the program didn't print the same as without it"
+const int filas{20};\n    const int por_fila{12};\n    std::println("Caben {} personas", filas * por_fila);⟹const int rows{20};\n    const int per_row{12};\n    std::println("There is room for {} people", rows * per_row);
+SIGSEGV: "violación de segmento", SIGABRT: "abortar", SIGFPE: "error de cálculo", SIGILL: "instrucción ilegal"⟹SIGSEGV: "segmentation fault", SIGABRT: "abort", SIGFPE: "arithmetic error", SIGILL: "illegal instruction"
+Empieza por un ejemplo del libro⟹Start with an example from the book
+<option value="">Programa nuevo</option>⟹<option value="">New program</option>
+>Tu programa</label>⟹>Your program</label>
+>Entrada: lo que se teclea</label>⟹>Input: what is typed</label>
+<button class="pri ejecuta">Ejecutar</button>⟹<button class="pri ejecuta">Run</button>
+title="Compila con -fsanitize=address,undefined: AddressSanitizer y UBSan, los vigilantes del capítulo 24">Ejecutar con vigilantes</button>⟹title="Compiles with -fsanitize=address,undefined: AddressSanitizer and UBSan, the watchmen from chapter 24">Run with watchmen</button>
+<button class="abre">Abrir en Compiler Explorer</button>⟹<button class="abre">Open in Compiler Explorer</button>
+setItem("lab-cpp"⟹setItem("lab-cpp-en"
+getItem("lab-cpp")⟹getItem("lab-cpp-en")
+" (no compila)"⟹" (does not compile)"
+"No se ha podido cargar el ejemplo."⟹"The example couldn't be loaded."
+</span>./programa\n⟹</span>./program\n
+(Compiler Explorer corta lo que escribe un programa a partir de unos 32 KB)⟹(Compiler Explorer cuts off what a program prints after about 32 KB)
+"(el programa no ha acabado a tiempo: Compiler Explorer lo ha parado)"⟹"(the program didn't finish in time: Compiler Explorer has stopped it)"
+"(el programa se para: el sistema le manda la señal "⟹"(the program stops: the system sends it the signal "
+"(el programa termina con el código de salida "⟹"(the program ends with the exit code "
+{ titulo: "Tu programa", etiqueta: "laboratorio" }⟹{ titulo: "Your program", etiqueta: "lab" }
+{ titulo: "Tu programa", etiqueta: "con vigilantes" }⟹{ titulo: "Your program", etiqueta: "with watchmen" }
+"Es un ejemplo del libro tal cual: lo que ves es su traza, hecha con GCC 15.2 y gdb, la misma que en su capítulo."⟹"It's an example from the book just as it is: what you see is its trace, made with GCC 15.2 and gdb, the same one as in its chapter."
+"Enviando el programa a GCC 15.2, en Compiler Explorer…"⟹"Sending the program to GCC 15.2, on Compiler Explorer…"
+"No se ha podido llegar a Compiler Explorer ("⟹"Compiler Explorer couldn't be reached ("
+"). Vuelve a probar en un momento, o ábrelo allí con el botón de arriba."⟹"). Try again in a moment, or open it there with the button above."
+"GCC no ha creado el programa. Recorre lo que ha visto, error a error, con <b>Paso ▶</b>."⟹"GCC hasn't created the program. Go through what it has seen, error by error, with <b>Step ▶</b>."
+"GCC 15.2 en Compiler Explorer"⟹"GCC 15.2 on Compiler Explorer"
+"Compilado con GCC 15.2 y ejecutado en Compiler Explorer. Ahora vuelve allí con el trujamán, que lo recorre paso a paso para dibujarlo…"⟹"Compiled with GCC 15.2 and run on Compiler Explorer. Now it goes back there with the trujamán, which goes through it step by step to draw it…"
+"no se ha podido hablar con Compiler Explorer ("⟹"it couldn't talk to Compiler Explorer ("
+"Compilado con GCC 15.2 y ejecutado en Compiler Explorer. El dibujo lo hace el trujamán: va con tu programa y lo recorre paso a paso, como gdb en los capítulos."⟹"Compiled with GCC 15.2 and run on Compiler Explorer. The trujamán makes the drawing: it goes with your program and follows it step by step, like gdb in the chapters."
+" Tu programa crea hilos: el trujamán les da turnos fijos, una línea cada uno por orden de nacimiento, como gdb en el capítulo de los hilos; así que lo que escribe puede salir distinto que suelto."⟹" Your program creates threads: the trujamán gives them fixed turns, one line each in the order in which they were born, like gdb in the chapter on threads; so what it prints may come out differently than when it runs on its own."
+"Compilado con GCC 15.2 y ejecutado en Compiler Explorer: esto es lo que dice el compilador y lo que escribe el programa. No hay dibujo paso a paso: "⟹"Compiled with GCC 15.2 and run on Compiler Explorer: this is what the compiler says and what the program prints. There is no step-by-step drawing: "
+"Enviando el programa a GCC 15.2, en Compiler Explorer, para compilarlo con los vigilantes…"⟹"Sending the program to GCC 15.2, on Compiler Explorer, to compile it with the watchmen…"
+"). Vuelve a probar en un momento."⟹"). Try again in a moment."
+"GCC no ha creado el programa: no hay nada que vigilar. Recorre lo que ha visto, error a error, con <b>Paso ▶</b>."⟹"GCC hasn't created the program: there is nothing to watch. Go through what it has seen, error by error, with <b>Step ▶</b>."
+"Compilado con <code>-fsanitize=address,undefined</code> y ejecutado en Compiler Explorer. " + esc(t.vigilante.herramienta) + " ha parado el programa. Recorre lo que ha visto, en el orden en que pasó, con <b>Paso ▶</b>."⟹"Compiled with <code>-fsanitize=address,undefined</code> and run on Compiler Explorer. " + esc(t.vigilante.herramienta) + " has stopped the program. Go through what it has seen, in the order in which it happened, with <b>Step ▶</b>."
+"GCC 15.2 con vigilantes"⟹"GCC 15.2 with watchmen"
+"Compilado con <code>-fsanitize=address,undefined</code> y ejecutado en Compiler Explorer: AddressSanitizer y UBSan no han visto nada en esta ejecución. Solo vigilan lo que pasa de verdad: un error en un camino por el que no ha pasado el programa no lo ven."⟹"Compiled with <code>-fsanitize=address,undefined</code> and run on Compiler Explorer: AddressSanitizer and UBSan have seen nothing in this run. They only watch what really happens: they don't see an error on a path that the program hasn't taken."
+=the trujamán
+=The trujamán

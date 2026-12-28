@@ -1,0 +1,5 @@
+printf '#include <stdio.h>\nint twice(int n) { 2 * n; }\nint main(void) { printf("%%d\\n", twice(21)); }\n' > c.c && gcc-15 -Wall -Wextra c.c -o c 2>&1 | grep -oE 'warning: .*'
+printf 'fn twice(n: i32) -> i32 { 2 * n; }\nfn main() { println!("{}", twice(21)); }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+printf 'fn twice(n: i32) -> i32 { 2 * n }\nfn twice(x: f64) -> f64 { 2.0 * x }\nfn main() {}\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+printf 'int twice(int n) { return 2 * n; }\ndouble twice(double x) { return 2 * x; }\nint main(void) {}\n' > c.c && gcc-15 c.c -o c 2>&1 | grep -oE 'error: .*'
+printf 'fn increase(p: &mut i32) { *p += 2; }\nfn main() { let mut price = 20; increase(&mut price); println!("{}", price); }\n' > r.rs && rustc r.rs && ./r

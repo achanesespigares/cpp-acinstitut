@@ -1,0 +1,11 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+program.cpp: In function 'int main()':
+program.cpp:9:10: warning: variable 's' set but not used [-Wunused-but-set-variable]
+    9 |     Hall s = 300;
+      |          ^
+$ ./program
+(exit code 0)
+$ sed 's/    Hall(int capacity)/    explicit Hall(int capacity)/' program.cpp > e.cpp && g++-15 -std=c++23 -Wall -Wextra e.cpp -o e 2>&1 | grep -oE 'error: .*'
+error: conversion from 'int' to non-scalar type 'Hall' requested
+$ printf 'class Hall {\npublic:\n    Hall(int capacity) : capacity_{capacity}, sold_{0} {}\nprivate:\n    int capacity_;\n    int sold_;\n};\nint main() { Hall r{-10}; }\n' > r.cpp && g++-15 -std=c++23 -Wall -Wextra r.cpp -o r 2>&1 | grep -cE 'warning|error'
+0

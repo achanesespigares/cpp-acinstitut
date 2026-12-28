@@ -1,0 +1,1 @@
+g++-15 -std=c++23 -Wall -Wextra -Werror program.cpp -o other 2>&1 | grep -oE 'error: .*'; ls other 2>/dev/null || echo 'there is no program'

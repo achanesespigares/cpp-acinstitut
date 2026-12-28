@@ -1,0 +1,11 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+program.cpp: In function 'int main()':
+program.cpp:5:26: warning: division by zero [-Wdiv-by-zero]
+    5 |     std::println("{}", 7 / 0);
+      |                        ~~^~~
+$ ./program
+The curtain goes up
+(signal SIGFPE)
+$ g++-15 -std=c++23 -Wall -Wextra -Werror program.cpp -o other 2>&1 | grep -oE 'error: .*'; ls other 2>/dev/null || echo 'there is no program'
+error: division by zero [-Werror=div-by-zero]
+there is no program

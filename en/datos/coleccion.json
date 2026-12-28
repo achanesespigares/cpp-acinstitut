@@ -1,0 +1,62 @@
+{
+ "python": {
+  "nombre": "Python",
+  "web": "https://python.antonychanes.com/en",
+  "publicado": true
+ },
+ "r": {
+  "nombre": "R",
+  "web": "https://r.antonychanes.com/en",
+  "publicado": true
+ },
+ "julia": {
+  "nombre": "Julia",
+  "web": "https://julia.antonychanes.com/en",
+  "publicado": true
+ },
+ "sage": {
+  "nombre": "SageMath (in Spanish)",
+  "web": "https://sage.antonychanes.com",
+  "publicado": true
+ },
+ "lean": {
+  "nombre": "Lean 4 (in Spanish)",
+  "web": "https://lean.antonychanes.com",
+  "publicado": true
+ },
+ "matlab": {
+  "nombre": "MATLAB (in Spanish)",
+  "web": "https://matlab.antonychanes.com",
+  "publicado": true
+ },
+ "sql": {
+  "nombre": "SQL",
+  "web": "https://sql.antonychanes.com/en",
+  "publicado": true
+ },
+ "c": {
+  "nombre": "C",
+  "web": "https://c.antonychanes.com/en",
+  "publicado": true
+ },
+ "cpp": {
+  "nombre": "C++",
+  "web": "https://cpp.antonychanes.com/en",
+  "publicado": true
+ },
+ "rust": {
+  "nombre": "Rust (in Spanish)",
+  "web": "https://rust.antonychanes.com",
+  "publicado": true
+ },
+ "haskell": {
+  "nombre": "Haskell (in Spanish)",
+  "web": "https://haskell.antonychanes.com",
+  "publicado": true
+ },
+ "go": {
+  "nombre": "Go (in Spanish)",
+  "web": "https://go.antonychanes.com",
+  "publicado": true
+ }
+}

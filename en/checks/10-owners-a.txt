@@ -1,0 +1,19 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+sizeof: int* 8 · unique_ptr<int> 8 · shared_ptr<int> 16
+make_unique<int[]>(3): 0 0 0
+-- exercise 4, with const Spotlight&
+Installing spotlight 5
+Any spotlight left? true
+End of the block
+  spotlight 5 goes off
+-- exercise 5
+a.use_count() = 2
+-- exercise 7
+trunk: size 3 full false · tour: size 3 full true
+-- exercise 8
+End of the block
+node 2 dies
+node 1 dies
+empty lock(): true
+(exit code 0)

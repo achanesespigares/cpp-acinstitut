@@ -1,0 +1,33 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+6. transform: Luis 2 · Pepe 0
+   expected: not in the cast: Pepe
+7. int 4 · optional<int> 8 · optional<size_t> 16 · optional<string> 40 · variant<int, string> 40 · string 32
+ex1 false true 5 0
+ex2 0 3
+ex3 18446744073709551615
+ex4 2 16 8
+ex5 0 1 2
+ex7 1
+ex8 if (ob) true · if (*ob) false · optional<bool> 2 bytes
+(exit code 0)
+$ printf '#include <optional>\n#include <print>\nint main() {\n    std::optional<int> joe;\n    std::println("{}", *joe);\n}\n' > o.cpp && g++-15 -std=c++23 -Wall -Wextra o.cpp -o o 2>&1 | grep -c warning ; sh -c ./o 2>&1 | grep -oE "Assertion '[^']*' failed"
+0
+Assertion 'this->_M_is_engaged()' failed
+$ g++-15 -std=c++23 -O2 o.cpp -o o2 && ./o2
+0
+$ printf '#include <optional>\n#include <print>\nint main() {\n    std::optional<int> joe;\n    std::println("{}", joe.value());\n}\n' > v.cpp && g++-15 -std=c++23 v.cpp -o v && sh -c ./v 2>&1 | head -2
+terminate called after throwing an instance of 'std::bad_optional_access'
+  what():  bad optional access
+$ printf '#include <print>\n#include <string>\n#include <variant>\nint main() {\n    std::variant<int, std::string> place = "balcony";\n    try {\n        std::get<int>(place);\n    } catch (const std::bad_variant_access& e) {\n        std::println("{}", e.what());\n    }\n}\n' > g.cpp && g++-15 -std=c++23 g.cpp -o g && ./g
+std::get: wrong index for variant
+$ printf '#include <print>\n#include <string>\n#include <variant>\nstruct Loge {\n    int number;\n};\nstruct Announce {\n    void operator()(int seat) const { std::println("Seat {}", seat); }\n    void operator()(const std::string& section) const { std::println("Section {}", section); }\n};\nint main() {\n    std::variant<int, std::string, Loge> s = Loge{3};\n    std::visit(Announce{}, s);\n}\n' > p.cpp && g++-15 -std=c++23 p.cpp -o p 2>&1 | grep -oE "error: no type named 'type' in [^[]*" | head -1
+error: no type named 'type' in 'struct std::invoke_result<Announce, Loge&>'
+$ printf '#include <string>\n#include <variant>\nint main() {\n    std::variant<bool, std::string> v = "hello";\n    return v.index();\n}\n' > b.cpp && g++-15 -std=c++17 b.cpp -o b && ./b ; echo "c++17: index $?"
+c++17: index 1
+$ printf 'enum Place {\n    Seat(i32),\n    Section(String),\n}\nfn find(cast: &[&str], name: &str) -> Option<usize> {\n    cast.iter().position(|x| *x == name)\n}\nfn main() {\n    let cast = ["Ana", "Luis", "Marta"];\n    match find(&cast, "Luis") {\n        Some(i) => println!("Luis is in position {}", i),\n        None => println!("not there"),\n    }\n    for s in [Place::Seat(12), Place::Section(String::from("balcony"))] {\n        match s {\n            Place::Seat(n) => println!("Seat {}", n),\n            Place::Section(z) => println!("Section {}", z),\n        }\n    }\n}\n' > r.rs && rustc -A warnings r.rs && ./r
+Luis is in position 1
+Seat 12
+Section balcony
+$ printf 'fn main() {\n    let position: Option<usize> = Some(1);\n    let next = position + 1;\n}\n' > s.rs && rustc s.rs 2>&1 | grep -oE '^error\[E[0-9]+\]: .*'
+error[E0369]: cannot add `{integer}` to `Option<usize>`

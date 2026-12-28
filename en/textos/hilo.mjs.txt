@@ -1,0 +1,3 @@
+# widgets/hilo.mjs · una frase por línea: español⟹inglés
+El mismo hilo en otros libros</p>⟹The same thread in other books</p>
+<i>en preparación</i>⟹<i>in progress</i>

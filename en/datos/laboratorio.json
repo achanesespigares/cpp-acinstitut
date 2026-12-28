@@ -1,0 +1,838 @@
+[
+ {
+  "capitulo": "How to read this book",
+  "titulo": "Coming on stage and going off",
+  "archivo": "datos/trazas/00-como-leer-1.json"
+ },
+ {
+  "capitulo": "How to read this book",
+  "titulo": "What the compiler sees",
+  "archivo": "datos/trazas/00-como-leer-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "1 · Compiling and running",
+  "titulo": "Hello, world",
+  "archivo": "datos/trazas/01-compilar-1.json"
+ },
+ {
+  "capitulo": "1 · Compiling and running",
+  "titulo": "Numbers in println",
+  "archivo": "datos/trazas/01-compilar-2.json"
+ },
+ {
+  "capitulo": "1 · Compiling and running",
+  "titulo": "A compile error",
+  "archivo": "datos/trazas/01-compilar-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "1 · Compiling and running",
+  "titulo": "Plain println",
+  "archivo": "datos/trazas/01-compilar-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "1 · Compiling and running",
+  "titulo": "Dividing by zero",
+  "archivo": "datos/trazas/01-compilar-5.json"
+ },
+ {
+  "capitulo": "1 · Compiling and running",
+  "titulo": "One placeholder too many",
+  "archivo": "datos/trazas/01-compilar-6.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "Four variables",
+  "archivo": "datos/trazas/02-variables-1.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "A value that changes",
+  "archivo": "datos/trazas/02-variables-2.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "Four sevens",
+  "archivo": "datos/trazas/02-variables-3.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "A change of role",
+  "archivo": "datos/trazas/02-variables-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "A 7.9 in an integer",
+  "archivo": "datos/trazas/02-variables-5.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "The braces keep watch",
+  "archivo": "datos/trazas/02-variables-6.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "const",
+  "archivo": "datos/trazas/02-variables-7.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "Starting from zero",
+  "archivo": "datos/trazas/02-variables-8.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "Going back to the start",
+  "archivo": "datos/trazas/02-variables-9.json"
+ },
+ {
+  "capitulo": "2 · Variables: auto and const",
+  "titulo": "The Commander",
+  "archivo": "datos/trazas/02-variables-10.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "Two endings",
+  "archivo": "datos/trazas/03-decidir-1.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "The price of a ticket",
+  "archivo": "datos/trazas/03-decidir-2.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "The question that changes the answer",
+  "archivo": "datos/trazas/03-decidir-3.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "The statue defends itself",
+  "archivo": "datos/trazas/03-decidir-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "Is 50 between 1 and 10?",
+  "archivo": "datos/trazas/03-decidir-5.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "Rehearsing until it works",
+  "archivo": "datos/trazas/03-decidir-6.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "A play in three acts",
+  "archivo": "datos/trazas/03-decidir-7.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "Already off the stage",
+  "archivo": "datos/trazas/03-decidir-8.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "Is 91 prime?",
+  "archivo": "datos/trazas/03-decidir-9.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "The scene that slips in",
+  "archivo": "datos/trazas/03-decidir-10.json"
+ },
+ {
+  "capitulo": "3 · Deciding and repeating",
+  "titulo": "At the box office",
+  "archivo": "datos/trazas/03-decidir-11.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "The capacity of the hall",
+  "archivo": "datos/trazas/04-funciones-1.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "Increasing the price, without increasing it",
+  "archivo": "datos/trazas/04-funciones-2.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "Increasing the price for real",
+  "archivo": "datos/trazas/04-funciones-3.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "A name for nobody",
+  "archivo": "datos/trazas/04-funciones-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "Swapping dressing rooms",
+  "archivo": "datos/trazas/04-funciones-5.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "A 42 that never arrives",
+  "archivo": "datos/trazas/04-funciones-6.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "We haven't been introduced",
+  "archivo": "datos/trazas/04-funciones-7.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "Two functions called twice",
+  "archivo": "datos/trazas/04-funciones-8.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "Four actors take a bow",
+  "archivo": "datos/trazas/04-funciones-9.json"
+ },
+ {
+  "capitulo": "4 · Functions and references",
+  "titulo": "Two candidates",
+  "archivo": "datos/trazas/04-funciones-10.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "Three nights",
+  "archivo": "datos/trazas/05-contenedores-1.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "The relocation",
+  "archivo": "datos/trazas/05-contenedores-2.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "Night by night",
+  "archivo": "datos/trazas/05-contenedores-3.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "The fourth night",
+  "archivo": "datos/trazas/05-contenedores-4.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "Asking carefully",
+  "archivo": "datos/trazas/05-contenedores-5.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "Increasing the prices",
+  "archivo": "datos/trazas/05-contenedores-6.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "A title that grows",
+  "archivo": "datos/trazas/05-contenedores-7.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "Muñoz",
+  "archivo": "datos/trazas/05-contenedores-8.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "Copying or lending",
+  "archivo": "datos/trazas/05-contenedores-9.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "No relocations",
+  "archivo": "datos/trazas/05-contenedores-10.json"
+ },
+ {
+  "capitulo": "5 · vector and string",
+  "titulo": "A reference left behind",
+  "archivo": "datos/trazas/05-contenedores-11.json"
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "Leo's card",
+  "archivo": "datos/trazas/06-clases-1.json"
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "The clerk",
+  "archivo": "datos/trazas/06-clases-2.json"
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "Behind the glass",
+  "archivo": "datos/trazas/06-clases-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "A hall with no capacity",
+  "archivo": "datos/trazas/06-clases-4.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "The box office is closed",
+  "archivo": "datos/trazas/06-clases-5.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "Seats",
+  "archivo": "datos/trazas/06-clases-6.json"
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "A hall nobody asked for",
+  "archivo": "datos/trazas/06-clases-7.json"
+ },
+ {
+  "capitulo": "6 · Classes",
+  "titulo": "Only if you ask for it",
+  "archivo": "datos/trazas/06-clases-8.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "Two halls",
+  "archivo": "datos/trazas/07-destructor-1.json"
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "Three halls in a vector",
+  "archivo": "datos/trazas/07-destructor-2.json"
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "A hall for a moment",
+  "archivo": "datos/trazas/07-destructor-3.json"
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "The theater and its halls",
+  "archivo": "datos/trazas/07-destructor-4.json"
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "Keys",
+  "archivo": "datos/trazas/07-destructor-5.json"
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "A forgotten trunk",
+  "archivo": "datos/trazas/07-destructor-6.json"
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "A trunk that goes back to the storeroom",
+  "archivo": "datos/trazas/07-destructor-7.json"
+ },
+ {
+  "capitulo": "7 · Being born and dying",
+  "titulo": "Two trunks, one block",
+  "archivo": "datos/trazas/07-destructor-8.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "The understudy",
+  "archivo": "datos/trazas/08-copiar-1.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "A real trunk",
+  "archivo": "datos/trazas/08-copiar-2.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "The forgotten assignment",
+  "archivo": "datos/trazas/08-copiar-3.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "Assigning properly",
+  "archivo": "datos/trazas/08-copiar-4.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "Seven copies",
+  "archivo": "datos/trazas/08-copiar-5.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "A trunk with a vector",
+  "archivo": "datos/trazas/08-copiar-6.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "No copying",
+  "archivo": "datos/trazas/08-copiar-7.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "Returning without copying",
+  "archivo": "datos/trazas/08-copiar-8.json"
+ },
+ {
+  "capitulo": "8 · Copying",
+  "titulo": "Assigning to itself",
+  "archivo": "datos/trazas/08-copiar-9.json"
+ },
+ {
+  "capitulo": "9 · Moving: std::move",
+  "titulo": "Handing over the trunk",
+  "archivo": "datos/trazas/09-mover-1.json"
+ },
+ {
+  "capitulo": "9 · Moving: std::move",
+  "titulo": "The empty trunk",
+  "archivo": "datos/trazas/09-mover-2.json"
+ },
+ {
+  "capitulo": "9 · Moving: std::move",
+  "titulo": "Changing trunks",
+  "archivo": "datos/trazas/09-mover-3.json"
+ },
+ {
+  "capitulo": "9 · Moving: std::move",
+  "titulo": "Two copies",
+  "archivo": "datos/trazas/09-mover-4.json"
+ },
+ {
+  "capitulo": "9 · Moving: std::move",
+  "titulo": "The tour takes it all",
+  "archivo": "datos/trazas/09-mover-5.json"
+ },
+ {
+  "capitulo": "9 · Moving: std::move",
+  "titulo": "One move too many",
+  "archivo": "datos/trazas/09-mover-6.json"
+ },
+ {
+  "capitulo": "9 · Moving: std::move",
+  "titulo": "The statue won't be emptied",
+  "archivo": "datos/trazas/09-mover-7.json"
+ },
+ {
+  "capitulo": "10 · Pointers with an owner",
+  "titulo": "The person in charge",
+  "archivo": "datos/trazas/10-duenos-1.json"
+ },
+ {
+  "capitulo": "10 · Pointers with an owner",
+  "titulo": "The name on the label changes",
+  "archivo": "datos/trazas/10-duenos-2.json"
+ },
+ {
+  "capitulo": "10 · Pointers with an owner",
+  "titulo": "The spotlight that changes owner",
+  "archivo": "datos/trazas/10-duenos-3.json"
+ },
+ {
+  "capitulo": "10 · Pointers with an owner",
+  "titulo": "Two owners, one spotlight",
+  "archivo": "datos/trazas/10-duenos-4.json"
+ },
+ {
+  "capitulo": "10 · Pointers with an owner",
+  "titulo": "A cycle",
+  "archivo": "datos/trazas/10-duenos-5.json"
+ },
+ {
+  "capitulo": "11 · References that outlive their owner",
+  "titulo": "An address in a frame that no longer exists",
+  "archivo": "datos/trazas/11-referencias-1.json"
+ },
+ {
+  "capitulo": "11 · References that outlive their owner",
+  "titulo": "The relocation",
+  "archivo": "datos/trazas/11-referencias-2.json"
+ },
+ {
+  "capitulo": "11 · References that outlive their owner",
+  "titulo": "The out-of-date program",
+  "archivo": "datos/trazas/11-referencias-3.json"
+ },
+ {
+  "capitulo": "12 · Inheritance and virtual",
+  "titulo": "A spotlight is a light",
+  "archivo": "datos/trazas/12-herencia-1.json"
+ },
+ {
+  "capitulo": "12 · Inheritance and virtual",
+  "titulo": "The poster decides",
+  "archivo": "datos/trazas/12-herencia-2.json"
+ },
+ {
+  "capitulo": "12 · Inheritance and virtual",
+  "titulo": "The actor decides",
+  "archivo": "datos/trazas/12-herencia-3.json"
+ },
+ {
+  "capitulo": "12 · Inheritance and virtual",
+  "titulo": "Let there be lights",
+  "archivo": "datos/trazas/12-herencia-4.json"
+ },
+ {
+  "capitulo": "12 · Inheritance and virtual",
+  "titulo": "The photocopy of half an actor",
+  "archivo": "datos/trazas/12-herencia-5.json"
+ },
+ {
+  "capitulo": "13 · Operators of your own",
+  "titulo": "Red plus green",
+  "archivo": "datos/trazas/13-operadores-1.json"
+ },
+ {
+  "capitulo": "13 · Operators of your own",
+  "titulo": "Comparing without writing anything",
+  "archivo": "datos/trazas/13-operadores-2.json"
+ },
+ {
+  "capitulo": "13 · Operators of your own",
+  "titulo": "Teaching println to print it",
+  "archivo": "datos/trazas/13-operadores-3.json"
+ },
+ {
+  "capitulo": "13 · Operators of your own",
+  "titulo": "As a pair",
+  "archivo": "datos/trazas/13-operadores-4.json"
+ },
+ {
+  "capitulo": "14 · What may be missing: optional and variant",
+  "titulo": "Searching without -1",
+  "archivo": "datos/trazas/14-opcional-1.json"
+ },
+ {
+  "capitulo": "14 · What may be missing: optional and variant",
+  "titulo": "The understudy's box",
+  "archivo": "datos/trazas/14-opcional-2.json"
+ },
+ {
+  "capitulo": "14 · What may be missing: optional and variant",
+  "titulo": "Seat or section",
+  "archivo": "datos/trazas/14-opcional-3.json"
+ },
+ {
+  "capitulo": "14 · What may be missing: optional and variant",
+  "titulo": "To each case, its function",
+  "archivo": "datos/trazas/14-opcional-4.json"
+ },
+ {
+  "capitulo": "15 · Exceptions",
+  "titulo": "Throwing and catching",
+  "archivo": "datos/trazas/15-excepciones-1.json"
+ },
+ {
+  "capitulo": "15 · Exceptions",
+  "titulo": "Everyone leaves in order",
+  "archivo": "datos/trazas/15-excepciones-2.json"
+ },
+ {
+  "capitulo": "15 · Exceptions",
+  "titulo": "A constructor cut short",
+  "archivo": "datos/trazas/15-excepciones-3.json"
+ },
+ {
+  "capitulo": "15 · Exceptions",
+  "titulo": "The family of exceptions",
+  "archivo": "datos/trazas/15-excepciones-4.json"
+ },
+ {
+  "capitulo": "16 · Lambdas",
+  "titulo": "Sorting with a note in the margin",
+  "archivo": "datos/trazas/16-lambdas-1.json"
+ },
+ {
+  "capitulo": "16 · Lambdas",
+  "titulo": "Capturing by copy",
+  "archivo": "datos/trazas/16-lambdas-2.json"
+ },
+ {
+  "capitulo": "16 · Lambdas",
+  "titulo": "Capturing by reference",
+  "archivo": "datos/trazas/16-lambdas-3.json"
+ },
+ {
+  "capitulo": "17 · Templates",
+  "titulo": "A role for anyone",
+  "archivo": "datos/trazas/17-plantillas-1.json"
+ },
+ {
+  "capitulo": "17 · Templates",
+  "titulo": "Two actors for one role",
+  "archivo": "datos/trazas/17-plantillas-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "17 · Templates",
+  "titulo": "What the role asks for",
+  "archivo": "datos/trazas/17-plantillas-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "17 · Templates",
+  "titulo": "A class with the type left blank",
+  "archivo": "datos/trazas/17-plantillas-4.json"
+ },
+ {
+  "capitulo": "18 · Concepts",
+  "titulo": "The requirement at the head",
+  "archivo": "datos/trazas/18-conceptos-1.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "18 · Concepts",
+  "titulo": "A concept of your own",
+  "archivo": "datos/trazas/18-conceptos-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "18 · Concepts",
+  "titulo": "Meeting the requirement",
+  "archivo": "datos/trazas/18-conceptos-3.json"
+ },
+ {
+  "capitulo": "18 · Concepts",
+  "titulo": "Choosing by type",
+  "archivo": "datos/trazas/18-conceptos-4.json"
+ },
+ {
+  "capitulo": "19 · Containers",
+  "titulo": "A map: the booking ledger",
+  "archivo": "datos/trazas/19-asociativos-1.json"
+ },
+ {
+  "capitulo": "19 · Containers",
+  "titulo": "The snare in [ ]",
+  "archivo": "datos/trazas/19-asociativos-2.json"
+ },
+ {
+  "capitulo": "19 · Containers",
+  "titulo": "A set: the guest list",
+  "archivo": "datos/trazas/19-asociativos-3.json"
+ },
+ {
+  "capitulo": "19 · Containers",
+  "titulo": "An unordered_map: the mail slots",
+  "archivo": "datos/trazas/19-asociativos-4.json"
+ },
+ {
+  "capitulo": "19 · Containers",
+  "titulo": "The tree rebalances itself",
+  "archivo": "datos/trazas/19-asociativos-5.json"
+ },
+ {
+  "capitulo": "20 · Algorithms and ranges",
+  "titulo": "The projection: looking at one field",
+  "archivo": "datos/trazas/20-algoritmos-1.json"
+ },
+ {
+  "capitulo": "20 · Algorithms and ranges",
+  "titulo": "Searching in what is sorted",
+  "archivo": "datos/trazas/20-algoritmos-2.json"
+ },
+ {
+  "capitulo": "20 · Algorithms and ranges",
+  "titulo": "Removing repeats: unique doesn't erase",
+  "archivo": "datos/trazas/20-algoritmos-3.json"
+ },
+ {
+  "capitulo": "20 · Algorithms and ranges",
+  "titulo": "A view: the prompter",
+  "archivo": "datos/trazas/20-algoritmos-4.json"
+ },
+ {
+  "capitulo": "20 · Algorithms and ranges",
+  "titulo": "Storing the result and folding",
+  "archivo": "datos/trazas/20-algoritmos-5.json"
+ },
+ {
+  "capitulo": "21 · Calculating at compile time: constexpr",
+  "titulo": "The same function, two moments",
+  "archivo": "datos/trazas/21-constexpr-1.json"
+ },
+ {
+  "capitulo": "21 · Calculating at compile time: constexpr",
+  "titulo": "Checking at compile time",
+  "archivo": "datos/trazas/21-constexpr-2.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "21 · Calculating at compile time: constexpr",
+  "titulo": "consteval: only at compile time",
+  "archivo": "datos/trazas/21-constexpr-3.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "21 · Calculating at compile time: constexpr",
+  "titulo": "A table made before opening night",
+  "archivo": "datos/trazas/21-constexpr-4.json"
+ },
+ {
+  "capitulo": "21 · Calculating at compile time: constexpr",
+  "titulo": "The compiler as a detector",
+  "archivo": "datos/trazas/21-constexpr-5.json",
+  "no_compila": true
+ },
+ {
+  "capitulo": "22 · Headers, modules and CMake",
+  "titulo": "Three files",
+  "archivo": "datos/trazas/22-cabeceras-1.json",
+  "varios": true
+ },
+ {
+  "capitulo": "22 · Headers, modules and CMake",
+  "titulo": "The linker complains",
+  "archivo": "datos/trazas/22-cabeceras-2.json",
+  "varios": true,
+  "no_compila": true
+ },
+ {
+  "capitulo": "22 · Headers, modules and CMake",
+  "titulo": "One definition per program",
+  "archivo": "datos/trazas/22-cabeceras-3.json",
+  "varios": true,
+  "no_compila": true
+ },
+ {
+  "capitulo": "22 · Headers, modules and CMake",
+  "titulo": "A class in two files",
+  "archivo": "datos/trazas/22-cabeceras-4.json",
+  "varios": true
+ },
+ {
+  "capitulo": "23 · Threads",
+  "titulo": "Two actors at once",
+  "archivo": "datos/trazas/23-hilos-1.json"
+ },
+ {
+  "capitulo": "23 · Threads",
+  "titulo": "Two threads, one variable",
+  "archivo": "datos/trazas/23-hilos-2.json"
+ },
+ {
+  "capitulo": "23 · Threads",
+  "titulo": "The lock",
+  "archivo": "datos/trazas/23-hilos-3.json"
+ },
+ {
+  "capitulo": "23 · Threads",
+  "titulo": "Atomics",
+  "archivo": "datos/trazas/23-hilos-4.json"
+ },
+ {
+  "capitulo": "23 · Threads",
+  "titulo": "The deadly embrace",
+  "archivo": "datos/trazas/23-hilos-5.json"
+ },
+ {
+  "capitulo": "24 · Testing and sanitizers",
+  "titulo": "assert: check or stop",
+  "archivo": "datos/trazas/24-pruebas-1.json"
+ },
+ {
+  "capitulo": "24 · Testing and sanitizers",
+  "titulo": "A test bench of your own",
+  "archivo": "datos/trazas/24-pruebas-2.json"
+ },
+ {
+  "capitulo": "24 · Testing and sanitizers",
+  "titulo": "Fixing it with the test in front of you",
+  "archivo": "datos/trazas/24-pruebas-3.json"
+ },
+ {
+  "capitulo": "25 · Performance: abstracting without paying",
+  "titulo": "Asking for memory four times",
+  "archivo": "datos/trazas/25-rendimiento-1.json"
+ },
+ {
+  "capitulo": "25 · Performance: abstracting without paying",
+  "titulo": "Asking for memory once",
+  "archivo": "datos/trazas/25-rendimiento-2.json"
+ },
+ {
+  "capitulo": "25 · Performance: abstracting without paying",
+  "titulo": "Unintended copies",
+  "archivo": "datos/trazas/25-rendimiento-3.json"
+ },
+ {
+  "capitulo": "26 · Project: counting words, from C to C++",
+  "titulo": "A letter, one or two bytes",
+  "archivo": "datos/trazas/26-palabras-1.json"
+ },
+ {
+  "capitulo": "26 · Project: counting words, from C to C++",
+  "titulo": "Lowercase in place",
+  "archivo": "datos/trazas/26-palabras-2.json",
+  "sin_entrar": [
+   "letter"
+  ]
+ },
+ {
+  "capitulo": "26 · Project: counting words, from C to C++",
+  "titulo": "Splitting without copying",
+  "archivo": "datos/trazas/26-palabras-3.json",
+  "sin_entrar": [
+   "letter"
+  ]
+ },
+ {
+  "capitulo": "26 · Project: counting words, from C to C++",
+  "titulo": "Counting and sorting",
+  "archivo": "datos/trazas/26-palabras-4.json"
+ },
+ {
+  "capitulo": "27 · Project: a ray tracer",
+  "titulo": "A ray against a sphere",
+  "archivo": "datos/trazas/27-rayos-1.json",
+  "sin_entrar": [
+   "operator+",
+   "operator-",
+   "operator*",
+   "dot",
+   "unit"
+  ]
+ },
+ {
+  "capitulo": "27 · Project: a ray tracer",
+  "titulo": "Light and shadow",
+  "archivo": "datos/trazas/27-rayos-2.json",
+  "sin_entrar": [
+   "operator+",
+   "operator-",
+   "operator*",
+   "dot",
+   "unit",
+   "hit"
+  ]
+ },
+ {
+  "capitulo": "27 · Project: a ray tracer",
+  "titulo": "The smallest image",
+  "archivo": "datos/trazas/27-rayos-3.json",
+  "sin_entrar": [
+   "operator+",
+   "operator-",
+   "operator*",
+   "dot",
+   "unit",
+   "hit",
+   "color",
+   "byte"
+  ]
+ }
+]

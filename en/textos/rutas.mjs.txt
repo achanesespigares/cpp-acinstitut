@@ -6,4 +6,4 @@ aria-label="Qué ruta seguir"⟹aria-label="Which route to follow"
 " apartado «A fondo» oculto." : " apartados «A fondo» ocultos."⟹" “In depth” section hidden." : " “In depth” sections hidden."
 "este capítulo no tiene apartados «A fondo»."⟹"this chapter has no “In depth” sections."
 "Ves el <b>libro completo</b>"⟹"You are reading the <b>whole book</b>"
-(n === 1 ? ": el apartado «A fondo» lleva" : ": los " + n + " apartados «A fondo» llevan") + " su cápsula negra."⟹(n === 1 ? ": the “In depth” section has a black label." : ": the " + n + " “In depth” sections have a black label.")
+": los " + n + " apartados «A fondo» llevan su cápsula negra."⟹(n === 1 ? ": the “In depth” section has a black label." : ": the " + n + " “In depth” sections have a black label.")

@@ -3,7 +3,7 @@
     python3 en/comprobaciones/consola.py [NN…]
 
 Busca cada línea de los bloques de texto y cada trozo de código del texto (`…`) en lo que se ha grabado en inglés: los programas, las
-trazas, las sesiones de gdb, los informes, las comprobaciones y los avisos. Lo que no está solo se cuenta como problema si, en el mismo
+trazas, las comprobaciones. Lo que no está solo se cuenta como problema si, en el mismo
 párrafo del libro en español, hay menos trozos que no estén en lo grabado en español: así no salen las órdenes y las expresiones de
 las que habla el texto sin ejecutarlas.
 """
@@ -19,7 +19,7 @@ import codigo  # noqa: E402
 
 
 # trozos sueltos que en español están por casualidad en lo grabado: desplazamientos, elementos y letras de los que habla el texto
-SUELTOS = {"+24", "a[6]", "á", "í", "ó", "ú"}
+SUELTOS = set()
 
 
 def cadenas(x):
@@ -45,7 +45,7 @@ def corpus(datos, comprobaciones, capitulos):
         d.pop("pasos", None) if p.parent.name == "trazas" else None
         out += cadenas(d)
     out += [p.read_text(encoding="utf-8") for p in sorted(comprobaciones.iterdir())]
-    out += [m[4] for p in sorted(capitulos.glob("[0-9]*.md")) for m in codigo.BLOQUE.finditer(p.read_text(encoding="utf-8")) if m[3].strip() == "c"]
+    out += [m[4] for p in sorted(capitulos.glob("[0-9]*.md")) for m in codigo.BLOQUE.finditer(p.read_text(encoding="utf-8")) if m[3].strip() == "cpp"]
     return limpia("\n".join(out)), re.sub(r"\s", "", limpia("\n".join(out)))
 
 

@@ -1,0 +1,72 @@
+# English edition · built from en/_obra by en/construye.py
+version: 1
+project:
+  id: cpp-acinstitut-en
+  title: Mirar y ver · C++
+  subtitle: how your code thinks
+  authors:
+    - name: Antonio Chanes Espigares
+  license: CC-BY-NC-ND-4.0
+  github: https://github.com/achanesespigares/cpp-acinstitut
+  exclude:
+    - node_modules/**
+    - datos/**
+    - graba/**
+  toc:
+    - file: index.md
+    - file: chapters/00-how-to-read.md
+    - file: chapters/lab.md
+    - title: Part I · First steps
+      children:
+        - file: chapters/01-compiling.md
+        - file: chapters/02-variables.md
+        - file: chapters/03-deciding.md
+        - file: chapters/04-functions.md
+        - file: chapters/05-containers.md
+    - title: Part II · The life of objects
+      children:
+        - file: chapters/06-classes.md
+        - file: chapters/07-destructor.md
+        - file: chapters/08-copying.md
+        - file: chapters/09-moving.md
+        - file: chapters/10-owners.md
+        - file: chapters/11-references.md
+    - title: Part III · Giving the program shape
+      children:
+        - file: chapters/12-inheritance.md
+        - file: chapters/13-operators.md
+        - file: chapters/14-optional.md
+        - file: chapters/15-exceptions.md
+        - file: chapters/16-lambdas.md
+    - title: Part IV · One code, many types
+      children:
+        - file: chapters/17-templates.md
+        - file: chapters/18-concepts.md
+        - file: chapters/19-associative.md
+        - file: chapters/20-algorithms.md
+        - file: chapters/21-constexpr.md
+    - title: Part V · Working like a professional
+      children:
+        - file: chapters/22-headers.md
+        - file: chapters/23-threads.md
+        - file: chapters/24-testing.md
+        - file: chapters/25-performance.md
+    - title: Projects
+      children:
+        - file: chapters/26-words.md
+        - file: chapters/27-rays.md
+site:
+  template: book-theme
+  nav:
+    - title: Español
+      url: https://cpp.antonychanes.com
+    - title: antonychanes.com
+      url: https://antonychanes.com
+  options:
+    internal_domains: antonychanes.com
+    logo: estilo/acinstitut-linea.svg
+    logo_dark: estilo/acinstitut-linea-blanco.svg
+    logo_text: C++
+    favicon: estilo/favicon.ico
+    style: estilo/ac-institut.css
+    folders: true

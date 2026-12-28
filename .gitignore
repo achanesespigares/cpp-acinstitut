@@ -5,3 +5,4 @@ _templates/
 .Rhistory
 __pycache__/
 proyectos/*/build/
+en/_obra/

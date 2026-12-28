@@ -20,7 +20,7 @@ total = distintos = 0
 
 
 def limpia(t):
-    return coincide.sin_restos(coincide.sin_medidas_json(coincide.sin_procesos(coincide.sin_temporales(t))))
+    return t
 
 
 def mira(a, b, ruta, amb, out):

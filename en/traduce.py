@@ -49,7 +49,7 @@ def textos_js(s):
                 i = s.find("\n", i) if "\n" in s[i:] else n
             elif s.startswith("/*", i):
                 i = s.find("*/", i) + 2
-            elif c == "/" and (previo in "=(,:[!&|?{};>\n" or not previo):
+            elif c == "/" and (previo in "=(,:[!&|?{};>\n" or not previo or re.search(r"\breturn\s*$", s[max(0, i - 12):i])):
                 j, clase = i + 1, False
                 while s[j] != "/" or clase:
                     if s[j] == "\\": j += 1

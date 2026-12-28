@@ -2,7 +2,7 @@
 
     python3 en/comprobaciones/bloques.py [NN…]
 
-  · cada bloque de C inglés tiene que ser el español pasado por en/codigo.py: los mismos programas, con otros nombres;
+  · cada bloque de C++ inglés tiene que ser el español pasado por en/codigo.py: los mismos programas, con otros nombres;
   · cada visualizador tiene que llevar el mismo archivo y la misma configuración, salvo los textos;
   · en el texto, en las tablas y en las notas no puede quedar entre comillas de código un nombre del programa en español.
 """
@@ -48,7 +48,7 @@ def main(solo):
         te, ti, mal = es.read_text(encoding="utf-8"), en.read_text(encoding="utf-8"), []
         be, bi = codigo.bloques(te, n), codigo.bloques(ti, n)
         if len(be) != len(bi):
-            mal.append(f"{len(be)} bloques de C en español y {len(bi)} en inglés")
+            mal.append(f"{len(be)} bloques de C++ en español y {len(bi)} en inglés")
         for (m, amb), (k, _) in zip(be, bi):
             if codigo.traduce(m[4], amb) != k[4]:
                 mal.append(f"el bloque que empieza por «{k[4].strip().splitlines()[0]}» no es el español traducido")
@@ -56,8 +56,14 @@ def main(solo):
         if len(ve) != len(vi):
             mal.append(f"{len(ve)} visualizadores en español y {len(vi)} en inglés")
         for a, b in zip(ve, vi):
-            if "ordenes" in a["config"]:
-                a["config"]["ordenes"] = [codigo.traduce(o, n) for o in a["config"]["ordenes"]]
+            amb = f"{n}-" + re.search(r"-(\d+)\.json", a.get("archivo", "-0.json"))[1]
+            if "sin_entrar" in a:
+                a["sin_entrar"] = [codigo.traduce(x, n) for x in a["sin_entrar"]]
+            if "traduce" in a.get("config", {}):                     # los mensajes de GCC, con los nombres traducidos, y su explicación
+                x, y = {codigo.traduce(k.replace("'", "ʹ"), amb).replace("ʹ", "'") for k in a["config"].pop("traduce")}, b["config"].pop("traduce", {})
+                mal += [f"{a['archivo']}: traduce: {k!r}" for k in x ^ set(y)]
+            for h, k in zip(a.get("hilos", []), b.get("hilos", [])):  # las rutas de los libros que ya están en inglés
+                h["ruta"], h["texto"] = k["ruta"], k["texto"]
             for d in textos(a, b):
                 if ".opciones" in d:                                # -DCRECE=0 → -DGROWS=0, palabras.c → words.c
                     x, y = re.findall(r"'([^']*)'", d)
@@ -78,7 +84,7 @@ def main(solo):
         for d in dict.fromkeys(mal):
             print(f"✗ {en.name}: {d}")
         fallos += len(mal)
-    print(f"{n_c} bloques de C y {n_v} visualizadores, {fallos} problemas")
+    print(f"{n_c} bloques de C++ y {n_v} visualizadores, {fallos} problemas")
     return fallos
 
 

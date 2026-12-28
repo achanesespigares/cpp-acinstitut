@@ -1,0 +1,7 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+program.cpp: In function 'int main()':
+program.cpp:4:10: error: 'printn' is not a member of 'std'; did you mean 'println'?
+    4 |     std::printn("Hello");
+      |          ^~~~~~
+      |          println
+(does not compile)

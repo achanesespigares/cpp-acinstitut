@@ -1,0 +1,35 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+program.cpp: In function 'int* prepare()':
+program.cpp:9:12: warning: address of local variable 'grade' returned [-Wreturn-local-addr]
+    9 |     return &grade;
+      |            ^~~~~~
+program.cpp:8:9: note: declared here
+    8 |     int grade{7};
+      |         ^~~~~
+program.cpp: In function 'int main()':
+program.cpp:48:16: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+   48 |     const int& r = std::max(1, 2);
+      |                ^
+program.cpp:48:29: note: 'const int' temporary created here
+   48 |     const int& r = std::max(1, 2);
+      |                             ^
+program.cpp:49:24: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+   49 |     const std::string& g = longer(title(), "King Lear");
+      |                        ^
+program.cpp:49:40: note: 'std::string' {aka 'std::__cxx11::basic_string<char>'} temporary created here
+   49 |     const std::string& g = longer(title(), "King Lear");
+      |                                   ~~~~~^~
+$ ./program
+prepare() == nullptr: true
+grades[i]: 7
+Hamlet
+Ham
+Hello, Ana
+(exit code 0)
+$ printf 'int& twice(int x) {\n    x *= 2;\n    return x;\n}\nint main() { return twice(2); }\n' > d.cpp && g++-15 -std=c++23 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE '(error|warning): .*'; g++-15 -std=c++20 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE '(error|warning): .*'
+error: cannot bind non-const lvalue reference of type 'int&' to an rvalue of type 'int'
+warning: reference to local variable 'x' returned [-Wreturn-local-addr]
+$ printf '#include <string>\nconst std::string& greeting() {\n    std::string s{"hello"};\n    return s;\n}\nint main() { return greeting().size(); }\n' > s.cpp && g++-15 -std=c++23 -Wall -Wextra s.cpp -o s 2>&1 | grep -oE 'warning: .*'
+warning: reference to local variable 's' returned [-Wreturn-local-addr]
+$ printf '#include <string>\n#include <string_view>\n#include <vector>\nint main() {\n    std::vector<int> v{1};\n    int* p = &v[0];\n    v.push_back(1);\n    std::string_view s = std::string{"hello"};\n    return *p + s.size();\n}\n' > n.cpp && g++-15 -std=c++23 -Wall -Wextra n.cpp -o n 2>&1 | grep -cE 'warning|error'
+0

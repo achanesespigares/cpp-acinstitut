@@ -1,0 +1,6 @@
+# widgets/trujaman.mjs · una frase por línea: español⟹inglés (lo mismo que cambia en/construye.py en herramientas/rastro_gdb.py)
+"vacío" } };⟹"empty" } };
+"línea " + linea + ", en " + fn⟹"line " + linea + ", in " + fn
+"la lambda"⟹"the lambda"
+"sin dirección"⟹"no address"
+"sin ubicación"⟹"no location"

@@ -1,0 +1,7 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+(exit code 0)
+$ printf 'struct Trunk { pieces: Vec<i32> }\nfn main() { let a = Trunk { pieces: vec![0; 3] }; let b = a.clone(); }\n' > r.rs && rustc -A warnings r.rs 2>&1 | grep -oE '^error\[E[0-9]+\]'
+error[E0599]
+$ printf '#[derive(Clone)]\nstruct Trunk { pieces: Vec<i32> }\nfn main() { let a = Trunk { pieces: vec![0; 3] }; let mut b = a.clone(); b.pieces[0] = 9; println!("{} {}", a.pieces[0], b.pieces[0]); }\n' > r.rs && rustc -A warnings r.rs && ./r
+0 9

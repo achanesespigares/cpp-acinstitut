@@ -106,6 +106,8 @@ def ordenes(t, capitulo=None, avisa=None):
 
     def cambia(m):
         s = m.group()
+        if s[-1] == "_" and s not in tab and s[:-1] in tab:              # aforo_: el campo de una clase
+            return tab[s[:-1]] + "_"
         if s[0] in "\\\x00" or s not in tab:
             if avisa is not None and s[0] not in "\\\x00" and s not in CONOCIDOS:
                 avisa.append(("orden", s))

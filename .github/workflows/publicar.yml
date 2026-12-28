@@ -43,6 +43,12 @@ jobs:
           cp widgets/traza-cpp.mjs _build/html/datos/
           # y el trujamán, que viaja con cada programa a Compiler Explorer, y lo que convierte lo que ve en la traza
           cp lab/trujaman.cpp widgets/trujaman.mjs _build/html/datos/
+      - name: Edición en inglés, en /en
+        # Un solo código: en/construye.py genera los visualizadores y el laboratorio en inglés y construye la web con
+        # la dirección /en. Si el inglés va atrasado, en/publica.py deja un aviso y no para el español.
+        run: |
+          python3 en/publica.py
+          sed -i "s#http://pre.render#${SITIO}/en#g" _build/html/en/sitemap.xml _build/html/en/robots.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./_build/html

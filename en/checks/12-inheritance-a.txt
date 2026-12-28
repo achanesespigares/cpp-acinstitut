@@ -1,0 +1,34 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+program.cpp:24:18: warning: 'virtual void Light::turn_on() const' was hidden [-Woverloaded-virtual=]
+   24 |     virtual void turn_on() const { std::println("Some light or other turns on"); }
+      |                  ^~~~~~~
+program.cpp:33:10: note:   by 'void Projector::turn_on()'
+   33 |     void turn_on() { std::println("The projector turns on, and out comes the image"); }
+      |          ^~~~~~~
+$ ./program
+sizeof: Light1 32 Spotlight1 40 · Light2 1 Spotlight2 1 · Light 8 Spotlight 8
+The spotlight turns on, with a narrow beam
+The spotlight turns on, with a narrow beam
+The spotlight turns on, with a narrow beam
+Some light or other turns on
+-- exercise 3
+Some light or other turns on
+-- unique_ptr without a virtual destructor
+a Light dies
+-- shared_ptr without a virtual destructor
+a Spotlight dies
+a Light dies
+(exit code 0)
+$ printf 'struct Light {\n    virtual void turn_on() const {}\n    virtual ~Light() = default;\n};\nstruct Spotlight : Light {\n    void turn_on() override {}\n};\nint main() {}\n' > o.cpp && g++-15 -std=c++23 -Wall -Wextra o.cpp -o o 2>&1 | grep -oE '(error|warning): .*'
+error: 'void Spotlight::turn_on()' marked 'override', but does not override
+warning: 'virtual void Light::turn_on() const' was hidden [-Woverloaded-virtual=]
+$ printf 'class Light {\npublic:\n    virtual void turn_on() const = 0;\n    virtual ~Light() = default;\n};\nvoid test(Light light);\nint main() {\n    Light some_light;\n}\n' > a.cpp && g++-15 -std=c++23 -Wall -Wextra a.cpp -o a 2>&1 | grep -oE '(error|note): .*(abstract|pure).*'
+error: cannot declare variable 'some_light' to be of abstract type 'Light'
+note:   because the following virtual functions are pure within 'Light':
+$ printf 'struct N {\n    virtual void f() {}\n};\nstruct M : N {\n    void f() override {}\n};\nint main() {\n    N* n = new M;\n    delete n;\n}\n' > d.cpp && g++-15 -std=c++23 -Wall -Wextra d.cpp -o d 2>&1 | grep -oE 'warning: .*'
+warning: deleting object of polymorphic class type 'N' which has non-virtual destructor might cause undefined behavior [-Wdelete-non-virtual-dtor]
+$ printf '#include <memory>\n#include <vector>\nstruct Light {\n    ~Light() {}\n};\nstruct Spotlight : Light {\n    std::vector<int> degrees_{30, 45};\n};\nint main() {\n    std::unique_ptr<Light> light = std::make_unique<Spotlight>();\n}\n' > f.cpp && g++-15 -std=c++23 -g -fsanitize=address f.cpp -o f && ./f 2>&1 | grep -oE 'ERROR: LeakSanitizer: [a-z ]+|ERROR: AddressSanitizer: [a-z-]+'
+ERROR: AddressSanitizer: new-delete-type-mismatch
+$ printf 'trait Light {\n    fn turn_on(&self);\n}\nstruct Spotlight;\nstruct Projector;\nimpl Light for Spotlight {\n    fn turn_on(&self) { println!("The spotlight comes on"); }\n}\nimpl Light for Projector {\n    fn turn_on(&self) { println!("The projector comes on"); }\n}\nfn main() {\n    let lights: Vec<Box<dyn Light>> = vec![Box::new(Spotlight), Box::new(Projector)];\n    for light in &lights {\n        light.turn_on();\n    }\n}\n' > r.rs && rustc -A warnings r.rs && ./r
+The spotlight comes on
+The projector comes on

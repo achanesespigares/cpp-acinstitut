@@ -1,0 +1,31 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+4. Stack<int> 24 bytes · Stack<std::string> 24 bytes
+5. add_up 6 10 · array<int, 3> 12 bytes · array<int, 4> 16 bytes
+6. larger2(3, 7.5) = 7.5 · double: true
+  7 is an integer
+  7.5 isn't an integer
+  hello isn't an integer
+ex1 9 a ana
+ex2 20 20
+ex3 3 Ana
+ex5 3 2 1
+ex6 255 0 0
+ex8 abc
+(exit code 0)
+$ printf 'template <typename T>\nT larger(const T& a, const T& b) {\n    if (a < b) {\n        return b;\n    }\n    return a;\n}\nint main() {\n    larger(1, 2);\n    larger(3, 4);\n    larger(1.5, 2.5);\n    larger<double>(1, 2);\n}\n' > c.cpp && g++-15 -std=c++23 c.cpp -o c && nm -C c | grep -oE '[a-z]+ larger<[a-z]+>' | sort
+double larger<double>
+int larger<int>
+$ printf 'template <typename T>\nT larger(const T& a, const T& b) {\n    if (a < b) {\n        return b;\n    }\n    return a;\n}\nint main() {\n    larger(20, 17.5);\n}\n' > d.cpp && g++-15 -std=c++23 d.cpp -o d 2>&1 | grep -oE "(error|note): .*(no matching|deduced conflicting).*"
+error: no matching function for call to 'larger(int, double)'
+note:   deduced conflicting types for parameter 'const T' ('int' and 'double')
+$ printf 'template <typename T>\nT larger(const T& a, const T& b) {\n    if (a < b) {\n        return b;\n    }\n    return a;\n}\nstruct Color {\n    int red;\n};\nint main() {\n    larger(Color{1}, Color{2});\n}\n' > e.cpp && g++-15 -std=c++23 e.cpp -o e 2>&1 | grep -oE "(In instantiation of .*|required from here|error: no match for .*)"
+In instantiation of 'T larger(const T&, const T&) [with T = Color]':
+required from here
+error: no match for 'operator<' (operand types are 'const Color' and 'const Color')
+$ printf 'auto larger(const auto& a, const auto& b) {\n    if (a < b) {\n        return b;\n    }\n    return a;\n}\nint main() {\n    larger(3, 7.5);\n}\n' > f.cpp && g++-15 -std=c++23 f.cpp -o f 2>&1 | grep -oE 'error: .*'
+error: inconsistent deduction for auto return type: 'double' and then 'int'
+$ printf 'fn larger<T: PartialOrd>(a: T, b: T) -> T {\n    if a < b { b } else { a }\n}\nfn main() {\n    println!("{} {}", larger(120, 95), larger("Ana", "Luis"));\n}\n' > r.rs && rustc r.rs && ./r
+120 Luis
+$ printf 'fn larger<T: PartialOrd>(a: T, b: T) -> T {\n    if a < b { b } else { a }\n}\nstruct Color {\n    red: u8,\n}\nfn main() {\n    larger(Color { red: 1 }, Color { red: 2 });\n}\n' > s.rs && rustc s.rs 2>&1 | grep -oE '^error\[E[0-9]+\]: .*'
+error[E0277]: can't compare `Color` with `Color`

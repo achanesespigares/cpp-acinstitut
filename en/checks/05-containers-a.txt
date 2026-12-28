@@ -1,0 +1,10 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+4 42 6
+140
+6 relocations, room for 32
+3 7 7
+545
+42 23 16 15 8 4 
+copied 1023
+(exit code 0)

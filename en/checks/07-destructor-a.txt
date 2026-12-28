@@ -1,0 +1,32 @@
+$ g++ -std=c++23 -Wall -Wextra program.cpp -o program
+$ ./program
+A: lights on
+B: lights on
+C: lights on
+C: lights off
+D: lights on
+D: lights off
+B: lights off
+A: lights off
+--
+Show: lights on
+Show: lights off
+Show: lights on
+Show: lights off
+--
+on 1
+off 1
+on 2
+off 2
+on 3
+off 3
+--
+A: lights on
+B: lights on
+C: lights on
+A: lights off
+B: lights off
+C: lights off
+--
+3 keys left
+(exit code 0)
