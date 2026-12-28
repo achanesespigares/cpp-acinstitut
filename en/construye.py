@@ -24,9 +24,6 @@ RAIZ, OBRA = EN.parent, EN / "_obra"
 GRABA = OBRA / "graba"
 WIDGETS = [f"widgets/{n}.mjs" for n in ("traza-cpp", "laboratorio", "trujaman", "hilo", "rutas")]
 TITULO_A_FONDO = 'content:"A fondo"', 'content:"In depth"'
-# lo que en una traza depende de lo que hubiera antes en la memoria: el contenedor donde se graba deja otros restos (del_original)
-RESTOS = ("bytes", "valor", "texto", "cadena", "zona")
-DEL_ORIGINAL = ()
 
 # lo que cambia en cada herramienta: el nombre del programa, la carpeta y las frases que quedan en las comprobaciones
 PROGRAMA = [("programa.cpp", "program.cpp"), ("programa-junto.cpp", "program-junto.cpp"), ("programa-gdb", "program-gdb"), ('"programa"', '"program"'),
@@ -155,7 +152,9 @@ def grabado(solo):
 
 
 def del_original():
-    """Se rellena con lo que este contenedor no puede reproducir."""
+    """Aquí no hace falta tomar nada de la grabación en español. Grabado en español en este mismo contenedor, solo cambian ocho
+    trazas (14-4, 20-4, 22-4, 23-2, 23-4, 23-5, 27-2 y 27-3), y solo en restos de memoria sin inicializar o en si una variable
+    que aún no ha nacido se enseña ya en un paso. Ningún texto habla de esos valores."""
 
 
 def coinciden(viejo, nuevo):

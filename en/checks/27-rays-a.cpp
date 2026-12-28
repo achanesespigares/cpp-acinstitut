@@ -65,9 +65,9 @@ std::optional<double> hit(const Ray& r, const Sphere& e) {
 }
 
 struct Options {
-    bool lift_shadow = true;            // exercise 2: without the 1e-6 * n
+    bool lift_shadow = true;               // exercise 2: without the 1e-6 * n
     std::vector<Vec3> lights{{-3, 5, 1}};  // exercise 3: two spotlights
-    int bounces = 0;                      // section 8 and exercise 8
+    int bounces = 0;                       // section 8 and exercise 8
 };
 
 Vec3 color(const Ray& r, const std::vector<Sphere>& scene, const Options& o, int bounces, bool* backdrop = nullptr) {

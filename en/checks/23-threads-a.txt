@@ -5,7 +5,7 @@ Sold: 2000000
 $ printf '#include <thread>\nvoid rehearse() {}\nint main() {\n    std::thread ana{rehearse};\n}\n' > sj.cpp && g++-15 -std=c++23 sj.cpp -o sj && sh -c ./sj 2>&1 | head -1
 terminate called without an active exception
 $ printf '#include <print>\n#include <thread>\n\nint main() {\n    int sold = 0;\n    const auto sell = [&sold] {\n        for (int i = 0; i < 1'\''000'\''000; i++) {\n            sold++;\n        }\n    };\n    {\n        std::jthread ana{sell};\n        std::jthread luis{sell};\n    }\n    std::println("Sold: {}", sold);\n}\n' > race.cpp && g++-15 -std=c++23 race.cpp -o c && for i in 1 2 3 4 5; do ./c; done | awk '{ if ($2 < 2000000) minus = 1 } END { print (minus ? "some sales are lost at some point" : "not one has been lost") }'
-not one has been lost
+some sales are lost at some point
 $ g++-15 -std=c++23 -O2 race.cpp -o c2 && ./c2
 Sold: 2000000
 $ g++-15 -std=c++23 -g -fsanitize=thread race.cpp -o ct && setarch -R ./ct 2>&1 | grep -oE 'WARNING: ThreadSanitizer: data race' | head -1

@@ -134,7 +134,7 @@
  },
  {
   "capitulo": "3 · Deciding and repeating",
-  "titulo": "Already off the stage",
+  "titulo": "Already offstage",
   "archivo": "datos/trazas/03-decidir-8.json",
   "no_compila": true
  },
@@ -192,7 +192,7 @@
  },
  {
   "capitulo": "4 · Functions and references",
-  "titulo": "Two functions called twice",
+  "titulo": "One name, two functions",
   "archivo": "datos/trazas/04-funciones-8.json"
  },
  {
@@ -463,7 +463,7 @@
  },
  {
   "capitulo": "11 · References that outlive their owner",
-  "titulo": "The out-of-date program",
+  "titulo": "The out-of-date theater program",
   "archivo": "datos/trazas/11-referencias-3.json"
  },
  {
@@ -528,7 +528,7 @@
  },
  {
   "capitulo": "14 · What may be missing: optional and variant",
-  "titulo": "To each case, its function",
+  "titulo": "A function for each case",
   "archivo": "datos/trazas/14-opcional-4.json"
  },
  {
@@ -590,7 +590,7 @@
  },
  {
   "capitulo": "18 · Concepts",
-  "titulo": "The requirement at the head",
+  "titulo": "The requirement at the top",
   "archivo": "datos/trazas/18-conceptos-1.json",
   "no_compila": true
  },
@@ -617,7 +617,7 @@
  },
  {
   "capitulo": "19 · Containers",
-  "titulo": "The snare in [ ]",
+  "titulo": "The trap in [ ]",
   "archivo": "datos/trazas/19-asociativos-2.json"
  },
  {
@@ -642,7 +642,7 @@
  },
  {
   "capitulo": "20 · Algorithms and ranges",
-  "titulo": "Searching in what is sorted",
+  "titulo": "Searching sorted data",
   "archivo": "datos/trazas/20-algoritmos-2.json"
  },
  {

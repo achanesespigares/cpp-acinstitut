@@ -33,7 +33,7 @@ g++ -std=c++23 -Wall -Wextra program.cpp -o program
 ./program
 ```
 
-The first one compiles. `-std=c++23` chooses the version of the language: a new version of C++ comes out every three years, and `-Wall -Wextra` ask the compiler to warn you about anything suspicious, and `-o program` is the name of the file it creates. The second one runs it: `./` means “the one in this folder”.
+The first one compiles. `-std=c++23` chooses the version of the language: a new version of C++ comes out every three years, and this book uses the one from 2023. `-Wall -Wextra` ask the compiler to warn you about anything suspicious, and `-o program` is the name of the file it creates. The second one runs it: `./` means “the one in this folder”.
 
 :::{important} A compile error is not a runtime error
 If GCC finds an error, there is no program: not a single line has run, and the audience never knew. A runtime error happens with the curtain up.

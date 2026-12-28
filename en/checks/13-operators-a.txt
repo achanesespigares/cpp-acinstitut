@@ -24,7 +24,12 @@ error: cannot convert 'Color' to 'bool' in initialization
 error: no match for 'operator+' (operand types are 'Color' and 'int')
 $ printf '#include <print>\nstruct Color {\n    int red;\n    operator bool() const { return red != 0; }\n};\nint main() {\n    Color off{0};\n    int n = off + 1;\n    std::println("{} {}", n, off == 0);\n}\n' > b.cpp && g++-15 -std=c++23 b.cpp -o b && ./b
 1 true
-$ printf '#include <print>\nstruct Datum {\n    bool v;\n};\nbool look(const char* q, bool v) {\n    std::println("  I evaluate {}", q);\n    return v;\n}\nbool operator&&(Datum a, Datum b) { return a.v && b.v; }\nint main() {\n    std::println("bool's &&:");\n    bool x = look("a", false) && look("b", true);\n    std::println("our own &&:");\n    bool y = Datum{look("a", false)} && Datum{look("b", true)};\n    std::println("{} {}", x, y);\n}\n' > c.cpp && g++-15 -std=c++23 c.cpp -o c && ./c
-sh: 1: Syntax error: Unterminated quoted string
+$ printf '#include <print>\nstruct Datum {\n    bool v;\n};\nbool look(const char* q, bool v) {\n    std::println("  I evaluate {}", q);\n    return v;\n}\nbool operator&&(Datum a, Datum b) { return a.v && b.v; }\nint main() {\n    std::println("the && of bool:");\n    bool x = look("a", false) && look("b", true);\n    std::println("our own &&:");\n    bool y = Datum{look("a", false)} && Datum{look("b", true)};\n    std::println("{} {}", x, y);\n}\n' > c.cpp && g++-15 -std=c++23 c.cpp -o c && ./c
+the && of bool:
+  I evaluate a
+our own &&:
+  I evaluate a
+  I evaluate b
+false false
 $ printf 'use std::fmt;\nuse std::ops::Add;\n#[derive(Clone, Copy, PartialEq, PartialOrd)]\nstruct Color { red: u8, green: u8, blue: u8 }\nimpl Add for Color {\n    type Output = Color;\n    fn add(self, b: Color) -> Color {\n        Color { red: self.red.saturating_add(b.red), green: self.green.saturating_add(b.green), blue: self.blue.saturating_add(b.blue) }\n    }\n}\nimpl fmt::Display for Color {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        write!(f, "rgb({}, {}, {})", self.red, self.green, self.blue)\n    }\n}\nfn main() {\n    let red = Color { red: 255, green: 0, blue: 0 };\n    let green = Color { red: 0, green: 255, blue: 0 };\n    println!("{} {} {}", red + green, red == green, red < green);\n}\n' > r.rs && rustc -A warnings r.rs && ./r
 rgb(255, 255, 0) false false

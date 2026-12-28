@@ -45,13 +45,5 @@ warning: exception of type 'std::out_of_range' will be caught by earlier handler
 a
 $ printf '#include <stdexcept>\nint main() {\n    try {\n        throw std::out_of_range("x");\n    } catch (std::exception e) {\n    }\n}\n' > v.cpp && g++-15 -std=c++23 -Wall v.cpp -o v 2>&1 | grep -oE 'warning: .*'
 warning: catching polymorphic type 'class std::exception' by value [-Wcatch-value=]
-$ printf 'fn sell(left: i32, requested: i32) -> Result<i32, String> {\n    if requested > left {\n        return Err(String::from("there aren't that many tickets left"));\n    }\n    Ok(left - requested)\n}\nfn two_sales() -> Result<i32, String> {\n    let q = sell(10, 4)?;\n    let q = sell(q, 8)?;\n    Ok(q)\n}\nfn main() {\n    match two_sales() {\n        Ok(q) => println!("{} left", q),\n        Err(e) => println!("Can't be done: {}", e),\n    }\n}\n' > r.rs && rustc -A warnings r.rs && ./r
-error[E0765]: unterminated double quote string
- --> r.rs:3:33
-  |
-3 |         return Err(String::from("there arent
-  |                                 ^^^^^^^^^^^^
-
-error: aborting due to 1 previous error
-
-For more information about this error, try `rustc --explain E0765`.
+$ printf 'fn sell(left: i32, requested: i32) -> Result<i32, String> {\n    if requested > left {\n        return Err(String::from("there aren'\''t that many tickets left"));\n    }\n    Ok(left - requested)\n}\nfn two_sales() -> Result<i32, String> {\n    let q = sell(10, 4)?;\n    let q = sell(q, 8)?;\n    Ok(q)\n}\nfn main() {\n    match two_sales() {\n        Ok(q) => println!("{} left", q),\n        Err(e) => println!("Can'\''t be done: {}", e),\n    }\n}\n' > r.rs && rustc -A warnings r.rs && ./r
+Can't be done: there aren't that many tickets left

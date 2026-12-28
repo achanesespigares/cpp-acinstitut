@@ -12,14 +12,14 @@ class Hall {
 public:
     Hall(int capacity) : capacity_{capacity < 0 ? 0 : capacity}, sold_{0} {}
     bool sell(int n) {
-        if (sold_ + n > capacity_) {
+        if (n < 0 || sold_ + n > capacity_) {
             return false;
         }
         sold_ += n;
         return true;
     }
     bool refund(int n) {
-        if (n > sold_) {
+        if (n < 0 || n > sold_) {
             return false;
         }
         sold_ -= n;

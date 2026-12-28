@@ -36,8 +36,11 @@ Checking spotlight 1
   takes spotlight 3
 3 spotlights
 -- moving a const
-$ g++-15 -std=c++23 -Wall -Wextra '-DRET=std::move(f)' program.cpp -o m 2>&1 | grep -oE '(warning|note): .*'; ./m | sed -n '/refund/,/string/p'
+$ g++-15 -std=c++23 -Wall -Wextra '-DRET=std::move(f)' program.cpp -o m 2>&1 | grep -oE '(warning|note): .*'; ./m | sed -n '/returning/,/string/p'
 warning: moving a local object in a return statement prevents copy elision [-Wpessimizing-move]
 note: in expansion of macro 'RET'
 note: remove 'std::move' call
 note: in expansion of macro 'RET'
+-- returning
+  takes spotlight 9
+-- string and vector

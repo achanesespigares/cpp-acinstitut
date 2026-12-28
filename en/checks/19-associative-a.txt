@@ -4,6 +4,7 @@ $ ./program
 1 → 13 (when 1 goes in) → 29 (when 14 goes in) → 59 (when 30 goes in) → 127 (when 60 goes in) → 257 (when 128 goes in) → 541 (when 258 goes in) → 1109 (when 542 goes in)
 {"Ana": 2, "Luis": 3, "Marta": 1}
 {"Marta": 4, "Ana": 1, "Luis": 2} 13
+exercise 1: {"Luis": 3, "Ana": 2, "Marta": 1}
 Luis has none
 exercise 2: 3 0
 exercise 3: {"a": 3, "b": 2, "c": 1}
