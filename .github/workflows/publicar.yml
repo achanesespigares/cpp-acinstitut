@@ -49,6 +49,11 @@ jobs:
         run: |
           python3 en/publica.py
           sed -i "s#http://pre.render#${SITIO}/en#g" _build/html/en/sitemap.xml _build/html/en/robots.txt
+      - name: Mapa del sitio y robots.txt con la dirección real
+        # MyST deja «http://pre.render» como dirección provisional; aquí se pone la de verdad.
+        run: |
+          sed -i "s#http://pre.render#${SITIO}#g" _build/html/sitemap.xml _build/html/robots.txt
+          if grep "pre.render" _build/html/sitemap.xml _build/html/robots.txt _build/html/en/sitemap.xml _build/html/en/robots.txt; then exit 1; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./_build/html

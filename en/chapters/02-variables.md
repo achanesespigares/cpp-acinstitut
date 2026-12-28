@@ -15,7 +15,7 @@ The last line of the cast list says *The statue*. That one doesn't even move: it
 
 ## The question
 
-In chapter 1, the programs didn't store anything. To store a piece of data you need a variable, and C++ wants to know from rehearsal on which role it will play. But if you write a `7`, it's plain to see that it's an integer. Why do you have to say what can already be seen? And what do you gain by promising that something isn't going to move?
+In chapter 1, the programs didn't store anything. To store a piece of data you need a variable, and C++ wants to know, as early as rehearsal, what role it will play. But if you write a `7`, it's plain to see that it's an integer. Why do you have to say what can already be seen? And what do you gain by promising that something isn't going to move?
 
 ## The idea
 
@@ -39,11 +39,11 @@ To create a variable you write the type, the name and, between braces, the first
 |---|---|---|
 | `int` | an integer | `17` |
 | `double` | a number with decimals | `1.72` |
-| `char` | a letter, between single quotes | `'A'` |
+| `char` | a letter, in single quotes | `'A'` |
 | `bool` | yes or no | `true`, `false` |
 
 :::{tip} Predict
-Will they all take up the same space in memory?
+Will they all take up the same amount of memory?
 :::
 
 ```cpp
@@ -62,7 +62,7 @@ int main() {
 {"archivo":"datos/trazas/02-variables-1.json","config":{"etiqueta":"int, double, char, bool","idea":"Each variable appears on the stack when its line is reached, with the bytes its type asks for.","titulo":"Four variables"}}
 ```
 
-An `int` takes up 4 bytes; a `double`, 8; a `char` and a `bool`, 1. The bytes are written in hexadecimal, and the first one is the least significant: 17 is `11 00 00 00`, because 17 is 1 · 16 + 1.
+An `int` takes up 4 bytes, a `double` takes up 8, and a `char` and a `bool` take up 1 each. The bytes are written in hexadecimal, and the first one is the least significant: 17 is `11 00 00 00`, because 17 is 1 · 16 + 1.
 
 Look at the bytes of `row`: there is a `41`, which is the number 65. There are no letters in memory, only numbers; what makes that 65 an A is the role you've given it.
 
@@ -114,11 +114,11 @@ int main() {
 {"archivo":"datos/trazas/02-variables-3.json","config":{"etiqueta":"auto","idea":"The compiler chooses the type by looking at the value. In memory, the four sevens are nothing alike.","titulo":"Four sevens"}}
 ```
 
-The `7` is an `int`; the `7.0`, a `double`; the `'7'`, a `char`, and internally it is the number 55 (`37` in hexadecimal). The last one is text, a `std::string`: it takes up 32 bytes, even though it holds just one letter. What it does with so much room is a matter for chapter 5.
+The `7` is an `int`, the `7.0` is a `double` and the `'7'` is a `char`: internally, it is the number 55 (`37` in hexadecimal). The last one is text, a `std::string`: it takes up 32 bytes, even though it holds just one letter. What it does with so much room is a matter for chapter 5.
 
 ### 4 · `auto` is not a wild card
 
-You might think that an `auto` variable can be anything. It can't: the type is chosen **once**, in rehearsal, and from then on it is forever.
+You might think that an `auto` variable can be anything. It can't: the type is chosen **once**, in rehearsal, and it never changes after that.
 
 ```cpp
 #include <print>
@@ -134,7 +134,7 @@ int main() {
 {"archivo":"datos/trazas/02-variables-4.json","config":{"etiqueta":"does not compile","idea":"n has been given the role of an integer. Handing it a string won't do anymore.","titulo":"A change of role","traduce":{"invalid conversion from 'const char*' to 'int'":"a string can't be converted into an `int`"}}}
 ```
 
-The message calls the text `"seven"` a `const char*`: that is its type, a very old one that comes from C. What matters is the rest: `to 'int'`. The compiler knows that `n` is an `int`, and it has known since line 4.
+The message calls the text `"seven"` a `const char*`, a very old type that comes from C. What matters is the rest: `to 'int'`. The compiler knows that `n` is an `int`, and it has known since line 4.
 
 In Python, the same variable can be a number now and a string later. There the value carries the role; here, the variable does.
 
@@ -160,7 +160,7 @@ int main() {
 {"archivo":"datos/trazas/02-variables-5.json","config":{"etiqueta":"=","idea":"A number with decimals in a place meant for integers. Look at the terminal: has the compiler said anything?","titulo":"A 7.9 in an integer","notas":{"4":"The 7.9 has lost its decimals, and what is left is the same 7 as before."}}}
 ```
 
-It is **7**. It compiles, it doesn't warn, and the decimals have been lost without rounding. It's the character of C++ that you saw in chapter 1: it trusts you.
+It is **7**. It compiles, there is no warning, and the decimals have been lost, without rounding. It's the character of C++ that you saw in chapter 1: it trusts you.
 
 This is where the braces come in. When you create a variable you can write `int grade = 7.9;`, with `=`, or `int grade{7.9};`, with braces. They look the same, but the braces are stricter:
 
@@ -203,11 +203,11 @@ int main() {
 
 `read-only` means just that. You can look at it as many times as you like, but you can't change it.
 
-It seems as if you were tying your own hands, and it's exactly the opposite. In a program of a thousand lines, if you see `const`, you know that value is the same on line 1 and on line 1000, and you don't have to read the 998 in between to be sure. That's why people who write good C++ have this habit: **`const` whenever possible**, and without `const` only what really has to move.
+It may look as if you're tying your own hands, but it's exactly the opposite. In a program of a thousand lines, if you see `const`, you know that value is the same on line 1 and on line 1000, and you don't have to read the 998 in between to be sure. That's why people who write good C++ have this habit: **`const` whenever possible**, and without `const` only what really has to move.
 
 ### 7 · The role with no actor
 
-And what if you don't give any value? With empty braces, the variable is born at zero.
+And what if you don't give any value? With empty braces, the variable starts out at zero.
 
 ```cpp
 #include <print>
@@ -226,7 +226,7 @@ int main() {
 {"archivo":"datos/trazas/02-variables-8.json","config":{"etiqueta":"{}","idea":"Empty braces: each variable starts at the zero of its type.","titulo":"Starting from zero"}}
 ```
 
-The zero of an `int` is 0; that of a `bool`, `false`; that of a string, the empty string.
+The zero of an `int` is 0, the zero of a `bool` is `false`, and the zero of a string is the empty string.
 
 But if you leave out the braces too, `int n;`, things change. The variable is left with **whatever was in those bytes**, the leftovers of another function that passed through there earlier. You may get 0, you may get 32,767, and tomorrow something else. And the worst part is that the compiler doesn't always warn you: with the program `int n; std::println("{}", n);` it says nothing.
 
@@ -325,7 +325,7 @@ Every program so far does the same thing every night: it starts at the top, goes
 
 5. **Statue or actor?** A program for a theater has these variables: the number of seats, the tickets sold, the sales tax, the name of the hall and the minutes left before the start. Which ones would you make `const`?
 
-6. **Weighing the types.** `sizeof(int)` gives the bytes an `int` takes up. With one `println`, print what `int`, `double`, `char`, `bool` and `std::string` take up.
+6. **Weighing the types.** `sizeof(int)` gives the bytes an `int` takes up. With one `println`, print how many bytes `int`, `double`, `char`, `bool` and `std::string` take up.
 
 ::::{div}
 :class: afondo
@@ -336,7 +336,7 @@ Every program so far does the same thing every night: it starts at the top, goes
 
 ## Answers
 
-1. `a` is an `int`; `b`, a `double`; `c`, a `char`; `d`, a `bool`; `e`, an `int`, because a division with integers gives an integer (it is 2), and `f`, a `double` (it is 2.5).
+1. `a` is an `int`, `b` is a `double`, `c` is a `char` and `d` is a `bool`. `e` is an `int`, because a division with integers gives an integer (it is 2), and `f` is a `double` (it is 2.5).
 2. Both are 2. With `a = b`, the 1 in `a` is lost: there is already a 2 in that place, and `b = a` copies that 2. You have to save the 1 first: `int copy{a}; a = b; b = copy;`.
 3. It accepts (b), (c) and (e). Not (a), because going from `double` to `int` narrows, even if it's exactly 3. It accepts (c), but `c` is 3. Not (d): a statue with no value would never get one. (e) is the letter A.
 4. In `c * 9 / 5`: 37 · 9 is 333, and 333 / 5, with integers, gives 66 instead of 66.6. Changing `int` to `double` is enough.

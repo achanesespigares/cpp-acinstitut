@@ -19,7 +19,7 @@ Do C++'s abstractions cost anything? How do you properly measure how long a prog
 
 ## The idea
 
-Bjarne Stroustrup put C++'s design principle like this: what you don't use, you don't pay for, and what you do use, you couldn't write any better by hand. It's **zero cost**: a lambda inside an algorithm should end up being the same loop you'd write with indexes.
+Bjarne Stroustrup put C++'s design principle like this: what you don't use, you don't pay for, and what you do use, you couldn't hand code any better. It's **zero cost**: a lambda inside an algorithm should end up being the same loop you'd write with indexes.
 
 The condition is that the compiler can do its job. Without optimizing (`-O0`), each abstraction is a real call, and you pay for it. With `-O2`, the compiler takes them apart and leaves only the work. What remains expensive is almost never the language. It's asking for memory many times, copying what didn't need copying, or jumping around in memory instead of going through it in order.
 
@@ -91,7 +91,7 @@ Adding up a hundred million `int`s (median of five rounds):
 | `ranges::fold_left` | ~516 ms | ~69 ms |
 | `for_each` with a lambda | ~732 ms | ~68 ms |
 
-Without optimizing, the version with the lambda is the slowest: each element is one call to `for_each`, another to the lambda and another to the iterator's operator. With `-O2`, all four take almost the same time, and the most abstract ones come out slightly **ahead**.
+Without optimizing, the version with the lambda is the slowest: for each element there is a call to the lambda, which goes through `std::invoke`, and several more to the iterator's operators. With `-O2`, all four take almost the same time, and the most abstract ones come out slightly **ahead**. (The `for` in section 1 took less time because there the compiler can see how many elements the `vector` has, and it adds several at once.)
 
 The assembly explains it. In all four, the loop that is repeated a hundred million times has five instructions, and in the last three they are exactly these:
 
@@ -158,7 +158,7 @@ A single block, of 20 bytes. With ten million `push_back` calls, you can measure
 
 ### 4 · Unintended copies
 
-Chapter 4 set it down as a custom: big things that are only read go by `const &`. Here you can see why.
+Chapter 5 set it down as a rule: big things that are only read are passed by `const &`. Here you can see why.
 
 :::{tip} Predict
 Both functions return the same thing. Which one asks the heap for a block?
@@ -199,7 +199,7 @@ int main() {
 | `std::vector<int>` | ~4.6 ms |
 | `std::list<int>` | ~40 ms |
 
-Nine times slower, doing the same sums. The processor doesn't read memory one number at a time, but one **cache line** at a time: 64 bytes in one go, which hold 16 `int`s. In a `vector`, each read brings the next 15 numbers for free. In a `list`, each node is somewhere else, and each jump may mean having to fetch it from main memory, which is much slower than the cache. And that's when, as here, the nodes were asked for one after another and have ended up close together. With nodes asked for in no particular order, the difference grows.
+Nine times slower, doing the same calculations. The processor doesn't read memory one number at a time, but one **cache line** at a time: 64 bytes in one go, which hold 16 `int`s. In a `vector`, each read brings the next 15 numbers for free. In a `list`, each node is somewhere else, and each jump may mean having to fetch it from main memory, which is much slower than the cache. And that's with nodes that, as here, were asked for one after another and have ended up close together. With nodes asked for in no particular order, the difference grows.
 
 That's why, in C++, the default container is `vector` (chapter 19), even for things where theory would say otherwise.
 
@@ -235,11 +235,11 @@ $ g++ -std=c++23 -O2 -c sums.cpp
 $ objdump -d -M intel --no-show-raw-insn sums.o
 ```
 
-or pasting the code into **Compiler Explorer** (godbolt.org), which shows the assembly for each line in colors and lets you change compiler and options on the spot. You don't need to know assembly to get something out of it. It's enough to count the instructions in the loop, to look for any `call` left inside it, or to compare two versions of the same function.
+or paste the code into **Compiler Explorer** (godbolt.org), which shows the assembly for each line in its own color and lets you change compiler and options on the spot. You don't need to know assembly to get something out of it. It's enough to count the instructions in the loop, to look for any `call` left inside it, or to compare two versions of the same function.
 
 ### 8 · Why debugging is slow
 
-The debugger needs a program that hasn't been optimized, in which each variable is in its place and each line runs in order. That's why the programs in this book are traced with `-g -O0`. But a program compiled that way goes, in the table in section 2, between three and eleven times slower, and it is precisely the abstractions that lose the most. That's why you always measure with `-O2`, and why a program in modern C++ can be very slow when compiled for debugging and very fast when compiled to be handed over. `-Og` is a middle ground: it optimizes whatever doesn't get in the debugger's way.
+The debugger needs a program that hasn't been optimized, in which each variable is in its place and each line runs in order. That's why the programs in this book are traced with `-g -O0`. But a program compiled that way runs, in the table in section 2, between three and eleven times slower, and it is precisely the abstractions that lose the most. That's why you always measure with `-O2`, and why a program in modern C++ can be very slow when compiled for debugging and very fast when compiled to be handed over. `-Og` is a middle ground: it optimizes whatever doesn't get in the debugger's way.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -256,12 +256,12 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** The $O$ notation used in chapters 19 and 20 comes from number theory. Paul Bachmann introduced it in 1894, and Edmund Landau made it common in 1909. $O(n)$ says how the cost grows with $n$, but it keeps quiet about the constants. Going through a `vector` and going through a `list` are both $O(n)$, and one is nine times faster than the other. The notation is good for choosing the algorithm. To choose between two programs with the same algorithm, you have to measure.
-- **History.** Stroustrup wrote down the zero-cost principle in *The Design and Evolution of C++* (1994), when C programmers had to be convinced that classes didn't make them slower. Twenty years earlier, Donald Knuth had left the opposite warning, in his 1974 article on `go to`: don't worry about small efficiencies 97% of the time, because optimizing too early is the root of all evil. But don't let the 3% that does matter slip by either. The two sentences are read together: write clearly, measure, and optimize only where the measurement asks for it.
+- **Mathematics.** The $O$ notation, which is used to compare algorithms, comes from number theory. Paul Bachmann introduced it in 1894, and Edmund Landau made it common in 1909. $O(n)$ says how the cost grows with $n$, but it keeps quiet about the constants. Going through a `vector` and going through a `list` are both $O(n)$, and one is nine times faster than the other. The notation is good for choosing the algorithm. To choose between two programs with the same algorithm, you have to measure.
+- **History.** Stroustrup wrote down the zero-cost principle in *The Design and Evolution of C++* (1994), when C programmers had to be convinced that classes didn't make their programs slower. Twenty years earlier, Donald Knuth had left the opposite warning, in his 1974 article on `go to`: don't worry about small efficiencies 97% of the time, because premature optimization is the root of all evil. But don't let the 3% that does matter slip by either. The two sentences should be read together: write clearly, measure, and optimize only where the measurement asks for it.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"c","ruta":"/chapters/performance","texto":"In C, the same work without abstractions: you can see what each thing costs in what's written, and the cache is in charge all the same."},
+{"libro":"c","ruta":"/chapters/performance","texto":"In C, the same work without abstractions: you can see in the code what each thing costs, and the cache is in charge all the same."},
 {"libro":"rust","ruta":"/capitulos/medir","texto":"In Rust, measuring with criterion and with cargo's tools: iterators, too, compile down to the same old loop."},
 {"libro":"julia","ruta":"/chapters/performance","texto":"In Julia, a high-level language that compiles each function for the types it receives, like a template at runtime."}
 ]}
@@ -296,7 +296,7 @@ The book now has all the pieces: compiling, objects that are born and die, owner
 
 1. Because nobody used `s`, and the compiler removed the loop. You prevent it by printing the result, or by storing it in a `volatile` variable, which the compiler is obliged to write.
 2. Eight: with capacity 1, 2, 4, 8, 16, 32, 64 and 128, that is, of 4, 8, 16, 32, 64, 128, 256 and 512 bytes.
-3. It asks for a block of just the right size for the 5 numbers (20 bytes), copies and returns the 32-byte one. It's another relocation: it's worth it only if the `vector` is going to live a long time and won't grow anymore.
+3. It asks for a block of just the right size for the 5 numbers (20 bytes), copies them and returns the 32-byte one. It's another relocation: it's worth it only if the `vector` is going to live a long time and won't grow anymore.
 4. `int first_by_copy(const std::vector<int>& rows)`. In `main` there is nothing to change: the call is written the same way. That's why unintended copies go unnoticed.
 5. `vector`: you go through it a lot, and going through it in order is where the `list` loses the most.
 6. Row by row. The numbers in a row are next to each other in memory, and each cache line brings 16. Column by column, each number is 4000 bytes further on than the one before, and each read goes to another line.

@@ -856,7 +856,7 @@ $Se enciende el foco⟹The spotlight comes on
 $Se enciende el proyector⟹The projector comes on
 $bool igual⟹bool same
 $evalúo {}⟹I evaluate {}
-$&& de bool:⟹bool's &&:
+$&& de bool:⟹the && of bool:
 $&& propio:⟹our own &&:
 [13a] Dato⟹Datum
 [13a] mira⟹look
@@ -937,3 +937,8 @@ $# Compara los colores de una imagen PPM de texto (P3) con los de una binaria (P
 $# Uso: python3 compara.py escena.ppm rapido.ppm⟹# Usage: python3 compare.py scene.ppm fast.ppm
 $bytes de color; P6:⟹bytes of color; P6:
 $; iguales:⟹; the same:
+$/devolver/⟹/returning/
+
+# añadido con la revisión: la asignación a sí mismo sin la pregunta (08), y el ejercicio 1 del 19
+[08b] el_mismo⟹the_same
+[08b] sin_pregunta⟹no_question

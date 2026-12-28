@@ -11,7 +11,7 @@ subtitle: Handing over the trunk
 
 The tour ends and the trunk comes back to the theater. Nobody orders a new trunk, copies the pieces into it and then burns the old one: the trunk is **handed over** to the theater, with everything in it. The label with the owner's name changes, and nothing else does.
 
-In chapter 8, the `vector` of spotlights did exactly the absurd thing. It copied the temporary spotlight, which died at the end of the line, and it copied the spotlights in the old block before throwing them away. Out of seven copies, five weren't needed.
+In chapter 8, the `vector` of spotlights did exactly the absurd thing. It copied the temporary spotlights, which died at the end of their line, and it copied the spotlights in the old block before throwing them away. Out of seven copies, five weren't needed.
 
 ## The question
 
@@ -78,7 +78,7 @@ int main() {
 
 None. `Props{3}` is a temporary: it is born on line 29 and dies at the semicolon. As it has no name, nobody can use it again, and C++ chooses for it the constructor that receives `Props&&`. That constructor:
 
-1. `n_{original.n_}` and `pieces_{original.pieces_}`: it keeps the number of pieces and **the address of the block**. It doesn't ask the heap for anything and doesn't copy a single piece.
+1. `n_{original.n_}` and `pieces_{original.pieces_}`: it takes the number of pieces and **the address of the block**. It doesn't ask the heap for anything and doesn't copy a single piece.
 2. `original.n_ = 0` and `original.pieces_ = nullptr`: it leaves the temporary **empty**. This is the part you can't forget: if the temporary still pointed to the block, it would return it when it died, and the trunk in the `vector` would be left with a block that had already been returned.
 
 Then the temporary dies, and its destructor does `delete[] nullptr`, which does nothing. It's legal, and it's meant for this.
@@ -133,7 +133,7 @@ int main() {
 
 Zero. `tour` has taken the block, and `trunk` has stayed on stage, alive and empty.
 
-The name is misleading: **`std::move` doesn't move anything**. It only turns `trunk` into something that can be treated as if it were leaving, and that way C++ chooses the move constructor. The one that moves is that constructor. If the class didn't have it, the same line would make a copy.
+The name is misleading: **`std::move` doesn't move anything**. It only turns `trunk` into something that can be treated as if it were leaving, and that way C++ chooses the move constructor. It's that constructor that does the moving. If the class didn't have it, the same line would make a copy.
 
 And it has a price: after `std::move(trunk)`, the program promises not to count on what was in `trunk`. It can assign something else to it or let it die. What its value is in the meantime depends on the class: ours says 0 because that's how we wrote it in the move constructor.
 
@@ -143,7 +143,7 @@ When you write a move constructor, the compiler stops writing the copy one. With
 
 ### 3 · The move assignment
 
-As in chapter 8, being born isn't the only case. `tour = std::move(trunk)` turns an object that **already exists** into the owner of another one's trunk:
+As in chapter 8, making a new object isn't the only case. `tour = std::move(trunk)` turns an object that **already exists** into the owner of another one's trunk:
 
 ```cpp
 #include <print>
@@ -188,14 +188,14 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/09-mover-3.json","config":{"etiqueta":"move operator=","idea":"tour had its own trunk. See what it does with it before keeping trunk's.","titulo":"Changing trunks","notas":{"25":"trunk is empty: delete[] on nullptr does nothing."}}}
+{"archivo":"datos/trazas/09-mover-3.json","config":{"etiqueta":"move operator=","idea":"tour had its own trunk. See what it does with it before taking trunk's.","titulo":"Changing trunks","notas":{"25":"trunk is empty: delete[] on nullptr does nothing."}}}
 ```
 
 These are the steps of the copy assignment, with one difference in the middle:
 
 - The question on line 9, in case someone writes `trunk = std::move(trunk)`.
 - `delete[] pieces_`: `tour` returns **its** trunk, the one with 2 pieces. Otherwise it would be lost.
-- It keeps the number and the address of `trunk`'s block, **without asking for or copying anything**.
+- It takes the number and the address of `trunk`'s block, **without asking for or copying anything**.
 - It leaves `trunk` empty.
 
 At the end, a single block is left on the heap, the one with 3 pieces, and it belongs to `tour`.
@@ -257,11 +257,11 @@ Two copies and five moves:
 - The temporary spotlight in each `push_back` is **moved** into the `vector`: spotlights 2 and 3.
 - In the two relocations, the `vector` **moves** the spotlights from the old block to the new one: 1, and then 1 and 2. Nobody is going to use them in the old block, so the `vector` takes them along.
 
-Here moving and copying cost the same, because a `Spotlight` is an `int`. But if each spotlight had a `vector` of a million values, five times out of seven the million would no longer be copied.
+Here moving and copying cost the same, because a `Spotlight` is an `int`. But if each spotlight had a `vector` of a million values, in five cases out of seven the million values would no longer be copied.
 
 ### 5 · The word `noexcept`
 
-Both move constructors have `noexcept`. It's a promise: **this function won't throw any exceptions**, which are the way of reporting an error that arrives in chapter 15. It looks like a detail, but without it, the program in section 4 prints this:
+Both move constructors have `noexcept`. It's a promise: **this function won't throw any exceptions**, the way of reporting errors that you'll meet in chapter 15. It looks like a detail, but without it, the program in section 4 prints this:
 
 ```text
   copy of spotlight 1
@@ -308,7 +308,7 @@ int main() {
 
 There are two blocks on the heap, the one with the name and the one with the shows. After line 13 they're the same two blocks, and now they belong to `tour`. `ana` is left with an empty string and an empty `vector`.
 
-With the library's types, the standard promises only that the original is left **valid but unspecified**: you can use it, but you don't know its value. With GCC, a `string` or a `vector` that has been moved from is left empty, as here. Don't rely on that: after moving, assign or let it die.
+In general, with the library's types, the standard promises only that the original is left **valid but unspecified**: you can use it, but you don't know its value. With GCC, a `string` or a `vector` that has been moved from is left empty, as here. Don't rely on that: after moving, assign or let it die.
 
 With the two new functions, the rule of three from chapter 8 becomes the **rule of five**: destructor, copy constructor, copy assignment, move constructor and move assignment. If you write one, think about all five. But the **rule of zero** still wins: if the fields are `vector`, `string` and friends, don't write any. The `Actor` is copied, moved and destroyed properly without one more line.
 
@@ -317,7 +317,7 @@ With the two new functions, the rule of three from chapter 8 becomes the **rule 
 
 ### 7 · `return std::move`, the move that gets in the way
 
-It seems like a good idea to move on returning: “this object is about to end, let someone take it”. But GCC warns you:
+It seems like a good idea to move when you return: “this object is about to die, so let someone take it”. But GCC warns you:
 
 ```cpp
 #include <print>
@@ -360,11 +360,11 @@ int main() {
 
 *Moving a local object in a return statement prevents copy elision*. In chapter 8 you saw that when an object is returned, GCC builds it directly where it is going to live: `f` and `h` would be **the same** object, with no copy and no move. With `std::move(f)`, the expression is no longer “the object `f`” but “permission to take `f`”, and GCC has to make two objects and move one into the other.
 
-Without the `std::move`, the program doesn't print a single “takes” line. And even if the object couldn't be avoided, C++ already treats a local variable that is being returned as a temporary: it would move it by itself. **In a `return`, never `std::move`.**
+Without the `std::move`, the program doesn't print a single “takes” line. And even if the second object couldn't be avoided, C++ already treats a local variable that is being returned as a temporary: it would move it by itself. **Never use `std::move` on a local variable in a `return`.**
 
 ### 8 · Moving a `const`
 
-And if you give permission to move something that is `const`?
+And what if you give permission to move something that is `const`?
 
 ```cpp
 #include <print>
@@ -420,8 +420,8 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Law.** Selling a house isn't building another one just like it for the buyer. The house stays where it is: the owner's name changes in the property register, and the seller still exists, but no longer has a house. That's the move constructor: a block that isn't touched and a label that changes hands.
-- **History.** Moving came late to C++. Howard Hinnant, Peter Dimov and Dave Abrahams proposed it on September 10, 2002, in document N1377, which already invented the `&&` reference. It entered the language with the C++ of 2011, almost ten years later. Before that, C++ programs copied temporaries and there was nothing you could do about it.
+- **Law.** Selling a house isn't building another one just like it for the buyer. The house stays where it is: the owner's name changes in the property records, and the seller still exists, but no longer has a house. That's the move constructor: a block that isn't touched and a label that changes hands.
+- **History.** Moving came late to C++. Howard Hinnant, Peter Dimov and Dave Abrahams proposed it on September 10, 2002, in document N1377, which already invented the `&&` reference. It entered the language with C++11, in 2011, almost ten years later. Before that, C++ programs copied temporaries and there was nothing you could do about it.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -432,7 +432,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## What is still missing
 
-Moving by hand works, but every class that holds a block repeats the same thing: the destructor that returns it, the move constructor that takes the address and empties the original, the assignment that returns its own before keeping someone else's. And all it takes is one forgotten `nullptr` to be back at the `double free`. Couldn't there be a piece that did just that, being **the owner** of a block, and that the class could use as a field so as to stay within the rule of zero?
+Moving by hand works, but every class that holds a block repeats the same thing: the destructor that returns it, the move constructor that takes the address and empties the original, the assignment that returns its own before taking someone else's. And all it takes is one forgotten `nullptr` to be back at the `double free`. Couldn't there be a piece that did just that, being **the owner** of a block, and that the class could use as a field so as to stay within the rule of zero?
 
 ## Exercises
 
@@ -442,7 +442,7 @@ Moving by hand works, but every class that holds a block repeats the same thing:
 
 3. **With `reserve`.** In the program from section 4, add `spotlights.reserve(3);` before the `push_back` calls. How many copies and how many moves are left?
 
-4. **The slip.** A move constructor keeps the address, but doesn't set `original.pieces_ = nullptr`. What happens when `Props tour{std::move(trunk)};` ends? Does the compiler warn you?
+4. **The slip.** A move constructor takes the address, but doesn't set `original.pieces_ = nullptr`. After `Props tour{std::move(trunk)};`, what happens when the program ends? Does the compiler warn you?
 
 5. **Without writing anything.** Can the `Actor` from section 6 be moved? Who writes the function that does it? What happens to an `Actor` with a 3-letter name?
 
@@ -457,15 +457,15 @@ Moving by hand works, but every class that holds a block repeats the same thing:
 
 ## Answers
 
-1. `[] [Ana]`. The standard doesn't promise it: a `string` that has been moved from is left valid, but with no fixed value. Leaving it empty is GCC's own doing.
+1. `[] [Ana]`. The standard doesn't promise it: a `string` that has been moved from is left valid, but with no fixed value. Leaving it empty is GCC's choice.
 2. (a) copy. (b) move. (c) **neither**: the temporary is built directly in `d`, the elision from chapter 8. (d) move: the temporary has no name.
 3. Two copies (`check` and `push_back(first)`) and two moves (temporaries 2 and 3). With no relocations, the other three aren't needed.
 4. The two objects point to the same block. When they die, each one returns it: `free(): double free detected in tcache 2` and `SIGABRT`. The compiler doesn't warn you: as far as it's concerned, the constructor is correct.
 5. Yes. The compiler writes it, and it moves the `string` and the `vector` field by field. A 3-letter name fits inside the `string` itself (chapter 5): there is no block to hand over, so those letters are copied, and the original is left empty all the same.
-6. (b): it prevents elision, and GCC warns with `-Wpessimizing-move`. (c): it isn't unnecessary, but it's useless, because you can't move from a `const` and it is copied. (a) is the good use: it gives permission to something that didn't have it.
+6. (b): it prevents elision, and GCC warns with `-Wpessimizing-move`. (c): it does no harm, but it has no effect, because you can't move from a `const`: the object is copied. (a) is the right use: it gives permission where there wasn't any.
 
 ::::{div}
 :class: afondo
-7. Something with a name. A `&&` that has a name is treated like an ordinary object, because it could be used on the next line. If it were moved inside the constructor without meaning to, the rest of the constructor would find `original` empty. To pass it as something that is leaving, you have to give permission again: `std::move(original)`.
-8. `trunk` says 2: it has been left with `tour`'s old trunk. `trunk`'s destructor returns it, when `trunk` dies at the end of its scene, not in the assignment. It works and it's short, but the old block lives longer than necessary. With small trunks it doesn't matter; with a trunk that closes a file or a connection, it can.
+7. Something with a name. A `&&` that has a name is treated like an ordinary object, because it could be used on the next line. If it were moved by accident inside the constructor, the rest of the constructor would find `original` empty. To pass it as something that is leaving, you have to give permission again: `std::move(original)`.
+8. `trunk` says 2: it has been left with `tour`'s old trunk. `trunk`'s destructor returns it, when `trunk` dies at the end of its scene, not in the assignment. It works and it's short, but the old block lives longer than necessary. With small trunks it doesn't matter; with a trunk that closes a file or a connection, it might matter.
 ::::

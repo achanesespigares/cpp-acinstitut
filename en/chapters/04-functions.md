@@ -9,7 +9,7 @@ subtitle: The routine that appears in three plays
 
 ## Starting point
 
-The company has a comic routine that always works: an actor climbs a staircase that leads nowhere. It puts it into three different plays, and to do so it has copied it into the three scripts.
+The company has a comic routine that always works: an actor climbs a staircase that leads nowhere. The company uses it in three different plays, and to do so it has copied it into all three scripts.
 
 One day the routine gets better: a new stumble on the third step. They change it in two scripts and forget the third. That night, in the third play, the actor does the old version, and nobody understands why.
 
@@ -27,13 +27,13 @@ A **function** is a piece of a program with a name. You write it once and you **
 - It can give back a result, with `return`.
 - Each time you call it, it has its own place in memory: its **frame**, on top of the frame of whoever calls it. When it ends, its frame disappears.
 
-And there is a choice in how you pass it the data that changes things a great deal: by **value**, a photocopy, or by **reference**, `&`, the original.
+And how you pass it the data makes a big difference: by **value**, a photocopy, or by **reference**, `&`, the original.
 
 ## Building it
 
 ### 1 · Writing a routine and calling it
 
-Before `int main()` you can write another function. This one works out how many people there is room for in a hall:
+Before `int main()` you can write another function. This one works out how many people a hall has room for:
 
 :::{tip} Predict
 When `capacity` is called, what will appear in memory? And what will be left when it ends?
@@ -62,11 +62,11 @@ You read it like this, from left to right:
 2. `capacity`: its name.
 3. `(int rows, int seats)`: what it **receives**. Each parameter, with its type.
 
-When `capacity(20, 12)` is called, `rows` is born with the value 20 and `seats`, with 12. They live in `capacity`'s frame, not in `main`'s. `return` works out the result, the frame disappears with everything it had, and what is left is the number: 240. `hall` is born with it.
+When `capacity(20, 12)` is called, `rows` is born with the value 20 and `seats` with the value 12. They live in `capacity`'s frame, not in `main`'s. `return` works out the result, the frame disappears with everything it had, and what is left is the number: 240. `hall` is born with it.
 
 ### 2 · The photocopy
 
-A function that increases the price of a ticket by two euros. It looks as if it has to work.
+A function that increases the price of a ticket by two euros. It looks as if it should work.
 
 :::{tip} Predict
 What price does it print?
@@ -120,7 +120,7 @@ int main() {
 
 `int&` reads “reference to an `int`”. A **reference** is not a new variable with its own place: it is **another name** for a variable that already exists. In memory, the `price` in `increase` doesn't hold a number: it points to the one in `main`. Whatever is done to one is done to the other, because they are the same.
 
-It's like a stage name. Leo and “the leading man” are the same person: if the leading man gets a haircut, Leo leaves the barber's with short hair.
+It's like a stage name. Leo and “the leading man” are the same person: if the leading man gets a haircut, Leo leaves the barbershop with short hair.
 
 :::{important} Look at the call
 `increase(price)` is written the same way in both programs. By looking only at the call, you can't tell whether the function can change your variable: you have to look at how it's declared. C++ trusts you to look.
@@ -172,7 +172,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/04-funciones-5.json","config":{"etiqueta":"two references","idea":"a is another name for ana, and b, for leo. You need a third variable so that nothing is lost.","titulo":"Swapping dressing rooms"}}
+{"archivo":"datos/trazas/04-funciones-5.json","config":{"etiqueta":"two references","idea":"a is another name for ana, and b is another name for leo. You need a third variable so that nothing is lost.","titulo":"Swapping dressing rooms"}}
 ```
 
 Why is `before` needed? If you wrote just `a = b; b = a;`, on the first line Ana's 3 would be lost forever, and both of them would end up in dressing room 5. It's the problem of swapping the contents of two glasses: you need a third one.
@@ -181,7 +181,7 @@ The library already comes with this function, for any type: `std::swap(ana, leo)
 
 ### 6 · The function that makes a promise and breaks it
 
-`int twice(int n)` promises to return an integer. And if you forget the `return`?
+`int twice(int n)` promises to return an integer. What if you forget the `return`?
 
 ```cpp
 #include <print>
@@ -196,18 +196,18 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/04-funciones-6.json","config":{"etiqueta":"it warns and stops","idea":"It compiles, with two warnings. Watch what happens as soon as twice is entered, since it has nothing to do before its end.","titulo":"A 42 that never arrives"}}
+{"archivo":"datos/trazas/04-funciones-6.json","config":{"etiqueta":"it warns and stops","idea":"It compiles, with two warnings. Watch what happens as soon as the function twice starts: it has nothing to do before its end.","titulo":"A 42 that never arrives"}}
 ```
 
 It compiles, with two warnings: line 4 works out `2 * n` and does nothing with the result, and `twice` reaches the end without a `return`. When you run it, the program prints nothing: it stops with the signal `SIGILL`, *illegal instruction*.
 
-Leaving through the end of a function that promises a value is **undefined behavior**: the language doesn't say what happens. Here, GCC has set a trap at that spot, an instruction the processor refuses to run, so that the error blows up where it is. Another compiler, or this same one with other options, could do something else. The same program in C, with GCC, prints some number or other and ends without a care.
+Reaching the end of a function that promises a value, without a `return`, is **undefined behavior**: the language doesn't say what happens. Here, GCC has set a trap at that spot, an instruction the processor refuses to run, so that the error blows up where it is. Another compiler, or this same one with other options, could do something else. The same program in C, with GCC, prints some number or other and ends without a care.
 
 What doesn't change is the advice: **a `-Wall` warning is almost always an error**. Treat it as one.
 
-### 7 · Introductions before the call
+### 7 · Introduce it before you call it
 
-The compiler reads from top to bottom. And if the function is written after `main`?
+The compiler reads from top to bottom. What if the function is written after `main`?
 
 ```cpp
 #include <print>
@@ -225,7 +225,7 @@ int capacity(int rows, int seats) {
 {"archivo":"datos/trazas/04-funciones-7.json","config":{"etiqueta":"does not compile","idea":"capacity exists, but further down. On line 4, the compiler doesn't know it yet.","titulo":"We haven't been introduced"}}
 ```
 
-When it gets to line 4, the compiler doesn't know what `capacity` is. It doesn't matter that it's written further down: it hasn't got there yet.
+When it gets to line 4, the compiler doesn't know what `capacity` is. It doesn't matter that it's written further down: it hasn't gotten there yet.
 
 There are two solutions. One is to write it before `main`, as we've done so far. The other is to **declare** it at the top with a single line, with no body, and leave the body for the end:
 
@@ -241,7 +241,7 @@ int capacity(int rows, int seats) {  // the definition: the whole routine
 }
 ```
 
-The declaration is the poster that announces the routine: with its name, what it receives and what it returns, the compiler can already check that the call is made properly. In chapter 22, the declarations will move to a separate file, the **header**, and this will become our daily bread.
+The declaration is the poster that announces the routine: with its name, what it receives and what it returns, the compiler can already check that the call is made properly. In chapter 22, the declarations will move to a separate file, the **header**, and this will become something we do every day.
 
 ### 8 · The same name, two routines
 
@@ -265,7 +265,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/04-funciones-8.json","config":{"etiqueta":"overloading","idea":"Two functions called twice. Watch the stack to see which one is called each time: the type of the parameter tells you.","titulo":"Two functions called twice"}}
+{"archivo":"datos/trazas/04-funciones-8.json","config":{"etiqueta":"overloading","idea":"Two functions with one name: twice. Watch the stack to see which one is called each time: the type of the parameter tells you.","titulo":"One name, two functions"}}
 ```
 
 `twice(21)` receives an `int`, and the compiler chooses the first one; `twice(1.5)` receives a `double`, and it chooses the second. The choice is made **in rehearsal**, by looking at the types: when the curtain goes up, each call already knows where it's going.
@@ -297,7 +297,7 @@ int main() {
 {"archivo":"datos/trazas/04-funciones-9.json","config":{"etiqueta":"recursion","idea":"Each call to ways has its own frame and its own actors. Watch how they pile up and how they come down.","titulo":"Four actors take a bow"}}
 ```
 
-There are **four frames** of `ways` at once, one on top of another, and each one has its own `actors`: 4, 3, 2 and 1. They don't tread on each other, because each call has its own place. The top one is the only one that can answer without asking anyone; the others wait, and when the answer reaches them, they multiply and return: 1, 2, 6, 24.
+There are **four frames** of `ways` at once, one on top of another, and each one has its own `actors`: 4, 3, 2 and 1. They don't step on each other, because each call has its own place. The top one is the only one that can answer without asking anyone; the others wait, and when the answer reaches them, they multiply and return: 1, 2, 6, 24.
 
 Every recursion needs two things:
 
@@ -308,7 +308,7 @@ Without a base case, the frames pile up until the stack runs out. You have that 
 
 ### 10 · Two candidates and no winner
 
-Overloading has a risk: that more than one function will do and none of them is better. With the two `twice` functions from section 8, what happens with a `7L`, an integer of type `long`?
+Overloading has a risk: more than one function may fit, and none of them may be better than the others. With the two `twice` functions from section 8, what happens with a `7L`, an integer of type `long`?
 
 ```cpp
 #include <print>
@@ -332,7 +332,7 @@ int main() {
 
 To use either one you have to convert the `long`, and the two conversions count the same. The compiler doesn't toss a coin: it says that the call is *ambiguous*, shows you the candidates and lets you choose, for example with `twice(7)`.
 
-Another thing you can do with parameters: give them a **default value**. With `void applaud(int times = 3)`, the call `applaud()` applauds three times and `applaud(10)`, ten.
+Another thing you can do with parameters: give them a **default argument**. With `void applaud(int times = 3)`, the call `applaud()` applauds three times and `applaud(10)` applauds ten.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -363,7 +363,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## What is still missing
 
-The play has a cast of thirty actors. With what we know, that would be thirty variables, `actor1`, `actor2`… and thirty `println` to print them all. If one more joins tomorrow, the program has to be changed. Can't you store **a list** of things in a single variable, one that grows when it needs to and that you go through with a `for`? And store a name, which is a list of letters?
+The play has a cast of thirty actors. With what we know, that would be thirty variables, `actor1`, `actor2`… and thirty `println` calls to print them all. If one more joins tomorrow, the program has to be changed. Can't you store **a list** of things in a single variable, one that grows when it needs to and that you go through with a `for`? And store a name, which is a list of letters?
 
 ## Exercises
 
@@ -393,7 +393,7 @@ The play has a cast of thirty actors. With what we know, that would be thirty va
 :class: afondo
 7. **No base case.** Remove the `if` from `ways`. What does GCC warn about? What happens when you run it, and why?
 
-8. **Fibonacci.** Write `int fib(int n)`, recursive: `fib(0)` is 0, `fib(1)` is 1, and the others, the sum of the two before. What is `fib(10)`? With a global variable that goes up by one when `fib` is entered, count how many times the function is called to work it out. Why so many?
+8. **Fibonacci.** Write `int fib(int n)`, recursive: `fib(0)` is 0, `fib(1)` is 1, and each of the others is the sum of the two before it. What is `fib(10)`? With a global variable that goes up by one when `fib` is entered, count how many times the function is called to work it out. Why so many?
 ::::
 
 ## Answers
@@ -403,7 +403,7 @@ The play has a cast of thirty actors. With what we know, that would be thirty va
 3. `int larger(int a, int b) { if (a > b) { return a; } return b; }`, and then `larger(larger(7, 12), 9)`, which gives 12. (The library already comes with it: `std::max`.)
 4. Because `int&` has to be another name for a variable, and 3 and 5 are bare values: there is nothing to change. It's the error in section 4.
 5. `bool is_even(int n) { return n % 2 == 0; }`, and then `for (int i{1}; i <= 10; ++i) { if (is_even(i)) { std::println("{}", i); } }`. It prints 2, 4, 6, 8 and 10.
-6. 4, 4 and 194. `twice(2)` goes to the `int` one; `twice(2.0)`, to the `double` one, which returns 4.0, and `println` prints it as `4`. The `'a'` is the number 97, which is converted into an `int` and gives 194.
+6. 4, 4 and 194. `twice(2)` goes to the `int` one and `twice(2.0)` goes to the `double` one, which returns 4.0, and `println` prints it as `4`. The `'a'` is the number 97, which is converted into an `int` and gives 194.
 
 ::::{div}
 :class: afondo

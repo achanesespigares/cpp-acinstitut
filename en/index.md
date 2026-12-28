@@ -16,7 +16,7 @@ The whole book uses **C++23** with **GCC 15**. You don't need to know C: what C+
 Like the IB programs, with their standard level and their higher level, this book has **two routes** that live side by side on the same pages.
 
 - The **core route** is the one everyone follows: the idea with a worked example, the program shown line by line and the exercises. It works for class and for learning on your own.
-- The **In depth** sections carry a black label. They tell you what the compiler does on the inside and how professionals work with C++. You can skip them without losing the thread.
+- The **In depth** sections carry a black label. They tell you what the compiler does internally and how professionals work with C++. You can skip them without losing the thread.
 
 Choose your route here. The whole book remembers your choice, and you can change it whenever you like from any chapter.
 

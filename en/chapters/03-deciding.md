@@ -32,8 +32,8 @@ This is how you write the questions:
 |---|---|
 | `a == b` | are they equal? |
 | `a != b` | are they different? |
-| `a < b`, `a > b` | is it less?, is it greater? |
-| `a <= b`, `a >= b` | less or equal?, greater or equal? |
+| `a < b`, `a > b` | is it less? is it greater? |
+| `a <= b`, `a >= b` | is it less than or equal? is it greater than or equal? |
 
 ## Building it
 
@@ -61,10 +61,10 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/03-decidir-1.json","config":{"etiqueta":"if, else","idea":"The program has two endings written. In each performance only one is acted out.","titulo":"Two endings"}}
+{"archivo":"datos/trazas/03-decidir-1.json","config":{"etiqueta":"if, else","idea":"Both endings are written in the program. Each performance uses only one.","titulo":"Two endings"}}
 ```
 
-Line 9 never runs: it is written, it is compiled, and tonight it isn't its turn. After that, the two paths come together and the curtain falls just the same.
+Line 9 never runs: it's written, it's compiled, but tonight it doesn't get its turn. After that, the two paths come together and the curtain falls just the same.
 
 ### 2 · More than two
 
@@ -117,7 +117,7 @@ int main() {
 {"archivo":"datos/trazas/03-decidir-3.json","config":{"etiqueta":"warning","idea":"An = is missing. Watch what happens to row when the question is asked.","titulo":"The question that changes the answer"}}
 ```
 
-`row = 1` doesn't ask: it **gives an order**. It puts a 1 in `row`, and the result of the order is that 1. In C++, a number where a condition should be counts as “yes” if it isn't zero. So the `if` is always true, and along the way row 7 has turned into row 1.
+`row = 1` doesn't ask: it **gives an order**. It puts a 1 in `row`, and the result of the order is that 1. In C++, if there is a number where a condition should be, it counts as “yes” unless it's zero. So the `if` is always true, and along the way row 7 has turned into row 1.
 
 The compiler warns you, with a convoluted sentence: *suggest parentheses around assignment used as truth value*. It means: “you've put an assignment where a question should go; if you did it on purpose, add another pair of parentheses”.
 
@@ -143,7 +143,7 @@ One word on line 4, and the most famous mistake in the family no longer gets pas
 
 ### 4 · Combining questions
 
-Questions are combined with three signs:
+You combine questions with three symbols:
 
 - `&&` is **and**: both have to be true.
 - `||` is **or**: one is enough.
@@ -172,12 +172,12 @@ The warning couldn't be clearer: these comparisons *do not have their mathematic
 
 ### 5 · `while`: until it works
 
-`while` means just that. The question is asked; if the answer is yes, what is inside runs **and the question is asked again**.
+`while` means exactly what it says. The question is asked; if the answer is yes, what is inside runs **and the question is asked again**.
 
 At each rehearsal, the company corrects half of its mistakes. It starts with 8.
 
 :::{tip} Predict
-How many rehearsals does it take until there are none left?
+How many rehearsals does it take until there are no mistakes left?
 :::
 
 ```cpp
@@ -241,12 +241,12 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/03-decidir-8.json","config":{"etiqueta":"does not compile","idea":"act lives inside the for. Outside it, nobody knows who that is.","titulo":"Already off the stage"}}
+{"archivo":"datos/trazas/03-decidir-8.json","config":{"etiqueta":"does not compile","idea":"act lives inside the for. Outside it, nobody knows who that is.","titulo":"Already offstage"}}
 ```
 
-The compiler can't find anyone called `act` and, in case it was a typing mistake, it suggests the closest thing it knows: `auto`. It doesn't always guess right.
+The compiler can't find anyone called `act`. When it knows a similar name, it suggests that one too (*did you mean…?*), in case it was a typing mistake. It doesn't always guess right.
 
-:::{important} Each variable, in the smallest scene
+:::{important} Keep each variable in the smallest scene
 A variable that is only needed inside a pair of braces is created inside those braces. The less time it spends on stage, the fewer places there are where someone can trip over it.
 :::
 
@@ -280,7 +280,7 @@ int main() {
 :class: afondo
 ### 8 · `switch`: the list of scenes
 
-When all the questions are “is it this?, is it that?”, there is another way to write them: `switch`. It looks at the value and jumps straight to the right `case`. It has a fifty-year-old trap in it.
+When all the questions are “is it this? is it that?”, there is another way to write them: `switch`. It looks at the value and jumps straight to the right `case`. It has a fifty-year-old trap in it.
 
 ```cpp
 #include <print>
@@ -330,7 +330,7 @@ int main() {
 {"archivo":"datos/trazas/03-decidir-11.json","config":{"etiqueta":"if with a variable · ?:","idea":"available comes on stage and goes off with the if. The price is decided without any if.","titulo":"At the box office"}}
 ```
 
-The other one is the `?:` operator, which is an `if` that **gives a value**. `sold > 150 ? 20 : 15` reads “have more than 150 been sold? Then 20; if not, 15”. Thanks to it, `price` can be `const`. With an ordinary `if`, in section 2, it had to be born without it so that it could change later.
+The other one is the `?:` operator, which is an `if` that **gives a value**. `sold > 150 ? 20 : 15` reads “have more than 150 been sold? Then 20; if not, 15”. Thanks to it, `price` can be `const`. With an ordinary `if`, in section 2, it had to be born without `const` so that it could change later.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -340,32 +340,32 @@ The other one is the `?:` operator, which is an `if` that **gives a value**. `so
 | Count from 1 to 3 | `for (int i = 1; i <= 3; ++i)` | `for (int i{1}; i <= 3; ++i)` | `for i in 1..=3` |
 | `if (row = 1)` | Warns | Warns | Doesn't compile |
 | `1 < x < 10` | Warns | Warns | Doesn't compile |
-| The forgotten `break` | Warns, with `-Wextra` | Warns, with `-Wextra` | Doesn't exist: the cases of a `match` don't fall |
+| The forgotten `break` | Warns, with `-Wextra` | Warns, with `-Wextra` | Doesn't exist: the cases of a `match` don't fall through |
 
 Checked with GCC 15.2 and Rust 1.97.
 :::
 
 ## Connections
 
-- **Mathematics.** Take a number. If it's even, divide it by 2; if it's odd, multiply it by 3 and add 1. Repeat until you reach 1. It's a five-line `while`, and **nobody has been able to prove that it always ends**: it is the Collatz conjecture, from 1937. You have it in exercise 5.
+- **Mathematics.** Take a number. If it's even, divide it by 2; if it's odd, multiply it by 3 and add 1. Repeat until you reach 1. It's a `while` with five lines inside, and **nobody has been able to prove that it always ends**: it is the Collatz conjecture, from 1937. You have it in exercise 5.
 - **The braces.** With a single statement, C++ lets you write the `if` without braces. In 2014, Apple discovered that for months its phones and computers hadn't been checking properly whether a secure website was the real one. Someone had repeated a line, `goto fail;`, under an `if` with no braces: the first one belonged to the `if`; the second one, although it was indented just the same, always ran and skipped the check ([CVE-2014-1266](https://nvd.nist.gov/vuln/detail/CVE-2014-1266)). In this book, every `if` has braces.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"rust","ruta":"/capitulos/decidir","texto":"The same `if`, but it gives a value. And a condition has to be a real question."},
 {"libro":"haskell","ruta":"/capitulos/recursion","texto":"Repeating without `while` or `for`: a function that calls itself."},
-{"libro":"go","ruta":"/capitulos/decidir","texto":"A single loop, `for`, that does everything. And `switch` doesn't fall."},
-{"libro":"c","ruta":"/chapters/deciding-and-repeating","texto":"Where the `switch` that falls and the `=` that slips in come from."}
+{"libro":"go","ruta":"/capitulos/decidir","texto":"A single loop, `for`, that does everything. And `switch` doesn't fall through."},
+{"libro":"c","ruta":"/chapters/deciding-and-repeating","texto":"Where the `switch` that falls through and the `=` that slips in come from."}
 ]}
 ```
 
 ## What is still missing
 
-The company has a comic routine that people love, and it puts it into three different plays. To do so it has copied the text into the three scripts. One day it improves a joke: it changes it in two of them and forgets the third. If a piece of a program is needed in several places, couldn't you write it **just once**, give it a name and call it?
+The company has a comic routine that people love, and uses it in three different plays. To do so, it has copied the text into all three scripts. One day they improve a joke: they change it in two scripts and forget the third. If a piece of a program is needed in several places, couldn't you write it **just once**, give it a name and call it?
 
 ## Exercises
 
-1. **Order matters.** In the program in section 2, someone swaps the first two questions: first `age < 18` and then `age < 12`. How much does a 9-year-old child pay? Why doesn't the program give an error?
+1. **Order matters.** In the program in section 2, someone swaps the first two questions, each with its price: first `age < 18` and then `age < 12`. How much does a 9-year-old child pay? Why doesn't the program give an error?
 
 2. **In mathematics you write…** Write it in C++: (a) $0 \le x \le 10$; (b) $x < 0$ or $x > 10$; (c) $x$ is a multiple of 3 and isn't a multiple of 5. Hint for (c): `%` gives the remainder.
 
@@ -389,7 +389,7 @@ The company has a comic routine that people love, and it puts it into three diff
 1. The child pays 8 euros. At 9 years old `age < 18` is true, and it now comes first, so the other question is never looked at. There is no error because the program is correctly written: it does exactly what it says. What is wrong is what it says.
 2. (a) `0 <= x && x <= 10`; (b) `x < 0 || x > 10`; (c) `x % 3 == 0 && x % 5 != 0`.
 3. `for (int i{1}; i <= 10; ++i) { std::println("7 x {} = {}", i, 7 * i); }`
-4. Once. The `;` after the parenthesis is an empty statement: the loop makes three passes doing nothing, and then, already outside, comes a loose pair of braces that runs once. GCC doesn't warn.
+4. Once. The `;` after the parenthesis is an empty statement: the loop makes three passes doing nothing, and then, outside the loop, comes a loose pair of braces that runs once. GCC does warn you: *this 'for' clause does not guard...*.
 5. It takes 111 steps:
 
    ```text

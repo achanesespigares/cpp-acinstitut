@@ -9,13 +9,13 @@ subtitle: Master Pedro's puppet show
 
 ## Starting point
 
-In chapters XXV and XXVI of the second part of *Don Quixote*, Master Pedro arrives at the inn with his puppet theater. He gets inside it and moves the figures. Outside stands a boy, the **trujamán**, the interpreter, “to act as showman and explain the mysteries of the exhibition”. He has a wand in his hand, and he uses it to point to the figures as they come out and to tell what they do.
+In chapters XXV and XXVI of the second part of *Don Quixote*, Master Pedro arrives at the inn with his puppet theater. He gets inside it and moves the figures. Outside stands a boy, the **trujamán**, the interpreter, “to act as showman and explain the mysteries of the exhibition”. He has a wand in his hand, and he uses it to point to the figures as they come out and to say what they do.
 
 The boy gets carried away and starts to embellish the story. Don Quixote cuts him short: “go straight on with your story, and don't run into curves and slants”. Master Pedro, from inside, tells him the same thing in his own way: “keep to your plain song, and don't attempt harmonies, for they are apt to break down from being over fine”. And a little later, when the boy shows off again: “Simplicity, boy! None of your high flights; all affectation is bad.”
 
 (The translation is John Ormsby's, from 1885. *Trujamán* comes from the Arabic word for an interpreter, the same one that gave English *dragoman*.)
 
-This book has had its trujamán since the first chapter: the viewer, which points to each line with its arrow and tells what is happening on stage. And in this project, Master Pedro's advice is for whoever is writing the program.
+This book has had its trujamán since the first chapter: the viewer, which points to each line with its arrow and tells you what is happening on stage. And in this project, Master Pedro's advice is for whoever is writing the program.
 
 ## The question
 
@@ -37,10 +37,10 @@ The C program does five things, one after another. C++ has a piece for each one:
 
 The translation has to be **faithful**: with the same book and the same rules, it has to print exactly the same thing. The rules are the ones for the whole collection:
 
-- A **word** is a run of letters. Anything else cuts it: a space, a comma, a dash or a number.
+- A **word** is a run of letters. Anything else ends it: a space, a comma, a dash or a number.
 - Everything is turned into **lowercase**, but the accents stay: `á` is not `a`.
 - They are **sorted** from most to least frequent and, if two are tied, by their bytes, like `strcmp`.
-- The total is printed, how many are different, and the first ten.
+- The program prints the total, how many are different, and the first ten.
 
 And simplicity: this program doesn't need classes with inheritance, or templates of its own, or concepts. It uses `string`, `string_view`, `vector`, `unordered_map`, a lambda and an exception. The rest, if it's needed, will come when a measurement asks for it.
 
@@ -66,15 +66,15 @@ std::string read_all(const std::string& name) {
 }
 ```
 
-The C program didn't know beforehand how much space the file took up. It asked for 4096 bytes, read, and doubled the block with `realloc` each time it filled up. Here `std::filesystem::file_size` says so before starting: 2,168,288 bytes. The `std::string` is created with that size, with a single request to the heap, and `read` fills it in one go.
+The C program didn't know beforehand how much space the file took up. It asked for 4096 bytes, read, and doubled the block with `realloc` each time it filled up. Here `std::filesystem::file_size` tells you before you start: 2,168,288 bytes. The `std::string` is created with that size, with a single request to the heap, and `read` fills it in one go.
 
 `std::ios::binary` asks for the bytes just as they are. There is no need to close the file: `f` is an object, and its destructor closes it when the function ends, whatever happens (chapter 7).
 
-If the file isn't there, `f` is left in a bad state, `!f` is true, and the function **throws** an exception (chapter 15). There is no special value to return and no `NULL` to check at each call: the error goes up to `main`, which picks it up.
+If the file isn't there, `f` is left in a failed state, `!f` is true, and the function **throws** an exception (chapter 15). There is no special value to return and no `NULL` to check at each call: the error goes up to `main`, which catches it.
 
 ### 2 · What a letter is
 
-*Don Quixote* is in UTF-8. The letters from `a` to `z` take up one byte, but `ñ`, `á` or `Ñ` take up two: always `0xC3` followed by another byte between `0x80` and `0xBF`. `Ñ` is `0xC3 0x91`, and `ñ`, `0xC3 0xB1`. Among those characters there are two that aren't letters, `×` (`0xC3 0x97`) and `÷` (`0xC3 0xB7`).
+*Don Quixote* is in UTF-8. The letters from `a` to `z` take up one byte, but `ñ`, `á` or `Ñ` take up two: always `0xC3` followed by another byte between `0x80` and `0xBF`. `Ñ` is `0xC3 0x91`, and `ñ` is `0xC3 0xB1`. Among those characters there are two that aren't letters, `×` (`0xC3 0x97`) and `÷` (`0xC3 0xB7`).
 
 `letter` says how many bytes are taken up by the letter that starts at position `i`: 1, 2, or 0 if none starts there:
 
@@ -115,7 +115,7 @@ int main() {
 
 It's the same function as the one in C, almost character by character: UTF-8's bytes are the same in both languages. What changes is the type. In C it received a pointer and a size separately. Here it receives a `std::string_view`, which is the two together. It accepts a `std::string`, like `s`, and also a piece of another text, as you'll see in section 3.
 
-`c` is stored as an `unsigned char` because a `char` in GCC has a sign, and `0xC3` would be a negative number.
+`c` is stored as an `unsigned char` because, on this kind of processor (x86-64), a `char` in GCC is signed, and `0xC3` would be a negative number.
 
 To turn letters into lowercase, the one-byte ones go up by 32 (from `0x41`, `A`, to `0x61`, `a`). Among the two-byte ones, the capitals go from `0x80` to `0x9E`, and their lowercase letter is `0x20` further up in the second byte: `Ñ`, `0xC3 0x91`, becomes `ñ`, `0xC3 0xB1`. Since no letter changes size, the text can be changed in place, without copying it:
 
@@ -170,11 +170,11 @@ In this viewer, the arrow doesn't go into `letter`, which you've already seen: e
 {"archivo":"datos/trazas/26-palabras-2.json","sin_entrar":["letter"],"config":{"etiqueta":"lowercase","idea":"Five passes for six bytes: at the Ñ, the inner i++ skips to its second byte, which goes from 0x91 to 0xB1.","titulo":"Lowercase in place"}}
 ```
 
-Five passes. When `letter` says 2, the inner `i++` moves on to the second byte and changes it; the `i++` in the `for` moves on to the next character. `lowercase` receives `t` by reference (chapter 4): it changes the text of whoever calls it.
+Five passes. When `letter` says 2, the inner `i++` moves on to the second byte and changes it; the `i++` in the `for` moves on to the next character. `lowercase` receives `t` by reference (chapter 4): it changes the caller's own text.
 
 ### 3 · Splitting without copying
 
-In C, each word was copied into an array, `word`, and then into the table with `strdup`. But the words are already written in the text. It's enough to note down where each one starts and how many bytes it takes up, and that is exactly a `std::string_view` (chapter 11): an address and a size, 16 bytes, with no copy of the text.
+In C, each word was copied into an array, `word`, and then into the table with `strdup`. But the words are already written in the text. It's enough to write down where each one starts and how many bytes it takes up, and that is exactly a `std::string_view` (chapter 11): an address and a size, 16 bytes, with no copy of the text.
 
 :::{tip} Predict
 How many blocks will `words` ask the heap for, to store the two words in `"Niño, niño"`? Will any letter be copied?
@@ -226,21 +226,21 @@ int main() {
 }
 ```
 
-The phrase is from the puppet show: “Child, child” is what Don Quixote calls the trujamán when he goes off the point. The arrow doesn't go into `letter` here either.
+The phrase is from the puppet show: “Child, child” is what Don Quixote calls the trujamán when he wanders off the point. The arrow doesn't go into `letter` here either.
 
 ```{anywidget} ../widgets/traza-cpp.mjs
 {"archivo":"datos/trazas/26-palabras-3.json","sin_entrar":["letter"],"config":{"etiqueta":"words","idea":"Each word is a view: where it starts inside phrase and how many bytes it takes up. The vector asks for memory for the views, but no letter is copied.","titulo":"Splitting without copying"}}
 ```
 
-The outer `while` skips whatever isn't a letter. When it finds one, it notes down in `start` where it begins, and the inner `while` moves forward letter by letter: one or two bytes each time, so it never stops in the middle of an `ñ`. `t.substr(start, i - start)` doesn't copy anything: it gives another view, a shorter one, of the same text.
+The outer `while` skips whatever isn't a letter. When it finds one, it stores in `start` where it begins, and the inner `while` moves forward letter by letter: one or two bytes each time, so it never stops in the middle of an `ñ`. `t.substr(start, i - start)` doesn't copy anything: it gives another view, a shorter one, of the same text.
 
 `all` does ask for memory, to store the views, of 16 bytes each. The letters aren't copied: they are still in `phrase`, which owns the text.
 
-That has a price, the one every reference has: the views are good as long as the text they point to is alive. If `phrase` died before `all`, each view would point to memory that no longer belongs to anyone (chapter 11). In this program the text lives in `main` until the end, so the deal is kept.
+That has a price, the one every reference has: the views are good as long as the text they point to is alive. If `phrase` died before `all`, each view would point to memory that no longer belongs to anyone (chapter 11). In this program the text lives in `main` until the end, so the deal holds.
 
 ### 4 · Counting and sorting
 
-With the words in a list, counting is an `unordered_map` (chapter 19) that goes from each word to the number of times it appears. And sorting, `std::ranges::sort` (chapter 20) with a lambda (chapter 16) that says who goes first. To return the result, a small `struct` with the word and its number of times. The words are the three most frequent ones in *Don Quixote*: `que` (“that”), `de` (“of”) and `y` (“and”):
+With the words in a list, counting is an `unordered_map` (chapter 19) that goes from each word to the number of times it appears. And sorting is `std::ranges::sort` (chapter 20) with a lambda (chapter 16) that says who goes first. To return the result, there is a small `struct` with the word and its number of times. The words are the three most frequent ones in *Don Quixote*: `que` (“that”), `de` (“of”) and `y` (“and”):
 
 :::{tip} Predict
 `de` and `y` appear twice each. Which one will come first?
@@ -292,13 +292,13 @@ int main() {
 
 `times[p]++` is the line that took twenty in C. If `p` isn't there yet, `[]` puts it in with 0, and the `++` leaves it at 1 (in chapter 19, having `[]` create the key was a trap; here it's just what you want). If it was already there, it adds 1. The keys are views: the table doesn't copy any word, it only stores where each one is.
 
-The lambda is C's function `compare`, in three lines and with no `void*` to convert. First, more times; if they are tied, `a.word < b.word`. Comparing two `string_view`s compares their bytes, like `strcmp`. That's why `de` goes before `y`, and that's why the order doesn't depend on what the table is like on the inside.
+The lambda is C's function `compare`, in three lines and with no `void*` to convert. First, more times; if they are tied, `a.word < b.word`. Comparing two `string_view`s compares their bytes, like `strcmp`. That's why `de` goes before `y`, and that's why the order doesn't depend on how the table is organized internally.
 
-`list.reserve(times.size())` asks just once for the exact room for all the counts (chapter 25). And on returning from `count`, `times` dies with all its nodes, but the counts are still good: their views don't point to the table, but to the words.
+`list.reserve(times.size())` asks just once for the exact room for all the counts (chapter 25). And when `count` returns, `times` dies with all its nodes, but the counts are still good: their views don't point to the table, but to the words.
 
 ### 5 · The whole book
 
-With the four functions above in front of it, `main` just puts the pieces together:
+With the five functions above in front of it, `main` just puts the pieces together:
 
 :::{tip} Predict
 Which do you think is the most frequent word in *Don Quixote*? How many times will the program ask for memory?
@@ -336,7 +336,7 @@ int main() {
    4752 se
 ```
 
-Exactly the same as the C program, line by line. They are the words that join the others: “that”, “of”, “and”, “the”, “to”, “in”, “the”, “not”, “the”, “himself”. With the `#include` lines, the whole program has 106 lines, compared with the 173 in C. Without the file, it prints `Can't read quijote.txt` and ends with code 1.
+Exactly the same as the C program, line by line. They are the words that join the others: “that”, “of”, “and”, “the”, “to”, “in”, “the”, “not”, “the”, “himself”. With the `#include` lines, the whole program has 106 lines, compared with the 173 in C. Without the file, it prints `Can't read quijote.txt` and ends with exit code 1.
 
 Valgrind lets you see how much memory the two ask for:
 
@@ -347,7 +347,7 @@ Valgrind lets you see how much memory the two ask for:
 
 C++ asks for memory half as many times, because it doesn't copy any word. C asked for two blocks for each different word: the entry in the table and the copy made with `strdup`. Here, 22,943 of the 22,982 allocations are the table's nodes, one for each different word. The others: 12 for the buckets, one each time the table grows, 20 for the list of views, one each time it grows, one for the list of counts, two for reading the file and a few from the library.
 
-But it asks for twice as many bytes: the list of 383,633 views takes up 6 MB, and as it grows it relocates about twenty times (chapter 25). Valgrind counts 22,982 frees, as many as allocations, and AddressSanitizer finds nothing. Nobody has written a single `free`.
+But it asks for twice as many bytes: the list of 383,633 views takes up 6 MB, and as it grows it relocates 19 times (chapter 25). Valgrind counts 22,982 frees, as many as allocations, and AddressSanitizer finds nothing. Nobody has written a single `free`.
 
 ### 6 · Copying or pointing?
 
@@ -356,7 +356,7 @@ A more literal translation of C would copy each word into a `std::string`. All y
 ```cpp
 std::vector<std::string> words(std::string_view t);          // before, string_view
 all.push_back(std::string{t.substr(start, i - start)});      // a copy of each word
-std::unordered_map<std::string, long> times;                     // keys that are copies
+std::unordered_map<std::string, long> times;                 // keys that are copies
 ```
 
 :::{tip} Predict
@@ -379,7 +379,7 @@ There are two ways to fix it: having `Count` store a `std::string`, or going bac
 
 ### 7 · Testing the pieces
 
-Don Quixote, at the puppet show, warns that “to establish a fact clearly there is need of a great deal of proof and confirmation”. That the whole program prints the same as the one in C is a good test, but a coarse one. To test each piece on its own, you have to take them out of `main`, as in chapter 22:
+Don Quixote, at the puppet show, warns that “to establish a fact clearly there is need of a great deal of proof and confirmation”. Having the whole program print the same as the one in C is a good test, but a coarse one. To test each piece on its own, you have to move it out of the file that has `main`, as in chapter 22:
 
 ```text
 projects/words/
@@ -521,7 +521,7 @@ for p, n in count.most_common(10):
 
 ### 8 · Faster than C?
 
-Before starting the show, Master Pedro says, in Latin, “operibus credite et non verbis”: believe the works, and not the words. With performance it's the same (chapter 25). On this computer, the whole program, from beginning to end, compiled with `-O2`, median of 101 runs:
+Before starting the show, Master Pedro says, in Latin, “operibus credite et non verbis”: believe the works, and not the words. With performance it's the same (chapter 25). On the computer the book was written on, the whole program, from beginning to end, compiled with `-O2`, median of 101 runs:
 
 | Program | Time |
 |---|---|
@@ -543,7 +543,7 @@ C++ is about ten times faster than Python, but slower than C. Not because of the
 | Counting | ~13 ms |
 | Sorting the 22,943 | ~3 ms |
 
-The C program did everything in a single pass: as it read each word, it turned it into lowercase, copied it and counted it. The C++ one makes three passes over the text and stores a list of 383,633 views that is only used to go through it once.
+The C program did everything in a single pass: as it read each word, it turned it into lowercase, copied it and counted it. The C++ one makes three passes over the text and stores a list of 383,633 views only to go through it once.
 
 The simple fix is to count while splitting, without the list:
 
@@ -570,7 +570,7 @@ std::vector<Count> count(std::string_view t, long& total) {
 
 Without the list, the program asks for 4.4 MB instead of 21.2, and takes 33.4 ms. With `times.reserve(32768)`, which asks from the start for the buckets for the 22,943 words and saves the table from growing twelve times, 30.5 ms. Almost the same as C.
 
-What's left is the lowercase pass. If you do it inside the same loop, letter by letter, the program goes down to 24.0 ms, below C. But then `count` would both change the text and count, and the code no longer reads straight through. That is Master Pedro's decision: a simple loop that almost matches C, or a more tangled one to gain 20%. In a program that takes three hundredths of a second, simplicity wins.
+What's left is the lowercase pass. If you do it inside the same loop, letter by letter, the program goes down to 24.0 ms, below C. But then `count` would both change the text and count, and the code would no longer read straight through. That is Master Pedro's decision: a simple loop that almost matches C, or a more tangled one to gain 20%. In a program that takes three hundredths of a second, simplicity wins.
 
 ::::{div}
 :class: afondo
@@ -611,7 +611,7 @@ for (const auto& [word, n] : times2) {
 
 `times_in` is the loop from section 8, without the `reserve`, and it returns the table unsorted. When the brace closes, each of the two `jthread`s waits for its thread to finish. The output is the same, and ThreadSanitizer doesn't find any race.
 
-How much do you gain? Counting from the text once it's been read, as in the Rust and Go books: just splitting, without counting, goes down from about 6.5 ms to about 3.3, exactly half. Counting with the table, from about 18 to about 10. But the whole program, from about 26 ms to about 22. Turning into lowercase, joining the two tables and sorting still happen in a single thread, and that's Amdahl's law from chapter 23: whatever isn't shared out sets the limit.
+How much do you gain? Starting the clock once the text has been read, as in the Rust and Go books: just splitting, without counting, goes down from about 6.5 ms to about 3.3, exactly half. Counting with the table goes down from about 18 to about 10. But the whole program only goes from about 26 ms to about 22. Turning into lowercase, joining the two tables and sorting still happen in a single thread, and that's Amdahl's law from chapter 23: whatever isn't divided up sets the limit.
 
 ### 10 · Without a table
 
@@ -633,7 +633,7 @@ std::vector<Count> count(std::vector<std::string_view> all) {
 }
 ```
 
-It gives the same output and asks for memory only 43 times: not one node. But it takes 77.1 ms, twice as long. Sorting 383,633 views costs $O(n \log n)$ comparisons of texts. The table makes $O(n)$ lookups, and almost all of them land in a bucket with a single word. Asking for less memory doesn't always mean going faster.
+It gives the same output and asks for memory only 43 times: not one node. But it takes 77.1 ms, twice as long. Sorting 383,633 views costs $O(n \log n)$ comparisons of texts. The table makes $O(n)$ lookups, and most of them land in a bucket with a single word. Asking for less memory doesn't always mean going faster.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -677,7 +677,7 @@ The last project in the book is the other way around. It reads almost nothing an
 
 ## Exercises
 
-1. **The characters.** How many times do `quijote`, `sancho`, `dulcinea` and `rocinante` (Don Quixote's horse) appear, and what place do they have in the list?
+1. **The characters.** How many times do `quijote`, `sancho`, `dulcinea` and `rocinante` (Don Quixote's horse) appear, and where do they rank in the list?
 
 2. **Without lowercase.** Predict: if you remove the line `lowercase(text);`, how many different words will you get, more or less? Will the order of the first ten change?
 
@@ -703,7 +703,7 @@ The last project in the book is the other way around. It reads almost nothing an
 3. `bienintencionadamente` (“with good intentions”), with 21 letters and 21 bytes. `std::ranges::max(list, {}, [](const Count& c) { return c.word.size(); })` finds it.
 4. No. `std::ranges::partial_sort(list, list.begin() + 10, …)` leaves the first ten sorted and the rest unsorted, and the rest isn't printed.
 5. 11,151, almost half of the different ones: `std::ranges::count_if(list, [](const Count& c) { return c.times == 1; })`. One of them is `trujamán`.
-6. It doesn't compile: *invalid initialization of reference of type 'const std::string&' … from expression of type 'const std::string_view'*. A `string_view` doesn't turn into a `string` on its own, because that would be copying the text. With a `std::string_view` as the parameter, `letter` is good for both without copying anything.
+6. It doesn't compile: *invalid initialization of reference of type 'const std::string&' … from expression of type 'std::string_view'*. A `string_view` doesn't turn into a `string` on its own, because that would be copying the text. With a `std::string_view` as the parameter, `letter` is good for both without copying anything.
 
 ::::{div}
 :class: afondo

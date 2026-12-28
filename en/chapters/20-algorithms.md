@@ -9,19 +9,19 @@ subtitle: The stage manager's cues and the prompter
 
 ## Starting point
 
-During the performance, the stage manager doesn't explain to the crew how to do their job. She says “blackout”, “curtain”, “cue music”, and each order has a name that everyone understands. Nobody describes step by step how to bring down a curtain: you say the word, and the word brings the whole procedure with it.
+During the performance, the stage manager doesn't explain to the crew how to do their job. She says “blackout”, “curtain”, “cue music”, and each cue has a name that everyone understands. Nobody describes step by step how to bring down a curtain: you say the word, and the word brings the whole procedure with it.
 
 Behind the scenery is the prompter. He doesn't hand the actor the full text of the play, photocopied: he whispers the next line just when it's needed, and if the scene is cut short, the lines that were left are never said.
 
-In the previous chapters `std::ranges::sort`, `count_if`, `find` and `transform` have been turning up, each on its own. They're stage manager's orders: one name for each task that is repeated in every program.
+In the previous chapters `std::ranges::sort`, `count_if`, `find` and `transform` have been turning up, each on its own. They're the stage manager's cues: one name for each task that is repeated in every program.
 
 ## The question
 
-Which orders does the library have, how do you tell them what they have to look at, and can they be chained (“the ones with more than two tickets, the first two”) without writing loops or copying the data at each step?
+Which cues does the library have, how do you tell each one what to look at, and can they be chained (“the ones with more than two tickets, the first two”) without writing loops or copying the data at each step?
 
 ## The idea
 
-An **algorithm** from the library is a template function with a name that goes through a range (a `vector`, an `array`, a `string`, a `map`…) and does a task: searching, counting, sorting, transforming, accumulating. They're in `<algorithm>` and `<numeric>`, and with GCC 15 there are 96 in `std::ranges`.
+An **algorithm** from the library is a function template with a name that goes through a range (a `vector`, an `array`, a `string`, a `map`…) and does a task: searching, counting, sorting, transforming, accumulating. They're in `<algorithm>` and `<numeric>`, and with GCC 15 there are 96 in `std::ranges`.
 
 Almost all of them accept two helpers:
 
@@ -80,7 +80,7 @@ You read the three arguments on line 13 like this:
 
 You can sort by a field with the same idea. In a `vector` of four spectators, `std::ranges::sort(hall, std::ranges::greater{}, &Spectator::tickets)` leaves them from most to fewest: Marta 4, Luis 3, Pepe 2 and Ana 1. To sort, `sort` has to move whole spectators from one place to another; to find the largest, it doesn't move anything.
 
-### 2 · Searching in what is sorted
+### 2 · Searching sorted data
 
 The previous chapter left binary search for later: searching in a **sorted** `vector` without looking one by one.
 
@@ -103,7 +103,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/20-algoritmos-2.json","config":{"etiqueta":"lower_bound","idea":"An iterator is a position inside the vector; subtracting the beginning gives the number of the slot.","titulo":"Searching in what is sorted"}}
+{"archivo":"datos/trazas/20-algoritmos-2.json","config":{"etiqueta":"lower_bound","idea":"An iterator is a position inside the vector; subtracting the beginning gives the number of the slot.","titulo":"Searching sorted data"}}
 ```
 
 `lower_bound` returns the first position whose value **isn't less** than the one being looked for. For 20 it's slot 3, where it is. For 21 it's slot 4, where 23 is: it's the place where you'd have to insert 21 for everything to stay in order. Subtracting `rows.begin()`, the position of the first one, turns the position into a slot number. If all you want to know is whether it's there, `std::ranges::binary_search(rows, 21)` gives `false`.
@@ -116,11 +116,11 @@ Internally, `lower_bound` looks at the slot in the middle and rules out the half
 | `find` in a `std::map` (chapter 19) | ~1,400 ns |
 | `std::ranges::lower_bound` in a sorted `vector` | ~180 ns |
 
-The sorted `vector` beats the `map` because its numbers are together in a single block. The condition is that it's **sorted**: with an unsorted `vector`, `lower_bound` compiles all the same and returns anything at all. The compiler checks that there is a `<` (chapter 18), not that the data is in order.
+The sorted `vector` beats the `map` because its numbers are together in a single block. The condition is that it's **sorted**: with an unsorted `vector`, `lower_bound` still compiles and can return any position at all. The compiler checks that there is a `<` (chapter 18), not that the data is in order.
 
 ### 3 · Removing repeats: `unique` doesn't erase
 
-A list of spectators with repeated names, to be left with one of each.
+A list of spectators with repeated names, and you want to keep one of each.
 
 :::{tip} Predict
 After line 9, how many elements does `names` have?
@@ -142,7 +142,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/20-algoritmos-3.json","config":{"etiqueta":"unique","idea":"unique gathers the distinct ones at the beginning but doesn't change the size: the one that erases is erase.","titulo":"Removing repeats: unique doesn't erase"}}
+{"archivo":"datos/trazas/20-algoritmos-3.json","config":{"etiqueta":"unique","idea":"unique gathers the distinct ones at the beginning but doesn't change the size: erase is what does the erasing.","titulo":"Removing repeats: unique doesn't erase"}}
 ```
 
 `unique` removes only repeats that are **next to each other**, and that's why it comes after `sort`. But it doesn't erase: an algorithm receives a range and can't change the size of the container, because it doesn't even know there is a container. What it does is shift the distinct ones toward the beginning and say where they end. After line 9, `names` still has 5 elements: `"Ana"`, `"Luis"`, `"Marta"` and, after them, two leftovers (one is `"Luis"` and the other was left empty when its text was moved). `rest` points to the first leftover, and `erase` really erases them.
@@ -177,7 +177,7 @@ int main() {
 
 The viewer shows the real order of things. The lambda isn't called six times at the start: it's called when the loop asks for an element. It asks about the 1 (no) and about the 4 (yes), and the loop prints 4. It asks about the 2 and about the 5, and the loop prints 5. To move forward, the view still asks about the 3; then `take(2)` sees that it has already given two and the loop ends. The 6 is never looked at, and no new block appears on the heap: nothing has been copied.
 
-That is being **lazy**: not doing the work until someone asks for it, and not doing the work nobody asks for. Some useful views:
+That's what being **lazy** means: not doing the work until someone asks for it, and not doing work nobody asks for. Some useful views:
 
 | View | What it gives |
 |---|---|
@@ -237,7 +237,7 @@ A loop written by hand says **how** something is done. An algorithm says **what*
 ::::{div}
 :class: afondo
 
-### 7 · The algorithms from before: two iterators
+### 7 · The older algorithms: two iterators
 
 Before C++20, algorithms received two iterators instead of a range: `std::sort(v.begin(), v.end())`. They still work, and you'll see them in a lot of code. But nothing requires the two iterators to belong to the same container. `std::find(a.begin(), b.end(), 9)`, with `a` and `b` two different vectors, compiles without a single warning with `-Wall -Wextra`, and goes through memory that doesn't belong to anyone.
 
@@ -250,7 +250,7 @@ const auto where = std::ranges::find(rows(), 12);
 return *where;
 ```
 
-Here `find` doesn't return an iterator, but a `std::ranges::dangling`, an empty type that can't be used for anything. GCC 15 refuses to compile: *no match for 'operator\*' (operand type is 'const std::ranges::dangling')*. It's the dangling reference from chapter 11, stopped at compile time.
+Here `find` doesn't return an iterator, but a `std::ranges::dangling`, an empty type that can't be used for anything. GCC 15 refuses to compile: *no match for 'operator\*' (operand type is 'const std::ranges::dangling')*. It's the dangling reference from chapter 11, caught at compile time.
 
 ### 8 · A view isn't an owner
 
@@ -281,7 +281,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Connections
 
 - **Mathematics.** Chaining views is **composing functions**: `x | f | g` is g(f(x)), written in the order in which it happens, from left to right. And binary search is the **bisection method** used to find the roots of a continuous function: if it's negative at one end and positive at the other, by the intermediate value theorem there is a root in between; you look at the midpoint and rule out the half that doesn't have it. Each step divides the interval by two, and that's why a million slots are reduced to one in log₂ 1,000,000 ≈ 20 steps.
-- **History.** Generic algorithms come from Stepanov's STL (chapter 17). Ranges come from range-v3, a library by Eric Niebler. They went through a proposal in 2014 (N4128) and a technical specification in 2015, and the final version, P0896R4 (“The One Ranges Proposal”), entered the C++20 draft in November 2018. It went in incomplete on purpose: C++20 brought more than a hundred algorithms but only 17 adaptors and views, and `ranges::to` was missing; it arrived in C++23 along with `enumerate`, `zip` and `fold_left`.
+- **History.** Generic algorithms come from Stepanov's STL (chapter 17). Ranges come from range-v3, a library by Eric Niebler. They went through a proposal in 2014 (N4128) and a technical specification, published in 2017, and the final version, P0896R4 (“The One Ranges Proposal”), entered the C++20 draft in November 2018. It went in incomplete on purpose: C++20 brought more than a hundred algorithms but only 17 adaptors and views, and `ranges::to` was missing; it arrived in C++23 along with `enumerate`, `zip` and `fold_left`.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -299,13 +299,13 @@ Everything in this chapter happens **at runtime**: sorting, searching or adding 
 
 1. **The one with the fewest.** With the `array` `hall` from section 1, write the line that finds the spectator with the fewest tickets and prints their name.
 
-2. **Which position?** With `rows{10, 12, 15, 20, 23, 30}`, what do `lower_bound(rows, 5) - rows.begin()` and `lower_bound(rows, 40) - rows.begin()` give? Can you read `*` in the second case?
+2. **Which position?** With `rows{10, 12, 15, 20, 23, 30}`, what do `lower_bound(rows, 5) - rows.begin()` and `lower_bound(rows, 40) - rows.begin()` give? Can you read it with `*` in the second case?
 
 3. **Without sorting.** With `std::vector<int> v{3, 1, 3, 2, 1}`, what does `unique` followed by `erase` leave, without sorting first?
 
 4. **Counting without a loop.** Use an algorithm to find how many numbers in `{1, 4, 2, 5, 3, 6}` are even.
 
-5. **The chain.** Write a `for` over a view that gives twice each of the first three numbers greater than 2 in `{1, 4, 2, 5, 3, 6}`. What does it print?
+5. **The chain.** Write a `for` over a view that doubles the first three numbers greater than 2 in `{1, 4, 2, 5, 3, 6}`. What does it print?
 
 6. **How many questions?** In section 4, with `take(1)` instead of `take(2)`, how many times is `more_than_two` called?
 
@@ -317,7 +317,7 @@ Everything in this chapter happens **at runtime**: sorting, searching or adding 
 
    ```cpp
    const std::vector<int> v{1, 4, 2, 5};
-   const auto view = v | std::views::filter([](int x) { return x > 2; });
+   auto view = v | std::views::filter([](int x) { return x > 2; });
    for (const int n : view) {
        std::println("{}", n);
    }

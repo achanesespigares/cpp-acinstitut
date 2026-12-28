@@ -9,7 +9,7 @@ subtitle: Data with a guard
 
 ## Starting point
 
-In the previous chapter, each actor in the cast had three pieces of data spread over three lists: `names`, `ages` and `roles`. Actor number 7 was position 7 in all three. All it took was to sort one for Leo to end up with Ana's age.
+In the previous chapter, each actor in the cast had three pieces of data spread over three lists: `names`, `ages` and `roles`. Actor number 7 was position 7 in all three. Sort just one of them, and Leo ended up with Ana's age.
 
 In the theater, each actor has **a card**, with their name, their age and their role. It always travels whole.
 
@@ -21,7 +21,7 @@ How do you put several pieces of data together into a single type? And, most imp
 
 ## The idea
 
-A **class** is a type made by you. It puts together data (its **fields**) and the functions that work with it (its **methods**). Each variable of that type is called an **object**.
+A **class** is a type you make yourself. It puts together data (its **fields**) and the functions that work with it (its **methods**). Each variable of that type is called an **object**.
 
 A class can be just a card, open to everyone. But the point of it is something else: it can have a **guard**. The data is hidden (`private`), and it can be touched only through the class's own methods. The methods watch over a rule that always has to hold: the **invariant**. The clerk never sells more tickets than there are seats.
 
@@ -140,21 +140,21 @@ int main() {
 
 There is a lot in a few lines. Piece by piece:
 
-- **`private:`** hides `capacity_` and `sold_`. Outside the class nobody can read them or change them. The final `_` is a custom that lets you spot the fields at a glance.
+- **`private:`** hides `capacity_` and `sold_`. Outside the class nobody can read them or change them. The `_` at the end is a convention that lets you spot the fields at a glance.
 - **`public:`** is what is offered to the public: the window.
-- **The constructor**, `Hall(int capacity)`, has the same name as the class and doesn't return anything. It runs when the object is born. What comes after the colon, `: capacity_{capacity}, sold_{0}`, is the **initializer list**: each field is born with its value already in place.
+- **The constructor**, `Hall(int capacity)`, has the same name as the class and doesn't return anything. It runs when the object is born. What comes after the colon, `: capacity_{capacity}, sold_{0}`, is the **member initializer list**: each field is born with its value already in place.
 - **The methods**, `sell` and `available`, are functions of the class. You call them with a dot, `main_hall.sell(150)`, and they work on that object. In the viewer you'll see it in their frame: they have a variable you haven't written, **`this`**, which points to the hall.
 - **`const`** after `available()` is a promise: this method only looks, it doesn't change anything.
 
 `sell(80)` returns `false`: with 150 sold, 80 more would go past 200. The clerk says no, and the number sold stays at 150. `println` prints a `bool` as `false`. There are 50 left.
 
 :::{important} The invariant
-No method leaves the hall with more tickets sold than its capacity, and there is no other way to touch it from outside. So it can **never** happen. You don't need to check it all over the program: checking it in one place, inside the class, is enough.
+No method leaves the hall with more tickets sold than its capacity, and there is no other way to touch it from outside. So it can **never** happen. You don't need to check it all over the program: checking it in one place, inside the class, is enough. In this one there is still a small gap: you'll close it in exercise 3.
 :::
 
 ### 4 · Skipping the window
 
-And if someone tries to change the tickets sold without going through the box office?
+What if someone tries to change the number of tickets sold without going through the box office?
 
 ```cpp
 #include <print>
@@ -230,13 +230,13 @@ int main() {
 {"archivo":"datos/trazas/06-clases-4.json","config":{"etiqueta":"does not compile","idea":"A hall, without saying how many seats it has.","titulo":"A hall with no capacity"}}
 ```
 
-No function matches `Hall()`, with nothing. The compiler shows the three ways it knows of creating a `Hall`, and all three ask for an argument. The first is your constructor. The other two it has written all by itself, without being asked: making a hall by **copying** another one, and making it by **taking away** what another one has. They're the subject of chapters 8 and 9.
+No function matches `Hall()`, with nothing in the parentheses. The compiler shows the three ways it knows of creating a `Hall`, and all three ask for an argument. The first is your constructor. The compiler wrote the other two all by itself, without being asked: one makes a hall by **copying** another one, and the other by **taking** what another one has. They're the subject of chapters 8 and 9.
 
 This is the other half of the guard. `private` prevents an object from being spoiled **later**; the constructor prevents it from being born spoiled. Between the two of them, the invariant holds for the object's whole life.
 
 ### 6 · A read-only hall
 
-A `const` object is a statue, as in chapter 2. Which methods can you ask of it?
+A `const` object is a statue, as in chapter 2. Which methods can you call on it?
 
 ```cpp
 #include <print>
@@ -275,7 +275,7 @@ int main() {
 
 `studio.available()` is allowed, because `available` promised with its `const` that it doesn't change anything. `studio.sell(10)` isn't: the object is `const` and `sell` hasn't made that promise. That's why you should put `const` on every method that only looks. Without it, `available()` couldn't be used either with a `const` hall, or with one received by `const &`.
 
-`struct` and `class` are almost the same thing. The only difference: in a `struct`, whatever isn't marked is public; in a `class`, private. The custom is to use `struct` for cards with no rules, like `Actor`, and `class` when there is an invariant to keep.
+`struct` and `class` are almost the same thing. The only difference: in a `struct`, whatever isn't marked is public; in a `class`, private. The convention is to use `struct` for cards with no rules, like `Actor`, and `class` when there is an invariant to keep.
 
 ::::{div}
 :class: afondo
@@ -317,7 +317,7 @@ The processor reads an `int` faster if it starts at an address that is a **multi
 
 ### 8 · A hall that makes itself
 
-A function that announces how many seats are left in a hall. And someone calls it with a number:
+Here's a function that announces how many seats are left in a hall. And someone calls it with a number:
 
 ```cpp
 #include <print>
@@ -356,7 +356,7 @@ int main() {
 {"archivo":"datos/trazas/06-clases-7.json","config":{"etiqueta":"surprise","idea":"announce asks for a Hall and receives a 200. Watch what is born before the call.","titulo":"A hall nobody asked for"}}
 ```
 
-It compiles and prints `200 seats left`. `announce` asked for a `Hall`, it has been given an `int`, and the compiler has found a way to convert it: the constructor `Hall(int)`. So it **creates a temporary hall** with 200 seats, passes it, and the hall dies at the end of the line.
+It compiles and prints `200 seats left`. `announce` asked for a `Hall`, it was given an `int`, and the compiler found a way to convert it: the constructor `Hall(int)`. So it **creates a temporary hall** with 200 seats, passes it, and the hall dies at the end of the line.
 
 A constructor with a single parameter is also, without saying so, a way to convert. Sometimes that's what you want. Not here: a 200 is not a hall.
 
@@ -411,7 +411,7 @@ With `explicit`, the constructor is used only when you write it: `announce(Hall{
 | Putting data together | `struct` | `struct` or `class` | `struct` |
 | Hiding it | You can't: everything is visible | `private`, and the compiler checks it | Private by default outside the module; `pub` opens it |
 | Functions of the type | Separate functions that receive a pointer | Methods, with `this` | Methods in an `impl`, with `self` |
-| Always being born right | Nothing requires it | The constructor | A `new` function, by custom |
+| Always being born right | Nothing requires it | The constructor | A `new` function, by convention |
 | Gaps of padding | Yes | Yes | The compiler can reorder the fields |
 
 Checked with GCC 15.2 and Rust 1.97.
@@ -419,7 +419,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** An invariant is a mathematician's idea. A `Hall` isn't just any pair of numbers (capacity, sold): it's a pair with 0 ≤ sold ≤ capacity. A fraction isn't just any pair (p, q): q ≠ 0, and if you want a single way of writing each number, p and q with no common divisors. A class with a guard is how you make a program able to build only the elements of that **subset**. You have it in exercise 8.
+- **Mathematics.** An invariant is a mathematician's idea. A `Hall` isn't just any pair of numbers (capacity, sold): it's a pair with 0 ≤ sold ≤ capacity. A fraction isn't just any pair (p, q): q ≠ 0, and if you want a single way of writing each number, p and q with no common divisors. A class with a guard is how you make sure a program can build only the elements of that **subset**. You'll do it in exercise 8.
 - **History.** C++ started out this way. In 1979, Bjarne Stroustrup, who had just arrived at Bell Labs, set about adding to C the classes of the language Simula, and called it *C with Classes*. The name C++, which reads “C, plus one”, was suggested by a colleague of his, Rick Mascitti, and was used for the first time in December 1983.
 
 ```{anywidget} ../widgets/hilo.mjs
@@ -441,7 +441,7 @@ When the hall closes, it has to turn off the lights and hand back the keys. If e
 
 2. **Where is the error?** With the `Hall` from section 3, which of these lines don't compile, and why? (a) `Hall s{100};` (b) `s.available();` (c) `s.capacity_;` (d) `Hall t;` (e) `const Hall u{50}; u.sell(1);`
 
-3. **Refunding tickets.** Add to `Hall` a method `bool refund(int n)` that takes tickets back without breaking the invariant. What does it have to check?
+3. **Refunding tickets.** Add to `Hall` a method `bool refund(int n)` that takes tickets back without breaking the invariant. What does it have to check? And what has `sell` forgotten to check?
 
 4. **Full?** Add a method `bool full() const`. Why does it have `const`?
 
@@ -451,7 +451,7 @@ When the hall closes, it has to turn off the lights and hand back the keys. If e
 
 ::::{div}
 :class: afondo
-7. **Conversions.** With the `Hall` without `explicit`, does `Hall s = 300;` compile? And with `explicit`? And `Hall s{300};` in the two cases?
+7. **Conversions.** With the `Hall` without `explicit`, does `Hall s = 300;` compile? And with `explicit`? And `Hall s{300};` in both cases?
 
 8. **Fractions with a guard.** Write a class `Fraction` with a constructor `Fraction(int p, int q)` that stores the fraction simplified and with a positive denominator, so that 6/−8 becomes −3/4. Use `std::gcd`, from `<numeric>`. Add a method `void print() const`.
 ::::
@@ -471,12 +471,12 @@ When the hall closes, it has to turn off the lights and hand back the keys. If e
    std::println("{}, day {}: {} euros", f.play, f.day, f.price);
    ```
 
-2. (a) and (b) compile. Not (c): `capacity_` is private. Not (d): there is no constructor without arguments. Not (e): `u` is `const` and `sell` isn't.
-3. It has to check that no more tickets are refunded than were sold, so that `sold_` doesn't go below 0:
+2. (a) and (b) compile. (c) doesn't: `capacity_` is private. (d) doesn't: there is no constructor without arguments. (e) doesn't: `u` is `const` and `sell` isn't.
+3. It has to check that no more tickets are refunded than were sold, so that `sold_` doesn't go below 0, and that `n` isn't negative. That last check is the one `sell` has forgotten: with `sell(-5)`, there would be more seats available than the capacity. You fix it the same way, with `n < 0 ||`:
 
    ```text
    bool refund(int n) {
-       if (n > sold_) {
+       if (n < 0 || n > sold_) {
            return false;
        }
        sold_ -= n;

@@ -129,7 +129,7 @@ int main() {
 
 The compiler doesn't complain. In C++ there can be two functions with the same name and different parameters (the overloading of chapter 4). So `hall.cpp` calmly defines **another** function, `seats(int, long)`, and `main.cpp` still uses the `seats(int, int)` that the header promises. The one that complains is the linker: *undefined reference to 'seats(int, int)'*. The cue is in one notebook and nobody has written it in the other.
 
-The linker's errors have no line number. The linker doesn't read code, but objects, and all it says is which file uses what is missing (`main.cpp`) and what is missing.
+Unless you compile with `-g`, the linker's errors have no line number. The linker doesn't read code, but objects, and all it says is which file uses what is missing (`main.cpp`) and what is missing.
 
 ### 3 · One definition per program
 
@@ -182,7 +182,7 @@ Functions defined **inside** a class and `constexpr` functions are `inline` with
 
 ### 4 · A class in two files
 
-The normal thing in a real program: the class is declared in the header, with its fields and the signatures of its methods, and the bodies go in the `.cpp`. Next to it, in the header, a template from chapter 17.
+The usual setup in a real program: the class is declared in the header, with its fields and the signatures of its methods, and the bodies go in the `.cpp`. Next to it, in the header, a template from chapter 17.
 
 :::{tip} Predict
 `larger` is in `hall.h`. Which file will the arrow be in when it runs?
@@ -236,18 +236,18 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/22-cabeceras-4.json","config":{"etiqueta":"class in several files","idea":"The methods run in hall.cpp; larger<int>, in the header, because the compiler wrote it for main.cpp.","titulo":"A class in two files"}}
+{"archivo":"datos/trazas/22-cabeceras-4.json","config":{"etiqueta":"class in several files","idea":"The methods run in hall.cpp; larger<int> runs in the header, because the compiler wrote it for main.cpp.","titulo":"A class in two files"}}
 ```
 
 In the `.cpp`, each method has the name of its class in front: `Hall::capacity`. That way the compiler knows it's `Hall`'s `capacity` and not a separate function.
 
-The arrow goes through all three files. The constructors and `capacity` run in `hall.cpp`. `larger<int>` runs in `hall.h`, because the whole template is there. It's the promise from chapter 17: to write `larger<int>`, the compiler needs the body of the template **in the file that uses it**, `main.cpp`. If the body were in a separate `.cpp`, the compiler of `main.cpp` couldn't write the copy for `int`, and the linker would say *undefined reference to 'int larger<int>(int const&, int const&)'*. `nm -C main.o` confirms it: `larger<int>` is in `main.cpp`'s object, not in `hall.cpp`'s, marked with `W` (*weak*): a copy that the linker can throw away if it finds another one just like it.
+The arrow goes through all three files. The constructors and `capacity` run in `hall.cpp`. `larger<int>` runs in `hall.h`, because the whole template is there. It's the promise from chapter 17: to write `larger<int>`, the compiler needs the body of the template **in the file that uses it**, `main.cpp`. If the body were in a separate `.cpp`, when compiling `main.cpp` the compiler couldn't write the copy for `int`, and the linker would say *undefined reference to 'int larger<int>(int const&, int const&)'*. `nm -C main.o` confirms it: `larger<int>` is in `main.cpp`'s object, not in `hall.cpp`'s, marked with `W` (*weak*): a copy that the linker can throw away if it finds another one just like it.
 
 ### 5 · Modules: C++20
 
-Headers have three underlying problems. They're copied text, so `<print>` is read again in every `.cpp`. Everything in a header is in view of whoever includes it, including what was meant only for internal use. And a macro, or an `#include` in a different order, can change what the code means.
+Headers have three underlying problems. They're copied text, so `<print>` is read again in every `.cpp`. Everything in a header is visible to any file that includes it, even what was meant only for internal use. And a macro, or an `#include` in a different order, can change what the code means.
 
-C++20's **modules** replace copying and pasting with **importing**. A module is compiled just once into an intermediate file, and whoever imports it receives only what the module **exports**:
+C++20's **modules** replace copying and pasting with **importing**. A module is compiled just once into an intermediate file, and any file that imports it receives only what the module **exports**:
 
 ```cpp
 // hall.cppm
@@ -285,7 +285,7 @@ Room for 240
 
 The compiled modules are left in `gcm.cache/` (`std.gcm`, `hall.gcm`). From `main`, `secret()` doesn't exist: *'secret' was not declared in this scope*. There's no way to see it unless `hall` exports it.
 
-Modules work, but the **order** matters: `hall` has to be compiled before whoever imports it. With two files you do it by hand; with two hundred you need a tool that reads the `import` lines and decides the order. That's why, in 2026, a good deal of code still uses headers, and the two systems live side by side.
+Modules work, but the **order** matters: `hall` has to be compiled before any file that imports it. With two files you do it by hand; with two hundred you need a tool that reads the `import` lines and decides the order. That's why, in 2026, a good deal of code still uses headers, and the two systems live side by side.
 
 ### 6 · CMake: who compiles what
 
@@ -319,18 +319,18 @@ The valuable part comes afterward. If only `main.cpp` is touched, the next build
 ::::{div}
 :class: afondo
 
-### 7 · Decorated names
+### 7 · Mangled names
 
-If in C++ there can be two `seats` with different parameters, how does the linker, which sees only names, tell them apart? Because the compiler doesn't use `seats` as the name: it **decorates** it with the types of the parameters. `nm` without `-C` shows it:
+If in C++ there can be two `seats` with different parameters, how does the linker, which sees only names, tell them apart? Because the compiler doesn't use `seats` as the name: it **mangles** it (*name mangling*), adding the types of the parameters. `nm` without `-C` shows it:
 
 | Function | Name in the object |
 |---|---|
 | `seats(int, int)` | `_Z5seatsii` |
 | `seats(int, long)` | `_Z5seatsil` |
 
-`_Z` marks a C++ name, `5` is the length of `seats`, and `ii` or `il` are the parameters (`i` for `int`, `l` for `long`). `c++filt` undoes the decoration. That's why the linker detects the error in section 2: it looks for `_Z5seatsii` and finds only `_Z5seatsil`. In an ordinary function, the return type is **not** part of the name, and that's why two functions that differ only in what they return can't live together.
+`_Z` marks a C++ name, `5` is the length of `seats`, and `ii` or `il` are the parameters (`i` for `int`, `l` for `long`). `c++filt` undoes the mangling. That's why the linker detects the error in section 2: it looks for `_Z5seatsii` and finds only `_Z5seatsil`. In an ordinary function, the return type is **not** part of the name, and that's why two functions that differ only in what they return can't live together.
 
-C doesn't decorate: its function is called `seats` in the object. For a C program to be able to call a C++ function, the function is declared `extern "C"`, and `nm` shows it as `seats`, with no decoration (and unable to be overloaded).
+C doesn't mangle names: its function is called `seats` in the object. For a C program to be able to call a C++ function, the function is declared `extern "C"`, and `nm` shows it as `seats`, unmangled (and it can't be overloaded).
 
 ### 8 · What doesn't leave the file
 
@@ -372,7 +372,7 @@ Checked with GCC 15.2, CMake 3.28 and Rust 1.97.
 {"hilos":[
 {"libro":"c","ruta":"/chapters/executable","texto":"In C, the same stages: preprocess, compile each file and link, with the objects and their symbol tables."},
 {"libro":"rust","ruta":"/capitulos/modulos","texto":"In Rust there are no headers: `mod` and `pub` say what is divided among files and what can be seen from outside."},
-{"libro":"haskell","ruta":"/capitulos/modulos","texto":"In Haskell, each module says at its head what it exports, and whoever uses it imports it by name."}
+{"libro":"haskell","ruta":"/capitulos/modulos","texto":"In Haskell, each module says at the top what it exports, and whoever uses it imports it by name."}
 ]}
 ```
 
@@ -415,7 +415,7 @@ The program can now be divided among many files and many people. But when it run
 3. With `inline int seats(…) { … }` in `hall.h`. Or with `int seats(int rows, int per_row);` in `hall.h` and the body in a `hall.cpp`, which is compiled along with the others.
 4. `T` in `hall.o` (it defines it) and `U` in `main.o` (it needs it). Without `hall.o`, the `U` would be left without a partner: *undefined reference to 'seats(int, int)'*.
 5. Because templates have the same exception as `inline`. Each `.cpp` that uses `larger<int>` writes its own copy (`nm` marks it with `W`), and the linker keeps one.
-6. `add_library(theater hall.cpp box_office.cpp)`, `add_executable(evening main.cpp)` and `target_link_libraries(evening PRIVATE theater)`, after `cmake_minimum_required`, `project` and `set(CMAKE_CXX_STANDARD 23)`.
+6. `add_library(theater hall.cpp box_office.cpp)`, `add_executable(program main.cpp)` and `target_link_libraries(program PRIVATE theater)`, after `cmake_minimum_required`, `project` and `set(CMAKE_CXX_STANDARD 23)`.
 
 ::::{div}
 :class: afondo

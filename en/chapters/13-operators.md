@@ -9,9 +9,9 @@ subtitle: The language of the play
 
 ## Starting point
 
-In the theater, light mixes. A spotlight with a red filter and another with a green filter, pointed at the same spot, give **yellow**. Add the blue on top, and you get white. The lighting technician doesn't say “mix the first one with the second one”: they say “red **plus** green”.
+In the theater, light mixes. A spotlight with a red filter and another with a green filter, pointed at the same spot, give **yellow**. Add blue on top, and you get white. The lighting technician doesn't say “mix the first one with the second one”: they say “red **plus** green”.
 
-`5 + 3`, `"Ana" + " Ruiz"`, `a == b`: the types of the language and of the library speak in symbols. A class of your own, such as a `Color`, doesn't: so far you'd have to write `mix(red, green)` or `equal(a, b)`.
+`5 + 3`, `std::string{"Ana"} + " Ruiz"`, `a == b`: the types of the language and of the library speak in symbols. A class of your own, such as a `Color`, doesn't: so far you'd have to write `mix(red, green)` or `equal(a, b)`.
 
 ## The question
 
@@ -21,13 +21,13 @@ Can a class of your own speak the same language as the built-in types, with `+`,
 
 An operator is a function with a special name: `a + b` is another way of writing `operator+(a, b)`. If you write a function called `operator+` that receives two `Color`s, `red + green` calls it. The same goes for almost all the symbols: `operator==`, `operator<`, `operator+=`, `operator[]`…
 
-The only real rule is common sense: **an operator should do what its symbol promises**. `+` adds or joins, `==` compares, `<` sorts. If `+` deleted a file, the program would compile and nobody would understand it.
+The only real rule is common sense: **an operator should do what its symbol promises**. `+` adds or joins, `==` compares, `<` orders. If `+` deleted a file, the program would compile and nobody would understand it.
 
 ## Building it
 
 ### 1 · Red plus green
 
-A color of light is a card with three intensities, from 0 to 255. Adding two lights is adding each intensity, without going past 255:
+A color of light is a card with three intensities, from 0 to 255. Adding two lights means adding each intensity, without going past 255:
 
 :::{tip} Predict
 Without the function `operator+`, would `red + green` compile? And what is the value of `yellow` with it?
@@ -67,7 +67,7 @@ int main() {
 
 Two design decisions:
 
-- The parameters go by `const Color&`, as always when you read something that isn't small (chapter 5), and the function returns a new `Color`: `red` and `green` don't change, just as `5 + 3` doesn't change the 5.
+- The parameters are passed by `const Color&`, as usual when you read something that isn't small (chapter 5), and the function returns a new `Color`: `red` and `green` don't change, just as `5 + 3` doesn't change the 5.
 - It's a **free function**, outside the class. That way it treats both operands alike, and it reads as what it is: an operation between two colors.
 
 `std::min(…, 255)` is saturation: a spotlight can't give more than the maximum. With it, `Color{200, 0, 0} + Color{100, 50, 0}` gives `{255, 50, 0}`.
@@ -77,7 +77,7 @@ Two design decisions:
 `==` doesn't come built in either: comparing two `Color`s is an error, *no match for 'operator=='*. Since C++20, to compare field by field, all you have to do is ask:
 
 :::{tip} Predict
-`<=>` sorts field by field, starting with the first one. Is `red < green`?
+`<=>` compares field by field, starting with the first one. Is `red < green`?
 :::
 
 ```cpp
@@ -112,13 +112,13 @@ int main() {
 - `==` compares `red` with `red`, `green` with `green` and `blue` with `blue`. You don't need to write `!=`: the compiler rewrites it as `!(a == b)`.
 - `<=>`, the **three-way comparison** (because of its shape, the “spaceship” operator), says in one go whether a color is less than, equal to or greater than another. The compiler uses it to write `<`, `<=`, `>` and `>=`.
 
-The order is that of the dictionary: first it looks at `red`, and only if there is a tie, at `green`. That's why `red < green` is `false`: 255 is not less than 0. It's an arbitrary order for a color, but it's useful for something specific: storing colors in a `std::set` or sorting a palette.
+It's dictionary order: first it looks at `red`, and only if there is a tie does it look at `green`. That's why `red < green` is `false`: 255 is not less than 0. It's an arbitrary order for a color, but it's useful for something specific: storing colors in a `std::set` or sorting a palette.
 
 `{{` in the text of `println` prints a brace: a single `{` would open a placeholder for a value.
 
 ### 3 · Teaching `println` to print it
 
-`std::println("{}", yellow)` doesn't compile without help either. The error is long, but the first line says it all: *std::formatter must be specialized for each type being formatted*. `println` looks for a `std::formatter<Color>`, a small class that knows how to print a `Color`, and you have to give it one:
+`std::println("{}", yellow)` doesn't compile without help either. The output is long, but the first error says it all: *std::formatter must be specialized for each type being formatted*. `println` looks for a `std::formatter<Color>`, a small class that knows how to print a `Color`, and you have to give it one:
 
 ```cpp
 #include <format>
@@ -160,7 +160,7 @@ The viewer shows it: `println` knows nothing about colors, but when it reaches t
 
 ### 4 · `+=` and `+`, as a pair
 
-`a += b` changes `a`; `a + b` makes a new one. The usual thing is to write `+=` first, which is a method because it changes the object, and to get `+` out of it:
+`a += b` changes `a`; `a + b` makes a new object. The usual approach is to write `+=` first, as a method because it changes the object, and to build `+` on top of it:
 
 ```cpp
 #include <algorithm>
@@ -199,17 +199,17 @@ int main() {
 ```
 
 - `operator+=` returns `*this`, the object itself, by reference: that way `a += b += c` works as it does with `int`. `*this` is the object that `this` points to (chapter 6).
-- `operator+` receives `a` **by value**: it's a copy (chapter 8), it changes it with `+=` and returns it. `scene` isn't touched, and the saturation is written only once.
+- `operator+` receives `a` **by value**: `a` is a copy (chapter 8), and the function changes it with `+=` and returns it. `scene` isn't touched, and the saturation is written only once.
 
-### 5 · What you'd better not do
+### 5 · What's best avoided
 
-Almost everything can be redefined, but not everything should be:
+Almost every operator can be overloaded, but not all of them should be:
 
-- `&&` and `||` lose their **short circuit** when they're redefined: the real one doesn't evaluate the second side if the first one already decides (in `x != 0 && 10 / x > 1`, the division is never done if `x` is 0); one of your own is an ordinary function and always evaluates both.
-- The comma `,` and the address `&` can be redefined, and almost nobody should.
-- You can't invent new symbols (there is no `**`) or change the precedence: `a + b * c` multiplies first, whether it's `int` or `Color`.
+- `&&` and `||` lose their **short circuit** when they're overloaded: the real one doesn't evaluate the second side if the first one already decides (in `x != 0 && 10 / x > 1`, the division is never done if `x` is 0); one of your own is an ordinary function and always evaluates both.
+- The comma `,` and the address-of operator `&` can be overloaded, but you should almost never do it.
+- You can't invent new symbols (there is no `**`) or change the precedence: `a + b * c` multiplies first, whether they're `int`s or `Color`s.
 
-And one rule for the ones you do write: they should respect the symbol's properties. If `a + b` exists, people expect `b + a` to give the same thing, and `a + b + c` not to depend on where you put the parentheses. The sum of colors with saturation satisfies both.
+And one rule for the ones you do write: they should respect the symbol's properties. If `a + b` is a sum, people expect `b + a` to give the same thing, and `a + b + c` not to depend on where you put the parentheses. The sum of colors with saturation satisfies both.
 
 ::::{div}
 :class: afondo
@@ -272,18 +272,18 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Connections
 
 - **Physics.** The sum of colors in this chapter is the **additive mixing** of light: red, green and blue add up to white, and they're the colors of the pixels in any screen. James Clerk Maxwell used it in 1861 to project the first color photograph, a tartan ribbon photographed three times, with a red, a green and a blue filter. Paint is a different operator: with pigments, the mixing is **subtractive**, and yellow with blue gives green.
-- **Mathematics.** The `+` of numbers, that of vectors, that of matrices and that of functions are different operations with the same symbol, and we accept it because they all have the same properties: associative, commutative, an identity element. It's the rule in section 5: reusing the symbol is a contract. The three-way comparison has its own history too: Herb Sutter proposed it in 2017, under the name “consistent comparison”, and it entered C++20.
+- **Mathematics.** The `+` of numbers, the `+` of vectors, the `+` of matrices and the `+` of functions are different operations with the same symbol, and we accept it because they all have the same properties: they're associative and commutative, and they have an identity element. It's the rule in section 5: reusing the symbol is a contract. The three-way comparison has its own history too: Herb Sutter proposed it in 2017, under the name “consistent comparison”, and it entered C++20.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, adding is implementing the `Add` trait, and printing with `println!` is implementing `Display`."},
+{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, adding means implementing the `Add` trait, and printing with `println!` means implementing `Display`."},
 {"libro":"python","ruta":"/chapters/classes-in-depth","texto":"In Python, `==` is `__eq__` and the way an object prints itself is `__repr__`: the methods with double underscores."}
 ]}
 ```
 
 ## What is still missing
 
-So far, when something may be missing, we've used a special value: `nullptr` for the pointer that doesn't point to anything, `-1` for “not found”, a `Color{0, 0, 0}` for “no color”… But black is a real color, and a `-1` can be added without anyone noticing. Is there a way to say “there may be nothing here” that the compiler understands and that makes you look before you use it?
+So far, when something may be missing, we've used a special value: `nullptr` for the pointer that doesn't point to anything, `-1` for “not found”, a `Color{0, 0, 0}` for “no color”… But black is a real color, and a `-1` can slip into a sum without anyone noticing. Is there a way to say “there may be nothing here” that the compiler understands and that makes you look before you use it?
 
 ## Exercises
 
@@ -310,10 +310,10 @@ So far, when something may be missing, we've used a special value: `nullptr` for
 
 1. (a) `operator+(red, green)`. (b) `scene.operator+=(blue)`. (c) `a.operator==(b)`, written by the compiler. (d) `!(a == b)`: the compiler rewrites it. (e) `std::formatter<Color>::format`, called from `println`.
 2. `{255, 255, 0}` and `{0, 0, 0}`. The identity is black, `{0, 0, 0}`: adding it changes nothing.
-3. Commutative, yes: `std::min(x + y, 255)` is the same as `std::min(y + x, 255)`. Associative, too, because the intensities are never negative: both ways give `std::min(x + y + z, 255)` for each intensity.
-4. `{0, 0, 255}`, `{0, 255, 0}`, `{0, 255, 255}`, `{255, 0, 0}`: red decides first; with red tied at 0, green; and with green tied, blue.
+3. It's commutative: `std::min(x + y, 255)` is the same as `std::min(y + x, 255)`. It's associative too, because the intensities are never negative: both ways give `std::min(x + y + z, 255)` for each intensity.
+4. `{0, 0, 255}`, `{0, 255, 0}`, `{0, 255, 255}`, `{255, 0, 0}`: red decides first; if red ties at 0, green decides; and if green ties too, blue decides.
 5. `Color operator-(const Color& a, const Color& b)` with `std::max(a.red - b.red, 0)` in each intensity. It isn't commutative. Whether it should exist is debatable: “taking light away” makes sense with filters, but if its meaning isn't obvious, a function with a name, such as `filter`, is easier to understand.
-6. `*` promises a multiplication, with its properties (for example, that multiplying by the identity changes nothing, or that it distributes over `+`). “The brighter one” has none of them: a function `brighter(a, b)` says what it does.
+6. `*` promises a multiplication, with its properties (for example, that multiplying by zero gives zero, or that it distributes over `+`). “The brighter one” has neither: a function `brighter(a, b)` says what it does.
 
 ::::{div}
 :class: afondo

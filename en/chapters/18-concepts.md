@@ -9,13 +9,13 @@ subtitle: The requirements of the casting call
 
 ## Starting point
 
-A casting call says what you need **before** the audition: “wanted, an actress who sings and can ride a horse”. Anyone who can't sing doesn't get past the door. It would be absurd to find out in the middle of the second act, in front of the audience, when the character bursts into song.
+A casting call says what you need **before** the audition: “wanted: an actress who can sing and ride a horse”. Anyone who can't sing doesn't get past the door. It would be absurd to find out in the middle of the second act, in front of the audience, when the character bursts into song.
 
 That's what happened with the `Color` in the previous chapter. The blank role, `larger`, didn't say what it asked for. The compiler wrote the copy for `Color`, worked its way through it and ran into the problem on line 5, inside the template, in the middle of the performance: there was no `a < b`. With templates from the library, that late discovery fills whole screens.
 
 ## The question
 
-Can you write at the head of a template what it asks of the type, so that the compiler checks it **at the door**, at the call, and says clearly what is missing?
+Can you write at the top of a template what it asks of the type, so that the compiler can check it **at the door**, at the call, and says clearly what is missing?
 
 ## The idea
 
@@ -26,13 +26,13 @@ template <std::totally_ordered T>
 T larger(const T& a, const T& b);
 ```
 
-Now the role says what it asks for. Before writing any copy, the compiler checks whether the type satisfies it. If it doesn't, the error shows up at the call and says which requirement has failed. Concepts have been in the language since C++20, and the library brings many ready-made ones in `<concepts>`.
+Now the role says what it asks for. Before writing any copy, the compiler checks whether the type satisfies it. If it doesn't, the error shows up at the call and says which requirement has failed. Concepts have been in the language since C++20, and the library comes with many ready-made ones in `<concepts>`.
 
 A concept is a question that is answered at compile time: `std::totally_ordered<int>` is `true`, and `std::totally_ordered<Color>`, `false`.
 
 ## Building it
 
-### 1 · The requirement at the head
+### 1 · The requirement at the top
 
 The same `larger` as in the previous chapter, with a concept from the library in place of `typename`, and the same `Color` with no comparisons:
 
@@ -67,7 +67,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/18-conceptos-1.json","config":{"etiqueta":"concept","idea":"The error shows up on line 21, at the call: Color doesn't get past the door.","titulo":"The requirement at the head"}}
+{"archivo":"datos/trazas/18-conceptos-1.json","config":{"etiqueta":"concept","idea":"The error shows up on line 21, at the call: Color doesn't get past the door.","titulo":"The requirement at the top"}}
 ```
 
 The error is now at the **call**, line 21, and it says two things:
@@ -75,7 +75,7 @@ The error is now at the **call**, line 21, and it says two things:
 - *no matching function for call to 'larger(const Color&, const Color&)'*: there is no `larger` that accepts a `Color`.
 - *constraints not satisfied*: the reason. `larger` asks for `totally_ordered`, and `Color` doesn't satisfy it.
 
-The notes that follow point to line 5, but no longer to the `a < b` in the body: they point to the header of `larger`, the candidate that has been left out. After that, GCC adds a list of notes that go down to the bottom of the concept. There a surprise is waiting: the first expression that fails isn't `a < b`, but `a == b`. `std::totally_ordered` asks for more than `<`: it asks for all six comparison operators (`<`, `>`, `<=`, `>=`, `==` and `!=`), because that's how a total order is defined in mathematics. By reading the concept at the head you know exactly what you have to give `Color`.
+The notes that follow point to line 5, but no longer to the `a < b` in the body: they point to the header of `larger`, the candidate that has been left out. After that, GCC adds a list of notes that go down to the bottom of the concept. There a surprise is waiting: the first expression that fails isn't `a < b`, but `a == b`. `std::totally_ordered` asks for more than `<`: it asks for all six comparison operators (`<`, `>`, `<=`, `>=`, `==` and `!=`), and they all have to agree on one total order. By reading the concept at the top you know exactly what you have to give `Color`.
 
 ### 2 · A concept of your own
 
@@ -122,7 +122,7 @@ You read it like this:
 - `requires(const T& a, const T& b) { … }` imagines two values of type `T`, `a` and `b`, without creating them, and lists what you have to be able to write with them.
 - `{ a < b } -> std::convertible_to<bool>;` asks for `a < b` to compile and for what it gives to be usable as a `bool`.
 
-Now the error's note points to our line 6: *the required expression '(a < b)' is invalid*. It's the message from chapter 17, but at the head of the role, not in the second act.
+Now the error's note points to our line 6: *the required expression '(a < b)' is invalid*. It's the message from chapter 17, but at the top of the role, not in the second act.
 
 ### 3 · Meeting the requirement
 
@@ -257,7 +257,7 @@ The concept checks only the **syntax**: that the expressions can be written. Wha
 | | C | C++ | Rust |
 |---|---|---|---|
 | Saying what is asked of the type | — | `template <Orderable T>` | `fn larger<T: PartialOrd>` |
-| Is it compulsory? | — | No: `typename` asks for nothing | Yes: without the bound, you can't use `<` |
+| Is it required? | — | No: `typename` asks for nothing | Yes: without the bound, you can't use `<` |
 | Requirements of your own | — | `concept`, with `requires` | A `trait` of your own |
 | Does the type declare it? | — | No: it's enough for the expressions to work | Yes: `impl PartialOrd for Color` |
 
@@ -266,12 +266,12 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** A concept is the list of **hypotheses** of a theorem. “Let (G, ·) be a group” asks for four things: a closed operation, associative, with an identity and with inverses. Whoever wants to use the theorem has to check them first, not halfway through the proof. The difference is that the compiler checks only that the operations exist, not that they satisfy the axioms: it can see that there is a `<`, but not that it's transitive. That's why `NaN` gets past the door and spoils the order from within.
-- **History.** The word comes from Stepanov: in the nineties the STL's documentation already described the “concepts” that each algorithm asked of its types, but in prose, without the compiler reading them. The committee voted to put concepts into the language in September 2008, and in July 2009, at the Frankfurt meeting, it took them out again: the design was too complex to finish in time. Stroustrup, one of its authors, told the story without beating about the bush. A much simpler version, “Concepts Lite”, started over from scratch and finally arrived in C++20, more than eleven years after the first vote.
+- **Mathematics.** A concept is the list of **hypotheses** of a theorem. “Let (G, ·) be a group” asks for four things: an operation that is closed, that is associative, that has an identity and that has inverses. Whoever wants to use the theorem has to check them first, not halfway through the proof. The difference is that the compiler checks only that the operations exist, not that they satisfy the axioms: it can see that there is a `<`, but not that it's transitive. That's why `NaN` gets past the door and spoils the order from within.
+- **History.** The word comes from Stepanov: in the nineties the STL's documentation already described the “concepts” that each algorithm asked of its types, but in prose, without the compiler reading them. The committee voted to put concepts into the language in September 2008, and in July 2009, at the Frankfurt meeting, it took them out again: the design was too complex to finish in time. Stroustrup, one of its authors, told the story without beating around the bush. A much simpler version, “Concepts Lite”, started over from scratch and finally arrived in C++20, more than eleven years after the first vote.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, the bounds `T: PartialOrd` are compulsory: without them, the body of the function can't use `<`."},
+{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, the bounds `T: PartialOrd` are required: without them, the body of the function can't use `<`."},
 {"libro":"haskell","ruta":"/capitulos/clases","texto":"In Haskell, `Ord a =>` is the requirement, and a type satisfies it by declaring it with an instance."},
 {"libro":"go","ruta":"/capitulos/genericos","texto":"In Go, constraints are interfaces: `cmp.Ordered` is almost C++'s `totally_ordered`."}
 ]}
@@ -314,5 +314,5 @@ So far everything has been stored in a `vector`. But a `vector` is a bad idea fo
 ::::{div}
 :class: afondo
 7. “signed integer”, “integer” and “signed integer”: `7` is an `int`, signed; `7u` is `unsigned`, and matches only the first; `'a'` is a `char`, which in GCC for x86-64 is signed.
-8. Because `double` satisfies `std::sortable` as far as the syntax goes: it has `<`. What fails is the semantics, which the compiler doesn't check: with a `NaN`, `<` is no longer an order. It's undefined behavior. With GCC 15 the result comes out badly sorted: `[1, 3, nan, 2]`. And with other data, the algorithm could even read outside the `vector`.
+8. Because `double` satisfies `std::sortable` as far as the syntax goes: it has `<`. What fails is the semantics, which the compiler doesn't check: with a `NaN`, `<` is no longer an order. It's undefined behavior. With GCC 15 the result is badly sorted: `[1, 3, nan, 2]`. And with other data, the algorithm could even read outside the `vector`.
 ::::

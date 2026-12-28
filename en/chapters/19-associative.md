@@ -9,19 +9,19 @@ subtitle: The booking ledger, the guest list and the mail slots
 
 ## Starting point
 
-At the theater's box office there is a **booking ledger** sorted by name. To find out how many tickets Luis has, the clerk doesn't read the whole ledger: she opens it at the L. At the door, the doorman carries the **guest list**: each name appears only once, and all he needs to know is whether someone is on it or not. And in the corridor with the dressing rooms are the **mail slots**: a rule turns each actor's name into a slot number, and the mail carrier goes straight to it, without looking at the others.
+At the theater's box office there is a **booking ledger** sorted by name. To find out how many tickets Luis has, the clerk doesn't read the whole ledger: she opens it to the L's. At the door, the doorman carries the **guest list**: each name appears only once, and all he needs to know is whether someone is on it or not. And in the corridor with the dressing rooms are the **mail slots**: a rule turns each actor's name into a slot number, and the mail carrier goes straight to it, without looking at the others.
 
 So far, this book has stored everything in a `vector`. For a cast of ten names that's enough. But with ten thousand people in the audience, the question “how many tickets does Luis have?” forces you to look at them one by one, and the question “how many does each person have?” forces you to keep a list of pairs and go through all of it each time someone buys.
 
 ## The question
 
-What other ways of storing data does the library have? How are they made on the inside, in memory? And which one is best for each question?
+What other ways of storing data does the library have? How are they built internally, in memory? And which one is best for each question?
 
 ## The idea
 
-Besides `vector`, the library brings two families of **associative** containers: you don't ask “what is at position 3?”, but “what is there under the key `"Luis"`?”.
+Besides `vector`, the library has two families of **associative** containers: you don't ask “what is at position 3?”, but “what is there under the key `"Luis"`?”.
 
-- `std::map<K, V>` stores **key → value** pairs, always sorted by key. It's the booking ledger. `std::set<K>` stores only keys, with no repeats and in order: the guest list. On the inside, both are a **tree** of nodes on the heap. Searching is going down the tree choosing left or right, and with a million keys some 20 steps are enough.
+- `std::map<K, V>` stores **key → value** pairs, always sorted by key. It's the booking ledger. `std::set<K>` stores only keys, with no repeats and in order: the guest list. Internally, both are a **tree** of nodes on the heap. To search, you go down the tree choosing left or right, and with a million keys about 20 steps are enough.
 - `std::unordered_map<K, V>` and `std::unordered_set<K>` don't keep any order. A function, the **hash**, turns each key into a number, and that number says which **bucket** it goes in. They're the mail slots: to search, you work out the number and go straight there.
 
 Both ask something of the key. The tree has to be able to compare it with `<`. The mail slots need to work out its hash and compare it with `==`.
@@ -64,9 +64,9 @@ You can see three things in the viewer:
 
 The loop on line 10 uses **structured bindings**: `const auto& [name, n]` gives two names to the two halves of each pair. Both are references that point inside the node; nothing is copied.
 
-### 2 · The snare in `[ ]`
+### 2 · The trap in `[ ]`
 
-That `[]` creates what it doesn't find is convenient for counting, and it's a trap for asking.
+It's convenient for counting that `[]` creates what it doesn't find, but it's a trap when you only want to ask.
 
 :::{tip} Predict
 How many people do lines 12 and 16 print?
@@ -93,10 +93,10 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/19-asociativos-2.json","config":{"etiqueta":"[ ] creates","idea":"Asking about Pepe with [ ] creates an empty booking for him; contains asks without touching anything.","titulo":"The snare in [ ]"}}
+{"archivo":"datos/trazas/19-asociativos-2.json","config":{"etiqueta":"[ ] creates","idea":"Asking about Pepe with [ ] creates an empty booking for him; contains asks without touching anything.","titulo":"The trap in [ ]"}}
 ```
 
-Line 9 only wanted to look, and it has put Pepe down with 0 tickets: the `map` goes from 2 to 3 people and gains a node. Along the way, the tree is rearranged and gets a new root; section 6 explains why. Line 13 asks about Marta with `contains`, which looks without changing anything, and the size is still 3.
+Line 9 only wanted to look, and it has added Pepe with 0 tickets: the `map` goes from 2 to 3 people and gains a node. Along the way, the tree is rearranged and gets a new root; section 6 explains why. Line 13 asks about Marta with `contains`, which looks without changing anything, and the size is still 3.
 
 There are four ways to read a key, and each one behaves differently when the key isn't there:
 
@@ -123,7 +123,7 @@ A `[]` doesn't work on a constant `map` either, because it might have to write. 
 A `set` is a `map` without values: just keys, each one once.
 
 :::{tip} Predict
-Line 9 tries to put Luis down a second time. How many names will the list have at the end?
+Line 9 tries to add Luis a second time. How many names will the list have at the end?
 :::
 
 ```cpp
@@ -182,9 +182,9 @@ This time there was no way to predict it: out come Marta, Ana and Luis. The view
 
 - With the first pair, the `unordered_map` asks the heap for an array of **13 buckets**, 8 bytes each: 104 bytes.
 - For each name its hash is worked out, a 64-bit number obtained from the letters, and the bucket is the remainder of dividing it by 13. `"Luis"` falls in bucket 4, `"Ana"` in 10 and `"Marta"` in 8.
-- The nodes (56 bytes: the address of the next one, the pair and the hash already worked out) form a single linked row, and each bucket points to where its own begin. (To be exact, the bucket holds the address of the node just before, which is what you need to insert or remove one; the viewer already shows the first one in the bucket.) Going through the `unordered_map` is following that row, and the hashes decide its order.
+- The nodes (56 bytes: the address of the next one, the pair and the hash already worked out) form a single linked row, and each bucket points to where its own begin. (To be exact, the bucket holds the address of the node just before, which is what you need to insert or remove one; the viewer already shows the first one in the bucket.) Going through the `unordered_map` means following that row. If a new node's bucket is empty, GCC puts the node at the front of the row; if not, next to the others in its bucket. That's why these three come out in the reverse of the order they went in.
 
-Searching for `"Ana"` is working out her hash, going to bucket 10 and looking at the few nodes that are there. It doesn't matter how many names the container has. To keep the buckets almost empty, the container watches its **load**: elements divided by buckets. When it would go past 1, it asks for a larger array and distributes all the nodes again. With GCC 15, an `unordered_map<int, int>` goes from 13 to 29 buckets when element 14 goes in, and then to 59, 127, 257, 541…
+To search for `"Ana"`, you work out her hash, go to bucket 10 and look at the few nodes that are there. It doesn't matter how many names the container has. To keep the buckets almost empty, the container watches its **load**: elements divided by buckets. When it's about to go past 1, it asks for a larger array and distributes all the nodes again. With GCC 15, an `unordered_map<int, int>` goes from 13 to 29 buckets when element 14 goes in, and then to 59, 127, 257, 541…
 
 ### 5 · Choosing
 
@@ -206,14 +206,14 @@ And the cost of searching for a key, measured with GCC 15 and `-O2` on `int` key
 | 100,000 | ~16,000 ns | ~400 ns | ~17 ns |
 | 1,000,000 | ~200,000 ns | ~1,400 ns | ~27 ns |
 
-With a thousand times more data, the `vector` takes about a thousand times longer: it goes through all of it. The `map` takes about 25 times longer, instead of the 2 times that going from 10 to 20 levels would call for. The difference comes from its nodes, spread all over the heap: each step down a level can be a slow visit to memory. The `unordered_map` hardly changes.
+With a thousand times more data, the `vector` takes about a thousand times longer: it goes through all of it. The `map` takes about 25 times longer, instead of the 2 times that going from 10 to 20 levels would call for. The difference comes from its nodes, spread all over the heap: each step down a level can be a slow visit to memory. The `unordered_map` is the one that changes least: it takes no more steps, but its nodes are spread all over memory too.
 
 Even so, there is still a place for the `vector`. With few elements, going through one contiguous block is very fast. And if the data is loaded once and after that only looked up, a sorted `vector` with binary search (`std::ranges::lower_bound`, in the next chapter) uses less memory than a `map` and is just as fast or faster.
 
 ::::{div}
 :class: afondo
 
-### 6 · The tree on the inside
+### 6 · Inside the tree
 
 A `set<int>` with rows 1, 2, 3, 4 and 5, inserted in order:
 
@@ -234,15 +234,15 @@ int main() {
 {"archivo":"datos/trazas/19-asociativos-5.json","config":{"etiqueta":"red-black","idea":"When 3 goes in, the root becomes a different node: the tree rotates so as not to turn into a single row.","titulo":"The tree rebalances itself"}}
 ```
 
-It's a **binary search tree**: at each node, what hangs on the left is smaller and what hangs on the right is larger. Searching for 4 is starting at the root and choosing a side at each node.
+It's a **binary search tree**: at each node, what hangs on the left is smaller and what hangs on the right is larger. To search for 4, you start at the root and choose a side at each node.
 
-If the numbers arrive in order and nobody does anything, each one hangs on the right of the one before. The tree turns into a row of five, and searching is once again looking one by one. The library's is a **red-black** tree. Each node has a color, and a few rules (the root is black, a red node has no red children and every path downward crosses the same number of blacks) force nodes to **rotate** when the tree leans to one side. In the viewer, when 3 goes in, the root is no longer 1 but 2. Thanks to those rules, a red-black tree with *n* nodes never goes past 2·log₂(*n* + 1) levels: at most about 40 for a million keys.
+If the numbers arrive in order and nobody does anything, each one hangs on the right of the one before. The tree turns into a row of five, and searching means checking them one by one again. The library's is a **red-black** tree. Each node has a color, and a few rules (the root is black, a red node has no red children and every path downward crosses the same number of blacks) force nodes to **rotate** when the tree leans to one side. In the viewer, when 3 goes in, the root is no longer 1 but 2. Thanks to those rules, a red-black tree with *n* nodes never goes past 2·log₂(*n* + 1) levels: at most about 40 for a million keys.
 
 ### 7 · Keys of your own
 
-A `map` whose key is a `Color` needs to compare colors with `<`. Without that operator, `std::map<Color, int>` doesn't complain when it's declared: it complains when it's used. GCC 15's message takes up 66 lines, and the error is inside the library: *no match for 'operator<' (operand types are 'const Color' and 'const Color')*. It's what chapter 18 called a role with no requirements at its head.
+A `map` whose key is a `Color` needs to compare colors with `<`. Without that operator, `std::map<Color, int>` doesn't complain when it's declared: it complains when it's used. GCC 15's message takes up 66 lines, and the error is inside the library: *no match for 'operator<' (operand types are 'const Color' and 'const Color')*. It's what chapter 18 called a role with no requirements at the top.
 
-The `<=>` from chapter 13 is enough. An `unordered_map` asks for more: `==` and a hash. Without a hash, there are 81 lines, with errors such as *use of deleted function* and, inside the library, *static assertion failed: hash function must be copy constructible*. The library brings a hash for numbers, `string`s and pointers, and for a type of your own you write a specialization of `std::hash`:
+The `<=>` from chapter 13 is enough. An `unordered_map` asks for more: `==` and a hash. Without a hash, you get 81 lines, with errors such as *use of deleted function* and, inside the library, *static assertion failed: hash function must be copy constructible*. The library comes with a hash for numbers, `string`s and pointers, and for a type of your own you write a specialization of `std::hash`:
 
 ```cpp
 struct Color {
@@ -260,7 +260,7 @@ struct std::hash<Color> {
 };
 ```
 
-With this, `std::map<Color, int>` and `std::unordered_map<Color, int>` both work. A hash always has to give the same result for two equal keys. It doesn't have to give different numbers for different keys, but the more collisions there are, the fuller some buckets get and the more searching becomes like looking one by one.
+With this, `std::map<Color, int>` and `std::unordered_map<Color, int>` both work. A hash always has to give the same result for two equal keys. It doesn't have to give different numbers for different keys, but the more collisions there are, the fuller some buckets get and the closer searching gets to checking them one by one.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -278,7 +278,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Connections
 
 - **Mathematics.** A `map` is a **function** with a finite domain: each key has one value, and a key can't have two (for that there is `std::multimap`). A `set` is a set, although in mathematics the elements have no order and in `std::set` they do. The buckets are **modular arithmetic**: the bucket is the remainder of dividing the hash by the number of buckets, and GCC chooses prime numbers (13, 29, 59, 127…). When you distribute by the remainder of dividing by a prime, keys that share a pattern (all of them even, for example) don't always fall in the same buckets.
-- **History.** The idea of the hash is usually attributed to Hans Peter Luhn, an engineer at IBM, who in January 1953 proposed in an internal memo to distribute information among “buckets” so as to search faster, with the elements of each bucket linked together: the row of nodes you can see in the viewer. The tree arrived two decades later. Rudolf Bayer published the “symmetric binary B-tree” in 1972, and in 1978 Leonidas Guibas and Robert Sedgewick got the red-black tree out of it. There are two versions of where the color comes from: that red was the one that came out best on the color laser printer they had at Xerox PARC, or that those were the pens they had at hand for drawing the trees. `std::map` and `std::set` come from Stepanov's STL (chapter 17); the `unordered_` ones arrived with C++11.
+- **History.** The idea of the hash is usually attributed to Hans Peter Luhn, an engineer at IBM, who proposed, in an internal memo in January 1953, splitting information up into “buckets” to search faster, with the elements of each bucket linked together: the row of nodes you can see in the viewer. The tree arrived two decades later. Rudolf Bayer published the “symmetric binary B-tree” in 1972, and in 1978 Leonidas Guibas and Robert Sedgewick got the red-black tree out of it. There are two versions of where the color comes from: that red was the one that came out best on the color laser printer they had at Xerox PARC, or that red and black were the pens they had at hand for drawing the trees. `std::map` and `std::set` come from Stepanov's STL (chapter 17); the `unordered_` ones arrived with C++11.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -296,7 +296,7 @@ In these chapters `std::ranges::sort`, `count_if`, `find` and `transform` have b
 
 1. **In what order?** A `std::map<std::string, int>` receives `"Marta"`, `"Ana"` and `"Luis"`, in that order. What does a `for` that goes through it print? And if it were a `std::unordered_map`?
 
-2. **The snare.** What is `tickets.size()` at the end?
+2. **The trap.** What is `tickets.size()` at the end?
 
    ```cpp
    std::map<std::string, int> tickets;
@@ -316,7 +316,7 @@ In these chapters `std::ranges::sort`, `count_if`, `find` and `transform` have b
    2. The price of each seat, looked up by code (`"A12"`), and a price list in the order of the codes.
    3. The ID numbers already registered, to reject a repeated one.
 
-6. **Look, don't touch.** Write `int how_many(const std::map<std::string, int>& m, const std::string& name)`, which returns `name`'s tickets, or 0 if they aren't there. Why can't you use `m[name]`?
+6. **Look, don't touch.** Write `int how_many(const std::map<std::string, int>& m, const std::string& name)`, which returns `name`'s tickets, or 0 if the name isn't there. Why can't you use `m[name]`?
 
 ::::{div}
 :class: afondo
@@ -333,9 +333,9 @@ In these chapters `std::ranges::sort`, `count_if`, `find` and `transform` have b
 
 ## Answers
 
-1. `Ana`, `Luis`, `Marta`: you always go through a `map` in order of the keys. With an `unordered_map`, the hashes and the number of buckets decide the order: with GCC 15 and these three names you get `Marta`, `Ana`, `Luis`, but you can't count on any order.
+1. `Ana`, `Luis`, `Marta`: you always go through a `map` in order of the keys. With an `unordered_map`, the order depends on the hashes, the number of buckets and the order in which the names went in: with GCC 15 you get `Luis`, `Ana`, `Marta`, but you can't count on any order.
 2. 3. `tickets["Luis"]` creates Luis with 0 (and prints “Luis has none”), and `tickets["Pepe"]` creates Pepe.
-3. `std::map<std::string, int> f; for (const std::string p : {"a", "b", "a", "c", "b", "a"}) { f[p]++; } std::println("{}", f);` prints `{"a": 3, "b": 2, "c": 1}`. Here the snare in `[]` is just what you need: the first time, it creates the word with 0.
+3. `std::map<std::string, int> f; for (const std::string p : {"a", "b", "a", "c", "b", "a"}) { f[p]++; } std::println("{}", f);` prints `{"a": 3, "b": 2, "c": 1}`. Here the trap in `[]` is just what you need: the first time, it creates the word with 0.
 4. `const std::set<std::string> distinct(names.begin(), names.end()); std::println("{}", distinct.size());`. An `unordered_set` will do too.
 5. A `vector` (you only go through them). A `map` (you search by key and want the order). An `unordered_set` (all that matters is whether it's there), or a `set` if you also want them in order.
 6. `const auto where = m.find(name); return where == m.end() ? 0 : where->second;` (or `m.contains(name) ? m.at(name) : 0`, which searches twice). `m[name]` doesn't compile: `m` is `const`, and `[]` might have to create the key.

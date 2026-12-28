@@ -112,7 +112,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/08-copiar-2.json","config":{"etiqueta":"copy constructor","idea":"When it is copied, tour asks for its own block and copies the pieces. After that, each one goes its own way.","titulo":"A real trunk"}}
+{"archivo":"datos/trazas/08-copiar-2.json","config":{"etiqueta":"copy constructor","idea":"During the copy, tour asks for its own block and copies the pieces. After that, each one goes its own way.","titulo":"A real trunk"}}
 ```
 
 What's new is line 8. You can recognize it because it receives an object of **its own class**, by `const &`:
@@ -123,11 +123,11 @@ What's new is line 8. You can recognize it because it receives an object of **it
 
 Notice that a function of the class can read `original.pieces_`, even though it's private. `private` protects the class from whoever is outside, not one object from another of its own class.
 
-`tour` is the trunk for the tour: there are two blocks on the heap. `tour.put(0, 9)` changes its own, and `trunk` still has its 7. At the end, each one returns its block: there is no `double free` anymore.
+`tour` is the trunk for the tour: there are two blocks on the heap. `tour.put(0, 9)` changes its own block, and `trunk` still has its 7. At the end, each one returns its block: there is no `double free` anymore.
 
 ### 3 · The forgotten assignment
 
-Copying isn't the only thing that makes copies. Look at line 32:
+The copy constructor isn't the only thing that makes copies. Look at line 32:
 
 ```cpp
 #include <algorithm>
@@ -233,7 +233,7 @@ int main() {
 
 Piece by piece:
 
-- `if (this == &original)`: am I being assigned to myself? `&original` is the address of the original, and `this`, mine. If they're equal, there is nothing to do. You'll see it in section 9.
+- `if (this == &original)`: am I being assigned to myself? `&original` is the address of the original, and `this` is mine. If they're equal, there is nothing to do. You'll see it in section 9.
 - `delete[] pieces_;`: I return my old trunk, the one with 2 pieces.
 - `n_ = original.n_;`, `pieces_ = new int[n_]{};` and `copy_n`: I ask for a new one and copy, as in the copy constructor.
 - `return *this;`: I return the object itself, by reference. That way it can be chained, as with numbers: `a = b = c`.
@@ -296,7 +296,7 @@ Seven copies, and `main` hasn't written a single one:
 - `push_back(Spotlight{2})`: the temporary spotlight is copied into the `vector`. And on top of that the `vector` relocates, from room for 1 to room for 2, and **copies** spotlight 1 into the new block. Two.
 - `push_back(Spotlight{3})`: the temporary, plus the relocation, which copies spotlights 1 and 2. Three.
 
-With an `int`, copying costs nothing. With a trunk of a million pieces, each copy asks for a block and copies the million. That's why there is the `const &` from chapter 4 and the `reserve` from chapter 5. And that's why there is a chapter 9: the copy of the temporary and the ones made by the relocations aren't needed. Nobody uses the temporary spotlight 2 again, or the spotlights in the old block. Why copy them, if they could be **taken away**?
+With an `int`, copying costs nothing. With a trunk of a million pieces, each copy asks for a block and copies the million. That's why there are the `const &` and the `reserve` from chapter 5. And that's why there is a chapter 9: the copy of the temporary and the ones made by the relocations aren't needed. Nobody uses the temporary spotlight 2 again, or the spotlights in the old block. Why copy them, if you could just **take** what they have?
 
 ### 6 · The rule of zero
 
@@ -472,7 +472,7 @@ int main() {
 {"archivo":"datos/trazas/08-copiar-9.json","config":{"etiqueta":"a = a","idea":"A trunk assigned to itself. Watch where operator= leaves.","titulo":"Assigning to itself"}}
 ```
 
-The question on line 13 is true, and `operator=` leaves without touching anything. Without it, line 16 would return `trunk`'s block and line 19 would copy the pieces **from that block, already returned**: it would read memory that no longer belongs to anyone. It's undefined behavior, and sometimes it turns out fine and sometimes it doesn't. The question `this == &original` costs one comparison and prevents it.
+The question on line 13 is true, and `operator=` leaves without touching anything. Without it, line 16 would return `trunk`'s block, with the 7 inside, and line 18 would ask for a new one, full of zeros. And since `original` **is** `trunk`, line 19 would copy that new block onto itself. The program would print `trunk: 0`: the pieces would be lost, with no error and no warning. The question `this == &original` costs one comparison and prevents it.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -490,7 +490,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Connections
 
 - **Biology.** Life solved the problem of copying a long time ago. When a cell divides, all of its DNA is copied and each daughter cell keeps its own: a deep copy, equal at the start and independent afterward. If the two shared a single molecule, any damage to one would be damage to the other: the problem of the trunk with two owners.
-- **History.** The rule of three has an author and a date: Marshall Cline gave it its name in 1991. With the C++ of 2011 came two more functions, the ones in chapter 9, and it became the rule of five. The rule of zero became popular in 2012, with an article by R. Martinho Fernandes that argued for writing none of them.
+- **History.** The rule of three has an author and a date: Marshall Cline gave it its name in 1991. With C++11, in 2011, came two more functions, the ones in chapter 9, and it became the rule of five. The rule of zero became popular in 2012, with an article by R. Martinho Fernandes that argued for writing none of them.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -536,6 +536,6 @@ In section 5 there were seven copies, and five of them were useless: the tempora
 
 ::::{div}
 :class: afondo
-7. `delete[] pieces_` returns `trunk`'s block; `new int[n_]` asks for another; and `copy_n(original.pieces_, …)` reads from `original.pieces_`… which is the block that has just been returned, because `original` **is** `trunk`. Reading memory that has been returned is undefined behavior: it can turn out fine a thousand times, because nobody has used that block yet, and fail on the thousand and first. Trying it proves nothing.
-8. The parameter `copy` is already a complete copy, with its own block. After the swap, the object has the new block and `copy`, the old one. When `operator=` ends, `copy` dies, and **its destructor returns the old trunk**. With `trunk = trunk` it works: the copy is another trunk, equal but separate. It costs one extra copy in that rare case, and in exchange there is nothing to forget.
+7. `delete[] pieces_` returns `trunk`'s block, with its pieces; `new int[n_]{}` asks for another, full of zeros, and `pieces_` now points to it. And since `original` **is** `trunk`, `original.pieces_` points to it too: `copy_n` copies the zeros onto themselves. The pieces are lost, with no error and no warning. Trying it once isn't enough: if you try `tour = trunk`, it works, and a trunk full of zeros looks the same before and after.
+8. The parameter `copy` is already a complete copy, with its own block. After the swap, the object has the new block and `copy` has the old one. When `operator=` ends, `copy` dies, and **its destructor returns the old trunk**. With `trunk = trunk` it works: the copy is another trunk, equal but separate. It costs one extra copy in that rare case, and in exchange there is nothing to forget.
 ::::

@@ -21,7 +21,7 @@ How do you check automatically that a program does what it should, and repeat th
 
 A **test** is a piece of code that calls the program with known data and checks the result. The whole list of tests is run each time something is touched. If one fails, the change has broken something that worked.
 
-Tests check only what someone thought of checking. For everything else there are the **sanitizers**: the compiler adds checks to the program that watch, while it runs, every memory access, every signed calculation or every piece of data shared between threads. They report it at that very moment and on the exact line.
+Tests check only what someone thought of checking. For everything else there are the **sanitizers**: the compiler adds checks to the program that watch, while it runs, every memory access, every signed calculation or every piece of data shared between threads. They report the error the moment it happens, with the exact line.
 
 The example for the whole chapter is the theater's calendar of performances: a year is a **leap year** if it's a multiple of 4, except for multiples of 100, which are leap years only if they are also multiples of 400. That's why 2024 is a leap year and 2023 isn't, and also why 1900 wasn't and 2000 was.
 
@@ -85,7 +85,7 @@ bool is_leap(int year) {
 class Tests {
 public:
     void check(bool ok, std::string_view what,
-                   std::source_location where = std::source_location::current()) {
+               std::source_location where = std::source_location::current()) {
         if (!ok) {
             std::println("FAILS on line {}: {}", where.line(), what);
             failures_++;
@@ -123,10 +123,10 @@ Testing libraries, such as GoogleTest or Catch2, do the same thing as the `Tests
 
 ### 3 · Fixing it with the test in front of you
 
-With the test for 1900 written and failing, the function is fixed. The tests are the same.
+The test for 1900 is written and failing, so now you fix the function. The tests stay the same.
 
 :::{tip} Predict
-Do you need to change any test? With what code will the program end?
+Do you need to change any test? What exit code will the program end with?
 :::
 
 ```cpp
@@ -147,7 +147,7 @@ bool is_leap(int year) {
 class Tests {
 public:
     void check(bool ok, std::string_view what,
-                   std::source_location where = std::source_location::current()) {
+               std::source_location where = std::source_location::current()) {
         if (!ok) {
             std::println("FAILS on line {}: {}", where.line(), what);
             failures_++;
@@ -174,7 +174,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/24-pruebas-3.json","config":{"etiqueta":"in the green","idea":"Each year goes down a different branch of is_leap: 2024 reaches the end, 1900 leaves at the second if and 2000 at the first.","titulo":"Fixing it with the test in front of you"}}
+{"archivo":"datos/trazas/24-pruebas-3.json","config":{"etiqueta":"all green","idea":"Each year goes down a different branch of is_leap: 2024 reaches the end, 1900 leaves at the second if and 2000 at the first.","titulo":"Fixing it with the test in front of you"}}
 ```
 
 All four tests pass and the program ends with 0. Notice that each year takes a different path through `is_leap`: 2000 leaves through the first `if`, 1900 through the second, and 2024 and 2023 reach the end. Among the four of them, every line of the function runs at least once.
@@ -183,7 +183,7 @@ Writing the test that fails first and then the code that makes it pass is **test
 
 ### 4 · CMake runs the tests
 
-The `CMakeLists.txt` from chapter 22 can note down which programs are tests:
+The `CMakeLists.txt` from chapter 22 can say which programs are tests:
 
 ```cmake
 cmake_minimum_required(VERSION 3.28)
@@ -234,7 +234,7 @@ enable_testing()
 add_test(NAME tests COMMAND tests)
 ```
 
-`Catch2WithMain` brings the `main`: the test file has only the functions and the tests, grouped under a name in a `TEST_CASE`. With the version of `is_leap` that forgets the centuries:
+`Catch2WithMain` provides the `main`: the test file has only the functions and the tests, grouped under a name in a `TEST_CASE`. With the version of `is_leap` that forgets the centuries:
 
 ```cpp
 #include <catch2/catch_test_macros.hpp>
@@ -268,11 +268,11 @@ test cases: 2 | 1 passed | 1 failed
 assertions: 4 | 3 passed | 1 failed
 ```
 
-What you're most grateful for is the line *with expansion*: Catch2 prints the check just as it is in the code and also **the two values** it has compared, 29 and 28. `CHECK`, like `check`, writes down the failure and keeps going; `REQUIRE` stops the `TEST_CASE` at the first failure, like `assert`. The program ends with a code other than 0 (here, 42), and `ctest` counts it as a failed test. The first time, downloading and compiling Catch2 takes less than a minute; after that, only the tests are recompiled.
+The most useful part is the line *with expansion*: Catch2 prints the check just as it is in the code and also **the two values** it has compared, 29 and 28. `CHECK`, like `check`, writes down the failure and keeps going; `REQUIRE` stops the `TEST_CASE` at the first failure, like `assert`. The program ends with a code other than 0 (here, 42), and `ctest` counts it as a failed test. The first time, downloading and compiling Catch2 takes less than a minute; after that, only the tests are recompiled.
 
 ### 6 · The watchmen
 
-There are errors that no test written by hand finds, because the result can turn out right by chance: going outside a `vector`, overflowing an `int`, the data race. For those, the compiler adds surveillance. You ask for each watchman with an option when you compile:
+There are errors that no test written by hand finds, because the result can turn out right by chance: going outside a `vector`, overflowing an `int`, a data race. For those, the compiler adds surveillance. You ask for each watchman with an option when you compile:
 
 | Option | It watches | Example of a message | Time (sorting 5 million `int`s, `-O2`) |
 |---|---|---|---|
@@ -280,13 +280,13 @@ There are errors that no test written by hand finds, because the result can turn
 | `-D_GLIBCXX_ASSERTIONS` | `[]` in `vector` and `string`, `*` in `optional`… | *Assertion '__n < this->size()' failed.* | ~415 ms |
 | `-fsanitize=address` | memory: out of bounds, using what has been freed (chs. 7, 11, 16, 20) | *AddressSanitizer: heap-buffer-overflow* | ~515 ms |
 | `-fsanitize=undefined` | undefined behavior: overflowing an `int`, shifting too far | *runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'* | ~900 ms |
-| `-fsanitize=thread` | data races (ch. 23) | *ThreadSanitizer: data race* | ~1200 ms |
+| `-fsanitize=thread` | data races (ch. 23) | *ThreadSanitizer: data race* | ~1,200 ms |
 
-The message from `-fsanitize=undefined` gives the line and the column: `ub.cpp:6:19`. For a shift that is too large it says *shift exponent 33 is too large for 32-bit type 'int'*.
+The message from `-fsanitize=undefined` gives the line and the column: `ub.cpp:6:25`. For a shift that is too large it says *shift exponent 33 is too large for 32-bit type 'int'*.
 
-Since GCC 15, the one in the first row is there without asking when you compile **without optimizing**: a `seats[5]` in a `vector` of 5 stops the program with that message. With `-O2` it disappears, and the same program prints a 0 that comes from nowhere.
+Since GCC 15, `-D_GLIBCXX_ASSERTIONS` is on by default when you compile **without optimizing**: a `seats[5]` in a `vector` of 5 stops the program with that message. With `-O2` it disappears, and the same program prints a 0 that comes from nowhere.
 
-The watchmen can be combined: `-fsanitize=address,undefined` is the usual choice for testing. `address` and `thread` can't: *'-fsanitize=thread' is incompatible with '-fsanitize=address'*. None of them is meant for the program you hand over, because they make it slower and bigger. They're used for testing: you compile the tests with watchmen and run them with watchmen.
+The watchmen can be combined: `-fsanitize=address,undefined` is the usual choice for testing. `address` and `thread` can't: *'-fsanitize=thread' is incompatible with '-fsanitize=address'*. The three `-fsanitize` options aren't meant for the program you hand over, because they make it slower and bigger. They're used for testing: you compile the tests with watchmen and run them with watchmen.
 
 There is one more watchman, which costs nothing at runtime: the compiler's **warnings**. With `-Werror`, each `-Wall -Wextra` warning becomes an error, and the program doesn't compile until it's dealt with:
 
@@ -333,7 +333,7 @@ In round 12 a year ending in 00 comes up, and the version without the century ru
 
 ### 8 · What the tests don't touch
 
-Which parts of the program has no test run? If you compile with `--coverage`, the program writes down how many times each line runs, and `gcov` shows it. With just two tests, 2024 and 2023, on the fixed version:
+Which parts of the program haven't been run by any test? If you compile with `--coverage`, the program writes down how many times each line runs, and `gcov` shows it. With just two tests, 2024 and 2023, on the fixed version:
 
 ```text
         2:    4:    if (year % 400 == 0) {
@@ -360,12 +360,12 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** A test isn't a proof. Euler's polynomial $n^2 + n + 41$ gives a prime number for $n = 0, 1, 2, \ldots, 39$: forty tests in a row that pass. For $n = 40$ it gives $1681 = 41^2$. However many cases you check, the next one can fail. Edsger Dijkstra said it in his *Notes on Structured Programming* (1970): testing can show that there are bugs, but never that there are none. That's why sanitizers, random tests and compiler warnings are no substitute for thinking about why the program is correct: they go along with it.
-- **History.** In 1989 Kent Beck described a small framework for testing Smalltalk programs, the one that would later be called SUnit. In 1997, Beck and Erich Gamma wrote their version for Java, JUnit, which spread the custom to almost every language. Sanitizers are more recent: AddressSanitizer, by Konstantin Serebryany and his team at Google, was presented in 2012. It made programs, on average, 73% slower, much less than earlier tools, and it had already found more than 300 previously unknown bugs in the Chromium browser.
+- **Mathematics.** A test isn't a proof. Euler's polynomial $n^2 + n + 41$ gives a prime number for $n = 0, 1, 2, \ldots, 39$: forty tests in a row that pass. For $n = 40$ it gives $1681 = 41^2$. However many cases you check, the next one can fail. Edsger Dijkstra said it in his *Notes on Structured Programming* (1970): testing can show that there are bugs, but never that there are none. That's why sanitizers, random tests and compiler warnings are no substitute for thinking about why the program is correct: they go hand in hand with it.
+- **History.** In 1989 Kent Beck described a small framework for testing Smalltalk programs, the one that would later be called SUnit. In 1997, Beck and Erich Gamma wrote their version for Java, JUnit, which spread the practice to almost every language. Sanitizers are more recent: AddressSanitizer, by Konstantin Serebryany and his team at Google, was presented in 2012. It made programs, on average, 73% slower, much less than earlier tools, and it had already found more than 300 previously unknown bugs in the Chromium browser.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"c","ruta":"/chapters/sanitizers","texto":"In C, the same watchmen with the same options, over a language that checks nothing on its own."},
+{"libro":"c","ruta":"/chapters/sanitizers","texto":"In C, the same watchmen with the same options, on top of a language that checks nothing on its own."},
 {"libro":"rust","ruta":"/capitulos/pruebas","texto":"In Rust, tests come with the language: #[test] next to the code and cargo test to run them."},
 {"libro":"python","ruta":"/chapters/testing-and-debugging","texto":"In Python, assert and tests with pytest, in a language where almost everything comes to light at runtime."}
 ]}
@@ -373,13 +373,13 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## What is still missing
 
-The tests say that the program does what it should, and the watchmen, that it doesn't make hidden mistakes. But is it **fast**? Over the course of the book we've met `vector`, `string`, classes, lambdas, templates and ranges, each with one promise: that abstracting costs nothing. Is it true? How do you measure it, and what changes when you compile with `-O2`?
+The tests say that the program does what it should, and the watchmen say that it isn't making hidden mistakes. But is it **fast**? Over the course of the book we've met `vector`, `string`, classes, lambdas, templates and ranges, each with the same promise: that abstraction costs nothing. Is it true? How do you measure it, and what changes when you compile with `-O2`?
 
 ## Exercises
 
 1. **The message.** What does viewer 1 print if you replace the third `assert` with `assert(!is_leap(2100));`?
 
-2. **Without `NDEBUG`.** Why is this a mistake?
+2. **With `NDEBUG`.** Why is this a mistake?
 
    ```cpp
    assert(sold.erase("Pepe") == 1);
@@ -404,7 +404,7 @@ The tests say that the program does what it should, and the watchmen, that it do
 
 1. ``program: program.cpp:11: int main(): Assertion `!is_leap(2100)' failed.``: 2100 is a multiple of 4 and the first version says it's a leap year, but it isn't.
 2. With `-DNDEBUG`, the `assert` disappears **along with everything inside it**: Pepe wouldn't be erased. First you do the operation and then you check it: `const auto erased = sold.erase("Pepe"); assert(erased == 1);`.
-3. The line inside `check` where `current()` was written, the same for all the tests. The default argument is what makes it be worked out at the call.
+3. The line inside `check` where `current()` was written, the same for all the tests. The default argument is the reason it's worked out at the call.
 4. `p.check(!is_leap(2100), "2100 isn't");`. With the version in viewer 1 it fails; with the one in viewer 3 it passes (2100 leaves through the second `if`).
 5. (a) `-fsanitize=undefined` (signed overflow). (b) `-fsanitize=address` (*heap-use-after-free*). (c) `-fsanitize=thread`.
 6. For example: `int main() { return tests() == 0 ? 0 : 1; }`. It isn't a good idea to return the number of failures as it is: the exit code holds only one byte, and 256 failures would look like 0.
@@ -412,5 +412,5 @@ The tests say that the program does what it should, and the watchmen, that it do
 ::::{div}
 :class: afondo
 7. Because with another seed the data would be different, and without knowing which one it was you couldn't repeat the failure in order to fix it.
-8. A multiple of 400 (for example, 2000) for line 5 and a multiple of 100 that isn't one of 400 (for example, 1900) for line 8.
+8. A multiple of 400 (for example, 2000) for line 5 and a multiple of 100 that isn't a multiple of 400 (for example, 1900) for line 8.
 ::::

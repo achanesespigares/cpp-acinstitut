@@ -21,7 +21,7 @@ How do you write just once what all lights have in common? And how do you write 
 
 Two pieces that arrive together:
 
-- **Inheritance**: `class Spotlight : public Light` says that a spotlight **is** a light. It has everything `Light` has inside it and adds its own. Wherever a `Light&` is asked for, a `Spotlight` will do.
+- **Inheritance**: `class Spotlight : public Light` says that a spotlight **is** a light. It contains everything `Light` has, and adds its own. Wherever a `Light&` is asked for, a `Spotlight` will do.
 - **`virtual`**: a function marked `virtual` in `Light` is chosen **at runtime**, according to what the object really is, not according to the name it is called by. Without `virtual`, the poster decides; with `virtual`, the actor decides.
 
 ## Building it
@@ -87,10 +87,10 @@ int main() {
 
 Two constructors and two destructors, mirroring each other:
 
-- **The `Light` part** is born first: `Spotlight`'s initializer list starts with `Light{std::move(name)}`, which calls its constructor. Then `Spotlight`'s fields are born and its body runs.
+- **The `Light` part** is born first: `Spotlight`'s member initializer list starts with `Light{std::move(name)}`, which calls its constructor. Then `Spotlight`'s fields are born and its body runs.
 - They die in reverse: first the body of `Spotlight`'s destructor, then the `Light` part. It's the rule of the fields from chapter 7: the first thing to be born is the last thing to die.
 
-In memory, `overhead` is a single object: the light's `name_` and, after it, the spotlight's `degrees_`. `overhead.name()` works even though `Spotlight` doesn't write it: it **inherits** it. But `name_` is `private` to `Light`, and not even `Spotlight` itself can touch it; it can use only the `public` part of `Light`. There is a middle ground, `protected`, which lets in the classes that inherit and nobody else.
+In memory, `overhead` is a single object: the light's `name_` and, after it, the spotlight's `degrees_`. `overhead.name()` works even though `Spotlight` doesn't define it: it **inherits** it. But `name_` is `private` to `Light`, and not even `Spotlight` itself can touch it; it can use only the `public` part of `Light`. There is a middle ground, `protected`, which lets in the classes that inherit and nobody else.
 
 `std::move(name)` in the initializer list is chapter 9: the parameter `name` is already a copy that nobody is going to use again, so it's handed over instead of being copied once more.
 
@@ -192,7 +192,7 @@ Three new words:
 
 - `virtual` in the base class: “each child class can change this function”.
 - `override` in the child: “this function changes one from the base”. It's optional, but it's worth its weight in gold: if the signature doesn't match, the compiler tells you. With `void turn_on() override` (without the `const`), GCC says *'void Spotlight::turn_on()' marked 'override', but does not override*. Without `override`, it would be a different function, which hides `Light`'s instead of replacing it; `-Wall` does at least warn that `Light`'s *was hidden*.
-- `virtual ~Light() = default;`: the destructor is virtual too. Section 5 shows why it's compulsory.
+- `virtual ~Light() = default;`: the destructor is virtual too. Section 5 shows why you need it.
 
 How much does it cost? `sizeof(Light)` goes from 1 byte to 8: each object carries a hidden pointer to its class's **table of virtual functions**, which is how it knows, at runtime, which `turn_on` is its own.
 
@@ -261,11 +261,11 @@ struct Spotlight : Light {
 std::unique_ptr<Light> light = std::make_unique<Spotlight>();
 ```
 
-When `light` dies, only “a Light dies” comes out. The `unique_ptr<Light>` destroys what it thinks it has, a `Light`, and the spotlight part is never destroyed: if it had a `string` or a `vector`, its block would be lost. As far as the standard is concerned it's undefined behavior, and GCC doesn't warn in this case. It warns only if the class already has some virtual function and you do a `delete` by hand: *deleting object of polymorphic class type 'N' which has non-virtual destructor might cause undefined behavior* [-Wdelete-non-virtual-dtor].
+When `light` dies, only “a Light dies” is printed. The `unique_ptr<Light>` destroys what it thinks it has, a `Light`, and the spotlight part is never destroyed: if it had a `string` or a `vector`, its block would be lost. As far as the standard is concerned it's undefined behavior, and GCC doesn't warn in this case. It warns only if the class already has some virtual function and you do a `delete` by hand: *deleting object of polymorphic class type 'N' which has non-virtual destructor might cause undefined behavior* [-Wdelete-non-virtual-dtor].
 
 The rule: **a class meant to be inherited from has a virtual destructor**. `virtual ~Light() = default;` is enough: the compiler writes it, and the only thing that changes is that it's chosen at runtime.
 
-A curiosity: `std::shared_ptr<Light> light = std::make_shared<Spotlight>();` does destroy the whole spotlight, even without a virtual destructor, because the `shared_ptr` remembers from birth what it created. It's best not to lean on that.
+A curiosity: `std::shared_ptr<Light> light = std::make_shared<Spotlight>();` does destroy the whole spotlight, even without a virtual destructor, because the `shared_ptr` remembers from birth what it created. It's best not to rely on that.
 
 ### 6 · The light that doesn't exist
 
@@ -321,15 +321,15 @@ int main() {
 {"archivo":"datos/trazas/12-herencia-5.json","config":{"etiqueta":"slicing","idea":"test receives a copy. Look at which class that copy belongs to.","titulo":"The photocopy of half an actor"}}
 ```
 
-“Some light or other”, even though `turn_on` is virtual. The parameter `light` is a real `Light`, the size of a `Light`, and to make it **only the `Light` part** of `overhead` is copied. The spotlight part is left out: it's sliced off, which is why this is called *slicing*. The copied object is no longer a spotlight, and `virtual` has nothing to choose from.
+“Some light or other”, even though `turn_on` is virtual. The parameter `light` is a real `Light`, the size of a `Light`, and to make it, **only the `Light` part** of `overhead` is copied. The spotlight part is left out: it's sliced off, which is why this is called *slicing*. The copied object is no longer a spotlight, and `virtual` has nothing to choose from.
 
 GCC doesn't warn. That's why the objects in a hierarchy are passed by reference or by pointer, never by value. Making the base abstract (section 6) prevents it altogether: a `Light` parameter by value no longer compiles.
 
 ### 8 · How `virtual` chooses
 
-Each class with virtual functions has a **table** with the address of its version of each one: `Spotlight`'s points to `Spotlight::turn_on`; `Projector`'s, to `Projector::turn_on`. Each object carries, in its first 8 bytes, a hidden pointer to its class's table, which the constructor puts there. `light.turn_on()` is translated into: read that pointer, look up `turn_on`'s slot in the table and jump to that address.
+Each class with virtual functions has a **table** with the address of its version of each one: `Spotlight`'s points to `Spotlight::turn_on`; `Projector`'s points to `Projector::turn_on`. Each object carries, in its first 8 bytes, a hidden pointer to its class's table, which the constructor puts there. `light.turn_on()` is translated into: read that pointer, look up `turn_on`'s slot in the table and jump to that address.
 
-That's two more memory reads than an ordinary call, and the compiler can no longer put the body of the function inside whoever calls it. Almost always it makes no difference; in a loop with millions of passes, you may notice it (chapter 25). It's the same trick you'd do by hand in C with a `struct` of function pointers, but written and checked by the compiler.
+That's two more memory reads than an ordinary call, and, unless the compiler can work out which class the object belongs to, it can no longer put the body of the function inside whoever calls it. Almost always it makes no difference; in a loop with millions of passes, you may notice it (chapter 25). It's the same trick you'd do by hand in C with a `struct` of function pointers, but written and checked by the compiler.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -340,7 +340,7 @@ That's two more memory reads than an ordinary call, and the compiler can no long
 | Choosing at runtime | Function pointers, by hand | `virtual` | `dyn Trait` |
 | Choosing at compile time | The function you write | Without `virtual` (or templates, ch. 17) | Generics |
 | A list of different things | Pointers to `void` and discipline | `std::vector<std::unique_ptr<Light>>` | `Vec<Box<dyn Light>>` |
-| Forgetting the virtual destructor | — | Half destroyed, no warning | Doesn't exist: `Box<dyn …>` knows how to destroy |
+| Forgetting the virtual destructor | — | Half destroyed, no warning | Can't happen: `Box<dyn …>` knows how to destroy what it holds |
 
 Checked with GCC 15.2 and Rust 1.97.
 :::
@@ -348,7 +348,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Connections
 
 - **Biology.** Taxonomy is inheritance: a wolf is a canid, a canid is a mammal, and every mammal breathes and nurses its young, each in its own way. The comparison has a useful limit: in biology you classify what already exists; in a program, a hierarchy is designed, and it's almost always best to keep it short.
-- **History.** Classes, subclasses and **virtual** functions were born in Norway, in Simula 67, by Ole-Johan Dahl and Kristen Nygaard, at the Norwegian Computing Center in Oslo. Stroustrup had programmed in Simula in Cambridge, and “C with Classes” was his attempt to have Simula's classes at the speed of C. Even the word `virtual` comes from there.
+- **History.** Classes, subclasses and **virtual** functions were born in Norway, in Simula 67, the work of Ole-Johan Dahl and Kristen Nygaard at the Norwegian Computing Center in Oslo. Stroustrup had programmed in Simula at Cambridge, and “C with Classes” was his attempt to have Simula's classes at the speed of C. Even the word `virtual` comes from there.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -373,18 +373,18 @@ A `Spotlight` knows how to turn on, but it doesn't know how to be added or compa
 
 5. **Abstract.** With the abstract `Light` from section 6, do these compile? (a) `Spotlight f;` (b) `Light l;` (c) `std::unique_ptr<Light> p = std::make_unique<Spotlight>();` (d) `void test(Light light) { light.turn_on(); }`
 
-6. **Is it a?** Before inheriting, you ask “**is** a B an A?”. Does it make sense to inherit in these cases? (a) `Spotlight` from `Light`. (b) `Theater` from `Hall`. (c) `Square` from `Rectangle`, if a rectangle can change its width without changing its height.
+6. **“Is a”?** Before inheriting, you ask “**is** a B an A?”. Does it make sense to inherit in these cases? (a) `Spotlight` from `Light`. (b) `Theater` from `Hall`. (c) `Square` from `Rectangle`, if a rectangle can change its width without changing its height.
 
 ::::{div}
 :class: afondo
 7. **The size.** What do `sizeof(Light)` and `sizeof(Spotlight)` give in section 2? And in section 3? Why does a `Spotlight` from section 1 take up more than its `Light`?
 
-8. **Half destroyed.** In section 5, what would come out if `Spotlight` had a field `std::vector<int> degrees_{30, 45};`? What would AddressSanitizer say at the end (chapter 11)?
+8. **Half destroyed.** In section 5, what would be printed if `Spotlight` had a field `std::vector<int> degrees_{30, 45};`? What would AddressSanitizer say at the end (chapter 11)?
 ::::
 
 ## Answers
 
-1. `  light overhead is born`, `  the spotlight is born, open to 30 degrees`, `overhead: 30 degrees`, `  the spotlight dies`, `  light overhead dies`. Inside a pair of `{ }`, the two deaths would come out when they close, before the line after them.
+1. `  light overhead is born`, `  the spotlight is born, open to 30 degrees`, `overhead: 30 degrees`, `  the spotlight dies`, `  light overhead dies`. Inside a pair of `{ }`, the two deaths would be printed when they close, before the line after them.
 2. (a) the spotlight. (b) the spotlight: `virtual` looks at the object. (c) the spotlight: with a pointer it's the same. (d) “some light or other”: `copy` is a sliced `Light` (section 7).
 3. It compiles, but `-Wall` warns: *'virtual void Light::turn_on() const' was hidden* [-Woverloaded-virtual=]. Without `const`, it's a different function that hides `Light`'s without replacing it, and `test(backdrop)` prints “Some light or other turns on”. With `override`, it would be an error, not a warning.
 4. One new class and one line in `main`: `lights.push_back(std::make_unique<Footlight>());`. In `Light`, none; in the `for`, none.

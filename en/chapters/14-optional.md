@@ -15,11 +15,11 @@ So far, when something could be missing, we've used a special value: `nullptr` f
 
 ## The question
 
-How do you say in C++ “there may be nothing here” in a way that the compiler knows it, and that doesn't let you use the value without first looking to see whether it's there? And how do you say “there is one thing here **or** the other”?
+How do you say in C++ “there may be nothing here” so that the compiler knows it, and so that you can't use the value without first looking to see whether it's there? And how do you say “there is one thing **or** the other here”?
 
 ## The idea
 
-`std::optional<T>` is a box with room for **one** `T` and a mark that says whether it's full. When it's empty, there is no `T` inside: it isn't a `T` with a strange value, there just isn't one. To take out the value you have to ask for it, and the natural thing is to look first.
+`std::optional<T>` is a box with room for **one** `T` and a mark that says whether it's full. When it's empty, there is no `T` inside: it isn't a `T` with a strange value, there just isn't one. To get the value you have to ask for it, and the natural thing is to look first.
 
 `std::variant<A, B>` is the same idea with more than one possibility: a box with room for an `A` **or** for a `B`, never both, and a mark that says which one lives inside.
 
@@ -64,14 +64,14 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/14-opcional-1.json","config":{"etiqueta":"optional","idea":"Look at the stack at the end: luis holds a 1 and pepe is empty, with its mark at 0.","titulo":"Searching without -1"}}
+{"archivo":"datos/trazas/14-opcional-1.json","config":{"etiqueta":"optional","idea":"Look at the stack at the end: luis holds a 1 and pepe is empty, with its mark set to 0.","titulo":"Searching without -1"}}
 ```
 
 Three new things, all of them short:
 
 - `return i;` puts the position in the box: the `std::size_t` is converted all by itself into a full `std::optional<std::size_t>`.
 - `return std::nullopt;` returns the **empty** box. `std::nullopt` is the way to write “nothing” for any `optional`.
-- `if (luis)` asks whether the box is full, and `*luis` takes out what is inside, as if it were a pointer. `luis.has_value()` is the same question spelled out.
+- `if (luis)` asks whether the box is full, and `*luis` gets what is inside, as if `luis` were a pointer. `luis.has_value()` is the same question spelled out.
 
 In memory, `luis` and `pepe` take up 16 bytes each: 8 for the `std::size_t`, one for the mark and 7 of padding. In `pepe`, the first 8 don't belong to anyone: there is no number inside, not even a 0.
 
@@ -100,7 +100,7 @@ int main() {
 {"archivo":"datos/trazas/14-opcional-2.json","config":{"etiqueta":"value_or","idea":"The box always takes up 40 bytes: 32 for the string, plus the mark. What changes is whether a string lives inside.","titulo":"The understudy's box"}}
 ```
 
-- With nothing between braces, an `optional` is born **empty**.
+- With no initial value, an `optional` is born **empty**.
 - `value_or("nobody")` gives what is inside or, if it's empty, the fallback value. It's the shortest way to use an `optional` without taking risks.
 - Assigning a `std::string` fills it; `reset()` empties it (`understudy = std::nullopt;` does the same). When it's emptied, the `string` inside **dies**: if it had a block on the heap, it would return it, like any `string` that dies.
 
@@ -135,14 +135,14 @@ int main() {
 ```
 
 - `std::holds_alternative<int>(place)` asks what is inside right now.
-- `std::get<int>(place)` takes it out. If you ask for the type that isn't there, there is nothing to take out: the program **throws an exception** (the next chapter).
+- `std::get<int>(place)` gets it. If you ask for the type that isn't there, there is nothing to get: the program **throws an exception** (the next chapter).
 - `place.index()` gives the number of the alternative: 0 for `int`, 1 for `std::string`, in the order in which you wrote them.
 
 The 40 bytes don't change: a `variant` sets aside the room for its **largest** alternative (here, the 32 of the `string`) plus the mark. The `int` and the `string` don't live at the same time: they take turns with the same bytes, and the mark says whose they are now.
 
-### 4 · To each case, its function
+### 4 · A function for each case
 
-Looking at one alternative after another with `if` gets long. `std::visit` calls the function that matches the type inside, and that function can be an object with several `operator()`, like the `Dim` from the previous chapter:
+Looking at one alternative after another with `if` gets long. `std::visit` calls the function that matches the type inside, and that function can be an object with more than one `operator()`, like the `Dim` from the previous chapter:
 
 ```cpp
 #include <print>
@@ -170,28 +170,28 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/14-opcional-4.json","config":{"etiqueta":"std::visit","idea":"The same line 20 calls one operator() or the other depending on what each ticket holds.","titulo":"To each case, its function"}}
+{"archivo":"datos/trazas/14-opcional-4.json","config":{"etiqueta":"std::visit","idea":"The same line 20 calls one operator() or the other depending on what each ticket holds.","titulo":"A function for each case"}}
 ```
 
 - `using Place = …;` gives a long type a short name.
-- `Announce` has one `operator()` for each alternative. `std::visit` looks at the mark and calls the right one: it's a choice made at runtime, like that of `virtual` in chapter 12, but without inheritance.
+- `Announce` has one `operator()` for each alternative. `std::visit` looks at the mark and calls the right one: it's a choice made at runtime, like the one `virtual` makes in chapter 12, but without inheritance.
 - If a new alternative is added to `Place` and `Announce` doesn't know how to handle it, the program **doesn't compile**. The compiler makes you cover every case.
 
 ### 5 · Opening the box without looking
 
-`*` on an empty `optional` is an error in the program, and the language promises nothing about what happens: undefined behavior, like reading outside a `vector` with `[ ]` in chapter 5. And the same thing happens as there. GCC 15 compiles without complaining, and when you run it, it depends on how you compiled it:
+`*` on an empty `optional` is a bug in the program, and the language promises nothing about what happens: undefined behavior, like reading outside a `vector` with `[ ]` in chapter 5. And the same thing happens here. GCC 15 compiles without complaining, and when you run it, it depends on how you compiled it:
 
 - Without optimizing, GCC 15's library checks the mark and stops the program: *Assertion 'this->_M_is_engaged()' failed*.
 - With `-O2` it checks nothing and prints a 0 that wasn't anywhere.
 
-That's what `value()` is for: it does the same as `*`, but if the box is empty it **always** throws an exception, `std::bad_optional_access`. If nobody catches it, the program ends with *terminate called after throwing an instance of 'std::bad_optional_access'*. The short rule: **look first** (`if`), **give a fallback** (`value_or`) or, if it's an error for it to be missing, **`value()`**.
+That's what `value()` is for: it does the same as `*`, but if the box is empty it **always** throws an exception, `std::bad_optional_access`. If nobody catches it, the program ends with *terminate called after throwing an instance of 'std::bad_optional_access'*. The short rule: **look first** (`if`), **give a fallback** (`value_or`) or, if a missing value is an error, **`value()`**.
 
 ::::{div}
 :class: afondo
 
 ### 6 · Chaining without `if`: C++23
 
-Since C++23, an `optional` knows how to apply a function to what it has inside without opening it: `transform` applies it if it's full and, if it's empty, it stays empty:
+Since C++23, an `optional` knows how to apply a function to what it has inside without opening it: `transform` applies it if the box is full and, if it's empty, gives back another empty one:
 
 ```cpp
 std::size_t number(std::size_t position) {
@@ -202,7 +202,7 @@ find(cast, "Luis").transform(number).value_or(0);   // 2: the second on the list
 find(cast, "Pepe").transform(number).value_or(0);   // 0: there is no position
 ```
 
-`and_then` does the same with functions that can also fail (they return another `optional`), and `or_else` gives a fallback that is worked out. With the lambdas from chapter 16 you write them without giving the function a name.
+`and_then` does the same with functions that can also fail (they return another `optional`), and `or_else` computes a fallback. With the lambdas from chapter 16 you write them without giving the function a name.
 
 And if “there isn't one” isn't enough and you have to say **why**, C++23 brings `std::expected<T, E>`: either a `T`, or an error of type `E`:
 
@@ -218,7 +218,7 @@ if (!r) {
 }
 ```
 
-It's a `variant` with names that say what each side means, and it's one of the two ways of reporting a failure. The other one is that of the next chapter.
+It's a `variant` with names that say what each side means, and it's one of the two ways of reporting a failure. The other one is in the next chapter.
 
 ### 7 · How much a box takes up
 
@@ -230,7 +230,7 @@ It's a `variant` with names that say what each side means, and it's one of the t
 | `std::optional<std::string>` | 40 | 32 + the mark + 7 of padding |
 | `std::variant<int, std::string>` | 40 | the larger one, 32, + the mark + padding |
 
-The padding is the gaps from chapter 6: an `int` starts at an address that is a multiple of 4, and a `std::size_t`, of 8. So that in a `vector` of boxes each one starts in the right place, the size is rounded up to the next multiple.
+The padding is the gaps from chapter 6: an `int` starts at an address that is a multiple of 4, and a `std::size_t` at a multiple of 8. So that in a `vector` of boxes each one starts in the right place, the size is rounded up to the next multiple.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -247,20 +247,20 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** Not every function is defined on its whole domain: dividing by 0, the square root of a negative in the reals, the logarithm of 0. They are **partial functions**, and an `optional` is the way to write one without lying: “for this input, there is no result”. Counting values says so too: a `struct` with two fields has as many values as the **product** of those of each field (that's why these types are called product types); a `variant<A, B>`, the **sum** (sum types); and an `optional<T>`, those of `T` **plus one**, the empty one. An `optional<bool>` has exactly three values.
+- **Mathematics.** Not every function is defined on its whole domain: dividing by 0, the square root of a negative number in the reals, the logarithm of 0. They are **partial functions**, and an `optional` is the way to write one without lying: “for this input, there is no result”. Counting values says so too: a `struct` with two fields has as many values as the **product** of those of each field (that's why these types are called product types); a `variant<A, B>` has the **sum** (sum types); and an `optional<T>` has those of `T` **plus one**, the empty one. An `optional<bool>` has exactly three values.
 - **History.** The null value was invented in 1965: Tony Hoare put it into the references of the language ALGOL W because it was so easy to implement. In 2009, at the QCon conference in London, he called it his billion-dollar mistake, because of the failures it has caused since. The curious thing is that ALGOL W already had the other way out: records with variants, the idea in this chapter. In C++, `optional` comes from Fernando Cacciola's library Boost.Optional (2003), and it entered the standard along with `variant` in C++17.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"rust","ruta":"/capitulos/option","texto":"In Rust there is no null: what may be missing is an `Option<T>`, and you can't use it without opening it."},
-{"libro":"haskell","ruta":"/capitulos/maybe-either","texto":"In Haskell, `Maybe` is `optional` and `Either` is `expected`: the same idea, forty years earlier in functional languages."},
+{"libro":"haskell","ruta":"/capitulos/maybe-either","texto":"In Haskell, `Maybe` is `optional` and `Either` is `expected`: the same idea, which functional languages had forty years earlier."},
 {"libro":"go","ruta":"/capitulos/errores","texto":"In Go, a function that can fail returns two things, the value and the error, and you look at the error after each call."}
 ]}
 ```
 
 ## What is still missing
 
-`value()`, and `std::get` with the wrong type, **throw an exception**. What is throwing? Where does what is thrown go, who catches it, and what happens to the variables of the functions that are left half done? And if a failure happens five calls further down, do you have to return an `optional` from each of the five so that it gets to the top?
+`value()`, and `std::get` with the wrong type, **throw an exception**. What does throwing mean? Where does the exception go, who catches it, and what happens to the variables of the functions that are left half done? And if a failure happens five calls further down, do you have to return an `optional` from each of the five so that it gets to the top?
 
 ## Exercises
 
@@ -286,14 +286,14 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Answers
 
 1. `false`, `true`, `5` and `0`. `b` isn't empty: it holds a 0, and a 0 is a value.
-2. `if (b == 0) { return std::nullopt; } return a / b;`. And, for example, `divide(7, 0).value_or(0)` gives 0, and `divide(7, 2).value_or(0)`, 3.
-3. 18446744073709551615, the largest `std::size_t`: it has no negatives, and `-1` rolls over. `cast[position]` reads very far from the storeroom: undefined behavior, almost certainly a segmentation fault.
+2. `if (b == 0) { return std::nullopt; } return a / b;`. And, for example, `divide(7, 0).value_or(0)` gives 0, and `divide(7, 2).value_or(0)` gives 3.
+3. 18446744073709551615, the largest `std::size_t`: it has no negatives, and `-1` rolls over. `cast[position]` reads outside the storeroom, right before its first element: undefined behavior. Without optimizing, GCC 15's library stops the program (*Assertion '__n < this->size()' failed*); with `-O2`, it reads whatever happens to be there.
 4. 2, 16 and 8: the contents plus the mark, rounded up to the alignment of the contents (1, 8 and 4).
 5. 0 (`int`), 1 (`double`) and 2 (`std::string`): each value goes to the alternative of its exact type.
-6. It doesn't compile: `std::visit` can't find anything to call with a `Loge` (*no type named 'type' in 'struct std::invoke_result<Announce, Loge&>'*). You fix it with a third `void operator()(const Loge& loge) const`.
+6. It doesn't compile: `std::visit` can't find anything to call with a `Loge` (*no type named 'type' in 'struct std::invoke_result<Announce, const Loge&>'*). You fix it with a third `void operator()(const Loge& loge) const`.
 
 ::::{div}
 :class: afondo
 7. 1, the `std::string`, with GCC 15. With C++17's original rules the `bool` was chosen, because converting a pointer into a `bool` is more direct than building a `string`. A C++20 fix forbids that conversion when choosing an alternative, and GCC applies it with `-std=c++17` too.
-8. `if (ob)` asks whether there is a value, and there is: it goes in. `if (*ob)` asks for the value, `false`: it doesn't go in. Both lines compile and seem to say the same thing; with an `optional<bool>`, it's better to use `ob.has_value()` and `ob.value()`, which can't be confused.
+8. `if (ob)` asks whether there is a value, and there is: the body of the `if` runs. `if (*ob)` asks for the value, `false`: it doesn't run. Both lines compile and seem to say the same thing; with an `optional<bool>`, it's better to use `ob.has_value()` and `ob.value()`, which can't be confused.
 ::::

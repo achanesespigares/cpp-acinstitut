@@ -9,7 +9,7 @@ subtitle: What gets settled before the curtain goes up
 
 ## Starting point
 
-A theater company rehearses a play for weeks. In rehearsal they find out that a chair is missing, that two actors come in through the same door at once, that someone doesn't know their line. They stop, fix it and go on.
+A theater company rehearses a play for weeks. In rehearsal they find out that a chair is missing, that two actors come in through the same door at once, that someone doesn't know their lines. They stop, fix it and go on.
 
 On opening night there is no stopping. The curtain goes up and the play runs from beginning to end, fast and without thinking, because **everything that could be decided beforehand has already been decided**. Whatever goes wrong now, the audience will see it.
 
@@ -33,7 +33,7 @@ g++ -std=c++23 -Wall -Wextra program.cpp -o program
 ./program
 ```
 
-The first one compiles. `-std=c++23` chooses the version of the language: C++ is renewed every three years, and this book uses the one from 2023. `-Wall -Wextra` ask it to warn about anything suspicious, and `-o program` is the name of the file it creates. The second one runs it: `./` means “the one in this folder”.
+The first one compiles. `-std=c++23` chooses the version of the language: a new version of C++ comes out every three years, and `-Wall -Wextra` ask the compiler to warn you about anything suspicious, and `-o program` is the name of the file it creates. The second one runs it: `./` means “the one in this folder”.
 
 :::{important} A compile error is not a runtime error
 If GCC finds an error, there is no program: not a single line has run, and the audience never knew. A runtime error happens with the curtain up.
@@ -142,7 +142,7 @@ int main() {
 {"archivo":"datos/trazas/01-compilar-4.json","config":{"etiqueta":"does not compile","idea":"println exists, but its full name is std::println.","titulo":"Plain println"}}
 ```
 
-The compiler doesn't know anyone called `println`, but it knows one whose last name is `std`, and suggests it: *did you mean 'std::println'?*
+The compiler doesn't know anyone called `println`, but it does know someone whose last name is `std`, and suggests that name: *did you mean 'std::println'?*
 
 :::{important} What the last name is for
 There can be two Anas in a company, and that's why the poster gives the last name. In a large program, you may write a function with the same name as one in the library. `std::` makes it clear which one you mean. You'll see programs that start with `using namespace std;`, which takes the last name off everything. It's convenient until the day two Anas turn up; this book doesn't use it.
@@ -172,12 +172,12 @@ int main() {
 GCC saw it coming: `warning: division by zero`. But a **warning** is not an **error**. An error prevents the program from being created; a warning points out something suspicious and lets you go on. When you run it, line 4 prints, and at line 5 the system stops the program dead with the signal `SIGFPE`, the one for arithmetic errors.
 
 :::{important} The compiler trusts you
-That is the character of C++, and it gets it from C. It warns, but it doesn't impose itself: if you insist, it lets you. That's why you never ignore a warning: each one is a failure the audience hasn't seen yet.
+That is the character of C++, and it gets it from C. It warns you, but it doesn't stand in your way: if you insist, it lets you. That's why you never ignore a warning: each one is a failure the audience hasn't seen yet.
 :::
 
 ### 6 · The other way to print
 
-`println` came to the language in 2023. For almost forty years people have printed in another way, and you'll see it in almost every book and half the internet:
+`println` came to the language in 2023. For almost forty years before that, people printed another way, and you'll see it in almost every book and on half the internet:
 
 ```text
 #include <iostream>
@@ -188,7 +188,7 @@ int main() {
 }
 ```
 
-`std::cout` is the terminal, and `<<` is an arrow: “put this in there”. Each thing goes in separately, the line break, `'\n'`, included. The program prints `Hello, world` and, below it, `3 3.5`.
+`std::cout` is the terminal, and `<<` is an arrow: “put this in there”. Each thing goes in separately, including the line break, `'\n'`. The program prints `Hello, world` and, below it, `3 3.5`.
 
 Both ways are correct. This book uses `println`, which is easier to read.
 
@@ -219,7 +219,7 @@ int main() {
 {"archivo":"datos/trazas/01-compilar-6.json","config":{"etiqueta":"does not compile","idea":"Two placeholders and only one value. The text itself is checked at compile time.","titulo":"One placeholder too many","traduce":{"call to consteval function 'std::basic_format_string<char, int>(\"{} and {}\")' is not a constant expression":"when this text was checked in rehearsal, the check failed"}}}
 ```
 
-The message is ugly: in the terminal you can see the library's insides. But look at what has happened. The library contains a function that **runs during compilation**, the one that counts the placeholders and the values. In C, a `printf` with one placeholder too many compiles with a warning, and when you run it, it prints whatever it finds lying around. Here the mistake never makes it to opening night. How to write functions like that is chapter 21.
+The message is ugly: in the terminal you can see the library's insides. But look at what has happened. The library contains a function that **runs during compilation**, the one that counts the placeholders and the values. In C, a `printf` with one placeholder too many compiles with a warning, and when you run it, it prints whatever it finds lying around. Here the mistake never makes it to opening night. Chapter 21 shows how to write functions like that.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -238,7 +238,7 @@ Checked with GCC 15.2 and Rust 1.97. From left to right, more and more things ar
 ## Connections
 
 - Translating beforehand or translating on the fly is the difference between a compiler and an **interpreter**, like the one in [Python](https://python.antonychanes.com/en/).
-- [Compiler Explorer](https://godbolt.org) shows the machine code that each line of your program turns into. Matt Godbolt started it in 2012, to see what the different ways of writing the same thing in C++ became. It's the best way to check how much has been left behind in rehearsal.
+- [Compiler Explorer](https://godbolt.org) shows the machine code that each line of your program turns into. Matt Godbolt started it in 2012, to see what the different ways of writing the same thing in C++ became. It's the best way to check how much was already taken care of in rehearsal.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -251,11 +251,11 @@ Checked with GCC 15.2 and Rust 1.97. From left to right, more and more things ar
 
 ## What is still missing
 
-The programs in this chapter don't store anything: there is nobody on stage. To store a number you need a **variable**, and C++ wants to know what **type** it is from rehearsal on: an integer, a number with decimals, some text. But if you write `7`, it's plain to see that it's an integer. Why do you have to tell the compiler something it can already see?
+The programs in this chapter don't store anything: there is nobody on stage. To store a number you need a **variable**, and C++ wants to know, as early as rehearsal, what **type** it is: an integer, a number with decimals, some text. But if you write `7`, it's plain to see that it's an integer. Why do you have to tell the compiler something it can already see?
 
 ## Exercises
 
-1. **Your greeting.** Change Hello, world so that it prints two lines: `Hello, I'm`, and your name on the second one. Do it with two `println`. Can you do it with just one? Hint: inside a text, `\n` is a line break.
+1. **Your greeting.** Change Hello, world so that it prints two lines: `Hello, I'm`, and your name on the second one. Do it with two `println` calls. Can you do it with just one? Hint: inside the text, `\n` is a line break.
 
 2. **No line break.** There is another function, `std::print`, without the `ln`. Replace `println` with `print` in Hello, world and run it in a terminal. Where does the next thing the terminal prints appear?
 
@@ -263,13 +263,13 @@ The programs in this chapter don't store anything: there is nobody on stage. To 
 
 4. **Without the toolbox.** Remove the line `#include <print>` from Hello, world and compile. Read the message to the end: what does it suggest?
 
-5. **Translate.** With a single `println`, write the same thing this line does: `std::cout << 7 << " divided by " << 2 << " is " << 7 / 2.0 << '\n';`
+5. **Translate.** With a single `println`, print the same thing as this line: `std::cout << 7 << " divided by " << 2 << " is " << 7 / 2.0 << '\n';`
 
 6. **In rehearsal or in performance?** Without running anything, say which of these mistakes prevent the program from being created and which show up only when it runs: (a) a brace is missing; (b) the file the program wants to read doesn't exist; (c) `std::printn("Hello");`, with a letter missing; (d) the user types a 0 and the program divides by that number.
 
 ::::{div}
 :class: afondo
-7. **The number left behind.** Every program, when it ends, leaves a number for whoever started it: it's the **exit code**. 0 means everything went well. Add `return 3;` at the end of the `main` in Hello, world, run it and then type `echo $?` in the terminal. What do you get? And without the `return`?
+7. **The number left behind.** Every program, when it ends, leaves a number for whoever started it: it's the **exit code**. 0 means everything went well. Add `return 3;` at the end of `main` in Hello, world, run it and then type `echo $?` in the terminal. What do you get? And without the `return`?
 
 8. **Zero tolerance.** The option `-Werror` turns warnings into errors. Compile the program from section 5 with it. What changes? Why do many teams always use it?
 ::::

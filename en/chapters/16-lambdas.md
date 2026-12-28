@@ -19,7 +19,7 @@ Can you write a small function **right where it's used**, without giving it a na
 
 ## The idea
 
-A **lambda** is a function with no name written in the middle of the code:
+A **lambda** is a function with no name, written in the middle of the code:
 
 ```cpp
 [](int capacity) { return capacity >= 100; }
@@ -27,7 +27,7 @@ A **lambda** is a function with no name written in the middle of the code:
 
 The square brackets `[ ]` open it and say what it takes with it from the place where it's born (what it **captures**); then come the parameters and the body, as in any function. You can pass it to another function, store it in a variable and call it like any function.
 
-There's no magic inside: the compiler writes a class with no name with an `operator()`, like the `Dim` from chapter 13, and each capture is a field of that class. The lambda is an object of that class.
+There's no magic inside: the compiler writes a nameless class with an `operator()`, like the `Dim` from chapter 13, and each capture is a field of that class. The lambda is an object of that class.
 
 ## Building it
 
@@ -66,7 +66,7 @@ A function with a name, `bool shorter(const std::string& a, const std::string& b
 
 ### 2 · Capturing by copy
 
-Now, counting the halls with at least 100 seats. The lambda needs the number 100, which lives in `main`. It **captures** it by writing it between the square brackets:
+Now let's count the halls with at least 100 seats. The lambda needs the number 100, which lives in `main`. It **captures** it by writing it between the square brackets:
 
 :::{tip} Predict
 Inside the lambda, is `minimum` the same variable as the one in `main` or a copy?
@@ -122,7 +122,7 @@ int main() {
 
 `sell` takes up 8 bytes: what it holds is the address of `sold`. Each call adds to the variable in `main`, and at the end there are 5.
 
-With `[sold]`, without `&`, it wouldn't compile: a lambda's copy is `const` by default, and GCC says so: *assignment of read-only variable 'sold'*. The captures you'll write most often:
+With `[sold]`, without `&`, it wouldn't compile: the copy inside a lambda is `const` by default, and GCC says so: *assignment of read-only variable 'sold'*. The captures you'll write most often:
 
 | Capture | What it takes with it |
 |---|---|
@@ -219,7 +219,7 @@ std::function<int(int)> effect = [](int x) { return x * 2; };
 effect = [minimum](int x) { return x + minimum; };   // another lambda, same type of variable
 ```
 
-`std::function<int(int)>` accepts anything that can be called with an `int` and returns an `int`: a lambda, a function or an object with an `operator()`. The price is an indirection on each call and a fixed size of 32 bytes (with GCC 15), with a block on the heap if what it holds doesn't fit inside. If the lambda is only passed to a library function, as in `sort` or `count_if`, you don't need it: you pass it as it is, and the compiler can copy its body into the place of the call.
+`std::function<int(int)>` accepts anything that can be called with an `int` and returns an `int`: a lambda, a function or an object with an `operator()`. The price is an indirection on each call and a fixed size of 32 bytes (with GCC 15), with a block on the heap if what it holds doesn't fit inside. If the lambda is only passed to a library function, as in `sort` or `count_if`, you don't need it: you pass it as it is, and the compiler can copy its body right where the call is.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -236,8 +236,8 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** The name comes from Alonzo Church's **lambda calculus**, which appeared in his 1936 article on problems that no procedure can solve. In that calculus there is nothing but functions with no name: λx. x + 1 is “the function that takes x to x + 1”, without calling it f. As the story goes, the letter came from a circumflex accent over the variable, which at the printer's drifted to the front until it became a λ. With so little you can calculate anything a computer can calculate: it's one of the faces of the Church–Turing thesis.
-- **History.** John McCarthy took Church's notation for his language LISP, which he began in 1958 and described in an article in 1960: functions with no name have carried the word `lambda` ever since. C++ adopted them in 2011, more than fifty years later.
+- **Mathematics.** The name comes from Alonzo Church's **lambda calculus**, which appeared in his 1936 paper on problems that no procedure can solve. In that calculus there is nothing but functions with no name: λx. x + 1 is “the function that takes x to x + 1”, without calling it f. As the story goes, the letter came from a circumflex accent over the variable, which at the printer's drifted to the front until it became a λ. With so little you can calculate anything a computer can calculate: it's one of the faces of the Church–Turing thesis.
+- **History.** John McCarthy took Church's notation for his language LISP, which he began in 1958 and described in a 1960 paper: functions with no name have carried the word `lambda` ever since. C++ adopted them in 2011, more than fifty years later.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -249,7 +249,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## What is still missing
 
-`std::ranges::sort` sorts a `vector<std::string>` and a `vector<int>`, and `std::optional` works for an `int`, a `std::string` or a `Color`. They're the same function and the same class written **just once** for types they didn't even know. And a generic lambda with `auto` does the same with its parameters. How do you write code like that, which doesn't yet know what type it's going to work for?
+`std::ranges::sort` sorts a `vector<std::string>` and a `vector<int>`, and `std::optional` works for an `int`, a `std::string` or a `Color`. They're the same function and the same class written **just once** for types they didn't even know. And a generic lambda with `auto` does the same with its parameters. How do you write code like that, which doesn't yet know what type it's going to work with?
 
 ## Exercises
 
@@ -277,12 +277,12 @@ Checked with GCC 15.2 and Rust 1.97.
 1. 18: `triple(2)` is 6 and `triple(6)` is 18.
 2. `return a.size() > b.size();`: Marta, Luis, Ana.
 3. With `[price]`, 25: the copy was made when the lambda was written, when it was 20. With `[&price]`, 35: the lambda looks at the variable, which is already 30.
-4. `const auto long_ones = std::ranges::count_if(cast, [n](const std::string& name) { return name.size() > n; });`. With `n = 3` and Marta, Luis, Ana, there are 2. (If `n` is an `int` and `size()` a `std::size_t`, `-Wall` warns about comparing signed with unsigned: `std::size_t n` is better.)
+4. `const auto long_ones = std::ranges::count_if(cast, [n](const std::string& name) { return name.size() > n; });`. With `n = 3` and Marta, Luis, Ana, there are 2. (If `n` is an `int` that isn't `const` and `size()` gives a `std::size_t`, `-Wall` warns about comparing signed with unsigned: `std::size_t n` is better.)
 5. 8, 16 and 16: two `int`s are 8 bytes; two references, two addresses of 8; and an `int` with an address also gives 16, because the address has to start at a multiple of 8 and 4 bytes are left as padding.
 6. By copy. The tasks run later, when the local variables of whoever created them have already died: capturing them by reference would leave them dangling.
 
 ::::{div}
 :class: afondo
-7. `1`, `2` and `0`: `mutable` changes the lambda's copy, not the variable outside. `other` is a copy of the lambda object with its `turns` at 1, so `other()` returns 2 and doesn't touch `step`.
+7. `1`, `2` and `0`: `mutable` changes the lambda's copy, not the variable outside. `other` is a copy of the lambda object with its `turns` equal to 1, so `other()` returns 2 and doesn't touch `step`.
 8. No: even if they're written the same way, each lambda is a different class, and an object of one class can't be assigned to another. GCC says *no match for 'operator='*. With `std::function<int(int)>` you could.
 ::::

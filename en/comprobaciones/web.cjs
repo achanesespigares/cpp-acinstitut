@@ -2,7 +2,7 @@
 // sus pestañas y busca errores, desbordes y español en pantalla. Con la web servida en /en (python3 -m http.server 8123, desde
 // una carpeta en la que en/ sea _build/html):
 //     node en/comprobaciones/web.cjs [http://localhost:8123/en]
-// laboratorio.cjs, igual, ejecuta los programas del laboratorio con el intérprete del libro.
+// laboratorio.cjs, igual, ejecuta los programas del laboratorio con el g++-15 de aquí en lugar de Compiler Explorer.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const S = __dirname, BASE = process.argv[2] || 'http://localhost:8123/en';

@@ -11,7 +11,7 @@ subtitle: The marks on the stage floor
 
 In rehearsal it's decided where each actor stands, and the stage manager marks the spot on the floor with tape. On opening night nobody measures anything: the actor looks for their tape and stands on it. The measuring was done once, beforehand, and each performance simply makes use of it.
 
-A program also has calculations whose data is known when it's written. The capacity of a hall with 20 rows of 12 seats is 240 yesterday, today and every time it runs. The first ten prime numbers never change. So far, the program has worked them out **every time it started**, as if the actor measured the stage at each performance.
+A program also has calculations whose data is known when it's written. The capacity of a hall with 20 rows of 12 seats was 240 yesterday, still is today and will be every time the program runs. The first ten prime numbers never change. So far, the program has worked them out **every time it started**, as if the actor measured the stage at each performance.
 
 ## The question
 
@@ -118,7 +118,7 @@ Line 6 compiles: its arguments are known. Line 8 doesn't: *call to consteval fun
 
 There are three degrees, from most permissive to strictest:
 
-| Word | Where it's calculated | If it can't be done at compile time |
+| Word | When it's calculated | If it can't be done at compile time |
 |---|---|---|
 | (nothing) | At runtime (the optimizer can do it early, but it isn't promised) | — |
 | `constexpr` on a function | At compile time if the arguments are known; if not, at runtime | It runs at runtime |
@@ -212,7 +212,7 @@ int main() {
 {"archivo":"datos/trazas/21-constexpr-5.json","config":{"etiqueta":"detector","idea":"At compile time, reading rows[5] is an error; at runtime, it would have returned garbage without a warning.","titulo":"The compiler as a detector"}}
 ```
 
-GCC 15 says *array subscript value '5' is outside the bounds of array 'rows' of type 'const int [5]'* and points to line 3, inside the function, *in 'constexpr' expansion of 'row(5)'*. With `const int sixth = row(5);` instead of `constexpr`, the same program compiles without a single warning with `-Wall -Wextra` and gives whatever is in the memory next door. Only AddressSanitizer catches it (*stack-buffer-overflow*). It's the same with an overflow: `constexpr int x = 2147483647 + 1;` gives *overflow in constant expression*.
+GCC 15 says *array subscript value '5' is outside the bounds of array 'rows' of type 'const int [5]'* and points to line 3, inside the function, *in 'constexpr' expansion of 'row(5)'*. With `const int sixth = row(5);` instead of `constexpr`, the same program compiles without a single warning with `-Wall -Wextra` and gives whatever is in the memory next door. Only AddressSanitizer (*stack-buffer-overflow*) and `-fsanitize=undefined`, from chapter 24 (*index 5 out of bounds*), catch it. It's the same with an overflow: `constexpr int x = 2147483647 + 1;` gives *overflow in constant expression*.
 
 This turns `static_assert` into a cheap way to test functions. A few checks at compile time on a `constexpr` function go over the result and, along the way, make sure there is nothing undefined on the path to it.
 
@@ -241,8 +241,8 @@ Checked with GCC 15.2 (also in C23) and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** Logarithm tables are the great example of calculating once so that everyone can benefit. Henry Briggs published the decimal logarithms from 1 to 1000 in 1617, and in 1624, in his *Arithmetica logarithmica*, those from 1 to 20,000 and from 90,001 to 100,000, to fourteen decimal places, after seven years of calculation. For more than three centuries, multiplying two large numbers meant looking up two logarithms in a table, adding them and going back: the hard calculation had been done before opening night. And a `static_assert` is like checking one case of a problem: it doesn't prove that the function is right for every argument, but if a case fails, you know before you start.
-- **History.** That the C++ compiler could calculate was discovered almost by accident. At the committee meeting of March 1994 in San Diego, Erwin Unruh, of Siemens, showed a program with templates that didn't compile. The compiler's error messages, one after another, contained the prime numbers. They were templates used as a language for calculating, **metaprogramming**: extremely powerful, but with a twisted syntax and endless errors. `constexpr` was born to do the same thing with ordinary functions. Gabriel Dos Reis and Bjarne Stroustrup proposed it (“generalized constant expressions”) and it entered C++11, heavily restricted: a `constexpr` function was little more than a `return`. C++14 allowed variables, `if` and loops, with Richard Smith's proposal approved in Bristol in 2013. C++20 brought `consteval`, and `vector` and `string` inside the calculation.
+- **Mathematics.** Logarithm tables are the great example of calculating once so that everyone can benefit. Henry Briggs published the base-ten logarithms of the numbers from 1 to 1000 in 1617, and in 1624, in his *Arithmetica logarithmica*, those from 1 to 20,000 and from 90,001 to 100,000, to fourteen decimal places, after seven years of calculation. For more than three centuries, multiplying two large numbers meant looking up two logarithms in a table, adding them and undoing the logarithm: the hard calculation had been done before opening night. And a `static_assert` is like checking one case of a problem: it doesn't prove that the function is right for every argument, but if a case fails, you know before you start.
+- **History.** The discovery that the C++ compiler could calculate came almost by accident. At the committee meeting of March 1994 in San Diego, Erwin Unruh, of Siemens, showed a program with templates that didn't compile. The compiler's error messages, one after another, contained the prime numbers. They were templates used as a language for calculating, **metaprogramming**: extremely powerful, but with convoluted syntax and endless error messages. `constexpr` was born to do the same thing with ordinary functions. Gabriel Dos Reis and Bjarne Stroustrup proposed it (“generalized constant expressions”) and it entered C++11, heavily restricted: a `constexpr` function was little more than a `return`. C++14 allowed variables, `if` and loops, with Richard Smith's proposal approved in Bristol in 2013. C++20 brought `consteval`, and `vector` and `string` inside the calculation.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -279,18 +279,18 @@ This chapter closes Part IV. Every program in the book has fit in a single file,
 
 ::::{div}
 :class: afondo
-7. **The detector.** What does GCC say if, in exercise 6, you ask for `constexpr int f = factorial(20);` with `factorial` returning `int` instead of `long`?
+7. **The detector.** What does GCC say if, in exercise 6, you ask for `constexpr int f = factorial(20);` with `int` instead of `long` in `factorial`, both for what it returns and for `r`?
 
 8. **The limit.** Why isn't it a good idea to calculate the first hundred thousand primes with `constexpr` using the method from section 4?
 ::::
 
 ## Answers
 
-1. `a`: no (`constexpr` makes it be calculated at compile time). `b`: it isn't promised, but `b` is a `const int` with a constant initializer, so the compiler calculates it at compile time (and GCC 15 does so even without optimizing). `c`: yes, `f` is a variable.
+1. `a`: no (`constexpr` forces it to be calculated at compile time). `b`: it isn't promised, but `b` is a `const int` with a constant initializer, so the compiler calculates it at compile time (and GCC 15 does so even without optimizing). `c`: yes, `f` is a variable.
 2. With `int f = 3;` it doesn't compile: *the value of 'f' is not usable in a constant expression*. With `const int f = 3;` it does: a `const int` initialized with a constant is a constant expression.
 3. `constexpr int with_tax(int cents) { return cents * 121 / 100; }`, with `static_assert(with_tax(100) == 121);` and `static_assert(with_tax(1000) == 1210);`.
 4. `std::array<int, seats(3, 4)> hall{}; static_assert(hall.size() == 12);`. The `size()` of a `std::array` is `constexpr`.
-5. The table, `consteval`: that way nobody recalculates it at runtime by mistake. The price, `constexpr` or an ordinary function: its data arrives at runtime.
+5. `consteval` for the table: that way nobody recalculates it at runtime by mistake. `constexpr`, or an ordinary function, for the price: its data arrives at runtime.
 6. `constexpr long factorial(int n) { long r = 1; for (int i = 2; i <= n; i++) { r *= i; } return r; }` and `static_assert(factorial(10) == 3628800);`.
 
 ::::{div}

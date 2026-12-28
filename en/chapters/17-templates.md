@@ -15,7 +15,7 @@ With what we've seen, writing “the larger of two” forces you to write it man
 
 ## The question
 
-How do you write a function, or a class, that doesn't yet know what type it's going to work for? And what does the compiler do with it when it finally knows?
+How do you write a function, or a class, that doesn't yet know what type it's going to work with? And what does the compiler do with it when it finally knows?
 
 ## The idea
 
@@ -26,7 +26,7 @@ template <typename T>
 T larger(const T& a, const T& b);
 ```
 
-`template <typename T>` gives notice: what follows uses a type that doesn't have a name yet, `T`. It isn't a function yet: it's the script. When the program calls `larger(3, 7)`, the compiler sees that `T` has to be `int`, **writes** a function `larger` with `int` in each blank and compiles it like any other. If it's then called with two `std::string`s, it writes another one. Each of those copies is called an **instantiation** of the template.
+`template <typename T>` says so up front: what follows uses a type that doesn't have a name yet, `T`. It isn't a function yet: it's the script. When the program calls `larger(3, 7)`, the compiler sees that `T` has to be `int`, **writes** a function `larger` with `int` in each blank and compiles it like any other. If it's then called with two `std::string`s, it writes another one. Each of those copies is called an **instantiation** of the template.
 
 All of this happens at compile time. At runtime there are no templates: there are ordinary functions, one for each type, as if we had written them by hand.
 
@@ -63,7 +63,7 @@ int main() {
 {"archivo":"datos/trazas/17-plantillas-1.json","config":{"etiqueta":"template","idea":"Look at the names of the frames: larger<int> and larger<std::string>. They are two different functions.","titulo":"A role for anyone"}}
 ```
 
-On the stack two frames appear with different names: `larger<int>` and `larger<std::string>`. They're two functions that the compiler has written from the same script:
+Two frames with different names appear on the stack: `larger<int>` and `larger<std::string>`. They're two functions that the compiler has written from the same script:
 
 - In the first one, `a` and `b` are `const int&` and `a < b` compares numbers.
 - In the second they are `const std::string&` and `a < b` compares strings in alphabetical order, as in a dictionary: “Luis” comes after “Ana”, so it's the larger one.
@@ -186,7 +186,7 @@ int main() {
 ```
 
 - `Stack<std::string>` is a class that the compiler writes with `std::string` in each `T`. `Stack<int>` would be a different class, with its `vector<int>` inside. Both take up 24 bytes, those of the `vector`.
-- The functions of a template class are written only if they're used. If nobody calls `empty()` for a type, that copy doesn't exist.
+- The functions of a class template are written only if they're used. If nobody calls `empty()` for a type, that copy doesn't exist.
 - `put` receives by value and moves, like the `Light{std::move(name)}` in chapter 12; `take` moves the top one before removing it, so as not to copy a string that is going to disappear.
 
 `take` on an empty stack would call `back()` on an empty `vector`: undefined behavior. With what we saw in chapter 14, a better `take` would return a `std::optional<T>`.
@@ -250,7 +250,7 @@ int larger<int>(int const&, int const&)
 double larger<double>(double const&, double const&)
 char larger<char>(char const&, char const&)
 std::string larger<std::string>(std::string const&, std::string const&)
-Stack<int>::put(int const&)
+Stack<int>::put(int)
 Stack<int>::take()
 int add_up<int, 3ul>(std::array<int, 3ul> const&)
 int add_up<int, 4ul>(std::array<int, 4ul> const&)
@@ -289,7 +289,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## What is still missing
 
-The error about the `Color` without `<` came up **inside** the template, on line 5, and with templates from the library it takes up whole screens. The blank role didn't say what it asked of the actor: you had to read the entire script to find out. Can you write at the head of the role what it takes to play it, so that the compiler checks it at the door?
+The error about the `Color` without `<` came up **inside** the template, on line 5, and with templates from the library it takes up whole screens. The blank role didn't say what it asked of the actor: you had to read the entire script to find out. Can you write at the top of the role what it takes to play it, so that the compiler can check it at the door?
 
 ## Exercises
 
@@ -319,10 +319,10 @@ The error about the `Color` without `<` came up **inside** the template, on line
 3. `template <typename T> T smaller(const T& a, const T& b) { if (b < a) { return b; } return a; }`. A single operator, `<`, is enough: that way the template asks for the minimum.
 4. Two: `larger<int>` (for the first two calls) and `larger<double>` (for the last two). One copy per type, not per call.
 5. 3, 2 and 1. A `Stack<int>` takes up 24 bytes, like any `vector`: what is inside is on the heap.
-6. With `auto operator<=>(const Color&) const = default;` inside `Color` (and `bool operator==(const Color&) const = default;`, if you want `==`). You get red, `{255, 0, 0}`: the comparison goes field by field, and the first one, `red`, already decides.
+6. With `auto operator<=>(const Color&) const = default;` inside `Color` (that line also gives you `==`). You get red, `{255, 0, 0}`: the comparison goes field by field, and the first one, `red`, already decides.
 
 ::::{div}
 :class: afondo
 7. Yes, and it returns a `double`: the `? :` operator brings its two sides to a common type. The version with two `return` statements doesn't compile: *inconsistent deduction for auto return type: 'double' and then 'int'*.
-8. `"abc"`. `T total{}` is an empty `std::string`, and `+=` attaches the strings one after another. The same template adds numbers and joins strings.
+8. `"abc"`. `T total{}` is an empty `std::string`, and `+=` adds each string to the end. The same template adds numbers and joins strings.
 ::::

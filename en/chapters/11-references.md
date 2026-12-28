@@ -21,11 +21,11 @@ In what situations does a reference outlive what it points to? Which ones does t
 
 ## The idea
 
-A single rule sums it up: **what is borrowed has to live longer than whoever borrows it**. The C++ compiler doesn't check the whole of it. It warns in the cases that are easy to see, it keeps quiet in the others, and the program does something undefined: sometimes it turns out fine, sometimes it prints garbage, sometimes it stops.
+A single rule sums it up: **what is borrowed has to live longer than whoever borrows it**. The C++ compiler doesn't fully check it. It warns in the cases that are easy to see, it keeps quiet in the others, and the program does something undefined: sometimes it turns out fine, sometimes it prints garbage, sometimes it stops.
 
 The three typical ways to break the rule:
 
-- Returning a reference to a **local** variable, or its address: it dies when the function ends.
+- Returning a reference to a **local** variable, or its address: the variable dies when the function ends.
 - Keeping a reference to an element of a `vector` that later **relocates**.
 - Keeping in a **field** a reference to something that dies before the object does.
 
@@ -90,7 +90,7 @@ That's why the documentation for `vector` talks about **invalidating**: `push_ba
 
 ### 3 · A poster with a borrowed name
 
-In chapter 7, `DressingRoom` kept in a field a reference to the keys in `main`, which lived longer than it did. Here it's the other way around:
+In chapter 7, `DressingRoom` had a field that was a reference to the keys in `main`, which lived longer than it did. Here it's the other way around:
 
 ```cpp
 #include <print>
@@ -117,10 +117,10 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/11-referencias-3.json","config":{"etiqueta":"reference field","idea":"Look at the name_ field of poster when make_poster has already ended.","titulo":"The out-of-date program","sso":true,"notas":{"10":"The arrow goes back to line 15 because that's where GCC marks the end of leaving the function: the return isn't repeated."}}}
+{"archivo":"datos/trazas/11-referencias-3.json","config":{"etiqueta":"reference field","idea":"Look at the name_ field of poster when make_poster has already ended.","titulo":"The out-of-date theater program","sso":true,"notas":{"9":"The arrow goes back to line 15 because GCC gives that line number to the code that leaves the function: the return isn't repeated."}}}
 ```
 
-`poster.name_` is another name for the `name` in `make_poster`, which dies at the `return`, and its block on the heap with it. `poster` is still alive in `main`, with a field that points to nobody. Not a single warning: GCC doesn't follow a field's reference from one function to another. If `Poster` had a function that returned `name_` and `main` used it, it would print garbage, or it would stop, or it would print “Ana Martínez Ruiz” by chance.
+`poster.name_` is another name for the `name` in `make_poster`, which dies at the `return`, and its block on the heap with it. `poster` is still alive in `main`, with a field that points to nobody. And GCC doesn't warn about that: its only warning says that `poster` is never used. GCC doesn't follow a field's reference from one function to another. If `Poster` had a function that returned `name_` and `main` used it, it would print garbage, or it would stop, or it would print “Ana Martínez Ruiz” by chance.
 
 **A reference in a field is a promise**: “what I point to will live longer than I do”. Sometimes it can be kept, as with the keys of the `DressingRoom`. When you can't be sure, the fix is to stop borrowing: the field becomes `std::string name_;`, a copy of the name that belongs to the poster and dies with it.
 
@@ -204,7 +204,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Connections
 
 - **Security.** This isn't an exam technicality. Microsoft reported in 2019 that about 70% of the vulnerabilities it assigns a CVE to each year are memory errors. The Chromium project, which makes Chrome, gives the same figure for its serious security bugs, and adds that half of them are uses of memory that has already been freed: references that outlive their owner.
-- **Libraries.** A loan slip points to a book on a shelf. If the book is withdrawn from the collection and another one takes its place, the slip still says “bookcase 12, shelf 3”, and whoever goes there will find a book, but not theirs. That's use after free: the address is good, what is there no longer is.
+- **Libraries.** A loan slip points to a book on a shelf. If the book is withdrawn from the collection and another one takes its place, the slip still says “bookcase 12, shelf 3”, and whoever goes there will find a book, but not the right one. That's use after free: the address is good, what is there no longer is.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -215,11 +215,11 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## What is still missing
 
-Part II has followed the life of an object from beginning to end: it is born, it copies, it moves, it has an owner and it lends. But all the objects of a class have been alike. A company has spotlights, followspots and projectors: they all turn on and off, each in its own way. Can you write a program that turns on “a light” without knowing which one it is, and have each one do its own thing?
+Part II has followed the life of an object from beginning to end: it is born, it is copied, it is moved, it has an owner and it is lent. But all the objects of a class have been alike. A company has spotlights, followspots and projectors: they all turn on and off, each in its own way. Can you write a program that turns on “a light” without knowing which one it is, and have each one do its own thing?
 
 ## Exercises
 
-1. **Does it dangle?** In which of these functions is what they return left dangling? (a) `int& first(std::vector<int>& v) { return v[0]; }` (b) `int& twice(int x) { x *= 2; return x; }` (c) `const std::string& name(const Actor& a) { return a.name; }`
+1. **Does it dangle?** Which of these functions return a dangling reference? (a) `int& first(std::vector<int>& v) { return v[0]; }` (b) `int& twice(int x) { x *= 2; return x; }` (c) `const std::string& name(const Actor& a) { return a.name; }`
 
 2. **No relocation.** In the program from section 2, which line would you add before `int& first` so that `first` is still valid after the `push_back`? Why is it a fragile solution?
 
@@ -229,11 +229,11 @@ Part II has followed the life of an object from beginning to end: it is born, it
 
 5. **Does it warn?** For each case, say whether GCC warns: (a) `int* p = &v[0]; v.push_back(1);` (b) `std::string_view s = std::string{"hello"};` (c) `const int& r = std::max(1, 2);`
 
-6. **The stage name.** In chapter 4, a reference was a stage name. Why does a **parameter** reference, like `const Spotlight& f`, almost never dangle, while a **field** one does?
+6. **The stage name.** In chapter 4, a reference was a stage name. Why does a **parameter** reference, like `const Spotlight& f`, almost never dangle, while a reference in a **field** can?
 
 ::::{div}
 :class: afondo
-7. **Hamlet again.** Is this code safe, and what does it print? `const std::string& t = std::string{"Hamlet"}.substr(0, 3);` And this? `const std::string& t = longer(title(), "King Lear");`
+7. **Hamlet again.** Is this code safe, and what is the value of `t`? `const std::string& t = std::string{"Hamlet"}.substr(0, 3);` And this? `const std::string& t = longer(title(), "King Lear");`
 
 8. **A view that lasts.** Why is `void greet(std::string_view name) { std::println("Hello, {}", name); }` safe even if you call it with `greet(std::string{"Ana"})`?
 ::::
@@ -243,12 +243,12 @@ Part II has followed the life of an object from beginning to end: it is born, it
 1. (a) No: `v` belongs to the caller and is still alive. (b) Yes: `x` is local; with GCC 15 and C++23 it doesn't even compile. (c) No, if the `Actor` you pass lives longer than the reference returned; if it's called with a temporary `Actor`, it does dangle.
 2. `grades.reserve(3);` (or more): with no relocation, the block doesn't change. It's fragile because all it takes is for someone to add another `push_back` for it to relocate again, and nothing warns you.
 3. `std::size_t i{0};` and then `grades[i]`: it gives 7. An index doesn't point to a block, but to a place inside the `vector`, whatever its block is.
-4. `std::string name_;`. The poster has its own string and its own block on the heap, which lives as long as `poster` does. At the end of `main` it is freed along with it.
+4. `std::string name_;`. The poster has its own string and its own block on the heap, which lives as long as `poster` does. At the end of `main`, the block is freed along with `poster`.
 5. (a) No. (b) No. (c) Yes: *possibly dangling reference to a temporary*, because `std::max` returns a reference to one of the two temporaries.
 6. A parameter lives only as long as the call lasts, and what is lent belongs to the caller, which is still alive until the function returns. A field lives as long as the object does, which can be much longer than what was lent.
 
 ::::{div}
 :class: afondo
-7. The first one is: `substr` returns a new `string` (by value), and the reference is bound directly to that temporary, which lives as long as it does: it prints `Ham`. The second one isn't: the temporary from `title()` goes through `longer`, which returns a reference, and dies at the semicolon; GCC warns with -Wdangling-reference.
+7. The first one is safe: `substr` returns a new `string` (by value), and the reference is bound directly to that temporary, which lives as long as the reference does: if you print `t`, you get `Ham`. The second one isn't: both temporaries, the one from `title()` and the one made from `"King Lear"`, go through `longer`, which returns a reference, and both die at the semicolon; GCC warns with -Wdangling-reference.
 8. The temporary `std::string{"Ana"}` dies at the end of the line that makes the call, that is, **after** `greet` has ended. The view is used only inside the call. A `string_view` parameter is the intended use: lending for as long as the call lasts.
 ::::

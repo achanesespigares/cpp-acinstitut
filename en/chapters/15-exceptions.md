@@ -9,7 +9,7 @@ subtitle: An accident on stage
 
 ## Starting point
 
-In the middle of the second scene, a piece of scenery falls down. The actor on stage doesn't know what to do: it isn't his job to decide whether the performance goes on. What he does is **raise the alarm**. The alarm goes up: the assistant stage manager, the stage manager, all the way to someone who can decide. In the meantime, each person leaves their post **in order**: the lights that were on are turned off, whatever was open is closed. Nobody runs out leaving the gas on.
+In the middle of the second scene, a piece of scenery falls down. The actor on stage doesn't know what to do: it isn't his job to decide whether the performance goes on. What he does is **raise the alarm**. The alarm goes up: the assistant stage manager, the stage manager, all the way to someone who can decide. In the meantime, each person leaves their post **in good order**: the lights that were on are turned off, whatever was open is closed. Nobody runs out leaving the gas on.
 
 The previous chapter ended with two functions that do exactly that: `value()` on an empty `optional`, and `std::get` with the wrong type, **throw an exception**. And with a question: if a failure happens five calls further down, do you have to return an `optional` from each of the five so that the alarm gets to the top?
 
@@ -19,9 +19,9 @@ How does a function report that it can't do its job, so that the alarm jumps ove
 
 ## The idea
 
-`throw` throws an exception: an object that describes what has happened. From that moment on, the function is abandoned **halfway through**, and so is the one that called it, and the one above that, until a `try` is reached with a `catch` that knows what to do with that type of object. It is caught there, and the program goes on from the `catch`.
+`throw` throws an exception: an object that describes what has happened. From that moment on, the function is abandoned **halfway through**, and so is the one that called it, and the one above that, until there is a `try` with a `catch` that knows what to do with that type of object. It is caught there, and the program goes on from the `catch`.
 
-Along the way, each function that is abandoned **closes its variables**, in reverse order, by calling their destructors. It's the idea of chapter 7, RAII, at work in an emergency: since each object knows how to clean up after itself, nobody leaves the gas on.
+Along the way, each function that is abandoned **closes its variables**, in reverse order, by calling their destructors. It's the idea from chapter 7, RAII, at work in an emergency: since each object knows how to clean up after itself, nobody leaves the gas on.
 
 ## Building it
 
@@ -124,7 +124,7 @@ int main() {
 ```
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/15-excepciones-2.json","config":{"etiqueta":"unwinding","idea":"After the throw, the stack is emptied from top to bottom, and each frame that goes closes its variables.","titulo":"Everyone leaves in order"}}
+{"archivo":"datos/trazas/15-excepciones-2.json","config":{"etiqueta":"unwinding","idea":"After the throw, the stack is emptied from top to bottom, and each frame closes its variables as it goes.","titulo":"Everyone leaves in order"}}
 ```
 
 This is **unwinding the stack**:
@@ -187,12 +187,12 @@ The library's exceptions are a hierarchy of classes, with the inheritance from c
 |---|---|---|
 | `std::exception` | The base of them all | |
 | `std::logic_error` | An error in the program: a piece of data that should never have arrived | |
-| `std::out_of_range` | An index or a value out of its place | `.at()`, `std::stoi` |
+| `std::out_of_range` | An index or a value out of range | `.at()`, `std::stoi` |
 | `std::runtime_error` | Something that shows up only at runtime | |
 | `std::bad_alloc` | There is no memory left | `new` |
 | `std::bad_optional_access` | `value()` on an empty `optional` | |
 
-As a `catch` catches its class **and all its children**, a `catch (const std::exception& e)` catches any of them:
+Since a `catch` catches its class **and all its children**, a `catch (const std::exception& e)` catches any of them:
 
 ```cpp
 #include <print>
@@ -214,7 +214,7 @@ int main() {
 {"archivo":"datos/trazas/15-excepciones-4.json","config":{"etiqueta":"std::exception","idea":"The library throws, inside at(); main catches, with a catch of the base class.","titulo":"The family of exceptions"}}
 ```
 
-It's the `.at()` from chapter 5, which checks the index. There nobody caught it; here someone does. If a `try` has several `catch` blocks, they are tried in order and the first one that matches wins: the ones for the child classes have to go before the ones for the base. The other way around, GCC warns with `-Wall`: *exception of type 'std::out_of_range' will be caught by earlier handler*.
+It's the `.at()` from chapter 5, which checks the index. There nobody caught it; here someone does. If a `try` has several `catch` blocks, they are tried in order and the first one that matches wins: the ones for the child classes have to go before the ones for the base. The other way around, GCC warns: *exception of type 'std::out_of_range' will be caught by earlier handler*.
 
 ### 5 · If nobody catches it
 
@@ -250,7 +250,7 @@ private:
 
 Whoever catches it can ask for the data as well as the message: `catch (const SoldOut& e)` and `e.left()`. And whoever doesn't know about it catches it all the same as a `std::runtime_error` or a `std::exception`.
 
-Sometimes a `catch` can do something (make a note of the failure, for example) but not solve it. Then it throws it again with a plain `throw;`, and **the same** exception keeps going up. `throw e;` would be something else: it throws a copy of the type it was caught as. If it was caught as a `std::exception`, the copy is a sliced `std::exception` (the slice from chapter 12), and the message is lost along the way.
+Sometimes a `catch` can do something (make a note of the failure, for example) but not solve it. Then it throws it again with a plain `throw;`, and **the same** exception keeps going up. `throw e;` would be something else: it throws a copy of the type it was caught as. If it was caught as a `std::exception`, the copy is a sliced `std::exception` (the slicing from chapter 12), and the message is lost along the way.
 
 `catch (...)` catches anything, without a name: it's good for cleaning up and rethrowing, not for dealing with the problem.
 
@@ -261,7 +261,7 @@ Both are ways to say “I couldn't do it”. The usual guideline:
 - **It's normal for it to be missing** (looking for someone who may not be there): `optional`, or `expected` if you have to say why. The caller looks at it right away.
 - **It's a failure the caller can't solve** and that has to go up several floors (a file that won't open deep inside a load, a constructor that can't satisfy its invariant): exception.
 
-There is also the question of cost. On the machine where this book was made, with `-O2`, throwing and catching an exception costs almost a microsecond, and returning an empty `optional`, about a nanosecond: some thousand times less. A `try` that no exception goes through costs nothing you can measure. Exceptions are cheap as long as they are **exceptional**, which is just what their name says.
+There is also the question of cost. On the machine where this book was made, with `-O2`, throwing and catching an exception costs almost a microsecond, and returning an empty `optional`, about a nanosecond: roughly a thousand times less. A `try` that no exception goes through costs nothing you can measure. Exceptions are cheap as long as they are **exceptional**, which is just what their name says.
 ::::
 
 :::{admonition} The same idea in three languages
@@ -278,7 +278,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **History.** The idea dates from the seventies. In 1975 John Goodenough published the article that set out how exception handling should work, and most later systems follow his approach. Barbara Liskov and Alan Snyder brought exceptions to their language CLU in 1979, and that is mostly where the C++ model came from. Andrew Koenig and Bjarne Stroustrup proposed those of C++ in 1989 and presented them to the standards committee in 1990. They started from one principle: exceptions are rare compared with function calls, and they shouldn't replace ordinary control structures.
+- **History.** The idea dates from the seventies. In 1975 John Goodenough published the paper that set out how exception handling should work, and most later systems follow his approach. Barbara Liskov and Alan Snyder brought exceptions to their language CLU in 1979, and that is mostly where the C++ model came from. Andrew Koenig and Bjarne Stroustrup proposed the C++ ones in 1989 and presented them to the standards committee in 1990. They started from one principle: exceptions are rare compared with function calls, and they shouldn't replace ordinary control structures.
 - **Engineering.** The electrical panel in a house works the same way. A fault in a kitchen outlet isn't solved by the outlet or by the lamp: the breaker trips, in a place designed for that, and the house is left in a safe state. The breaker doesn't fix the fault: it stops it at a point where someone can decide what to do.
 
 ```{anywidget} ../widgets/hilo.mjs
@@ -318,8 +318,8 @@ Checked with GCC 15.2 and Rust 1.97.
 
 1. `A`, `C` and `D`. `B` isn't printed: after the `throw`, the rest of the `try` is skipped.
 2. `c`, `b` and `a`: in the reverse of the order in which they were born, as when leaving any block.
-3. The first one, `std::exception`'s, because it matches (an `out_of_range` **is an** `exception`) and it comes first. GCC warns: *exception of type 'std::out_of_range' will be caught by earlier handler* [-Wexceptions]. The second `catch` will never be used.
-4. `std::exception`, not “outside”. By value, only the `std::exception` part is copied: the slice from chapter 12. GCC warns: *catching polymorphic type 'class std::exception' by value* [-Wcatch-value=]. That's why you always catch by reference.
+3. The first one, the one for `std::exception`, because it matches (an `out_of_range` **is an** `exception`) and it comes first. GCC warns: *exception of type 'std::out_of_range' will be caught by earlier handler* [-Wexceptions]. The second `catch` will never be used.
+4. `std::exception`, not “outside”. By value, only the `std::exception` part is copied: the slicing from chapter 12. GCC warns: *catching polymorphic type 'class std::exception' by value* [-Wcatch-value=]. That's why you always catch by reference.
 5. `if (requested > left) { return std::nullopt; } return left - requested;`, and in `main`, an `if` after each sale, or `value_or`. Here `optional` fits better: running out of tickets is normal at a box office, and whoever is selling looks at it right away.
 6. “backdrop is born”, “door is born”, whatever the body prints, and then “door dies” and “backdrop dies”. `Scenery`'s destructor is **not** called: the object never came into existence. Its fields, which did exist, die in reverse order.
 

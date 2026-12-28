@@ -24,7 +24,7 @@ The **destructor** is an object's last function. You write it like the construct
 And that moment is written in the program, in plain sight:
 
 - A variable dies when the `{ }` it was born in close.
-- Several variables in the same braces die **in the reverse** of the order in which they were born: the last one in is the first one out.
+- Several variables in the same braces die **in reverse order**: the last one in is the first one out.
 - A temporary, with no name, dies at the end of the line.
 
 That way, whatever is taken at birth is given back at death. Always.
@@ -110,7 +110,7 @@ int main() {
 
 `emplace_back("A")` builds the hall **directly inside** the `vector`, without making a separate hall and copying it. The `reserve` from chapter 5 avoids relocations, which here would move halls from one block to another.
 
-When `halls` dies, its destructor calls the one of each `Hall` and then returns the block. Here they die in order: A, B and C. Careful: that is decided by the library, not by the language. The standard doesn't promise in what order the elements of a `vector` die, so don't write anything that depends on that order.
+When `halls` dies, its destructor calls each `Hall`'s destructor and then returns the block. Here they die in order: A, B and C. Careful: that is decided by the library, not by the language. The standard doesn't promise in what order the elements of a `vector` die, so don't write anything that depends on that order.
 
 ### 3 · A temporary
 
@@ -155,7 +155,7 @@ It's what happened in chapter 6 with `announce(200)`: the temporary hall died as
 An object can have objects as fields. Which is born first, the theater or its halls? And which dies first?
 
 :::{tip} Predict
-On a piece of paper, write the six lines in the order you think they'll come.
+On a piece of paper, write the six lines in the order you think they'll be printed.
 :::
 
 ```cpp
@@ -204,7 +204,7 @@ At birth, first the fields, in the order in which they are **declared**, and the
 
 At death, exactly the reverse: first the body of the destructor, with the halls still alive, and then the fields, from last to first. When the theater says it's closing, it can still use its halls.
 
-The order of the initializer list doesn't count: the order of the declaration is the one that rules. If you write them in a different order, GCC warns you with `-Wall`: you'll see it in exercise 6.
+The order of the member initializer list doesn't count: what counts is the order in which the fields are declared. If you write them in a different order, GCC warns you with `-Wall`: you'll see it in exercise 6.
 
 ### 5 · The dressing room key
 
@@ -280,7 +280,7 @@ int main() {
 {"archivo":"datos/trazas/07-destructor-6.json","config":{"etiqueta":"leak","idea":"It compiles with no warnings. Look at the heap when main ends.","titulo":"A forgotten trunk"}}
 ```
 
-`pieces_` is a **pointer**: it holds the address of the block. When `trunk` dies, the pointer dies, but not what it points to. The block stays on the heap and nobody can return it, because nobody knows where it is anymore. It is a **memory leak**. Here nothing happens, because the program ends and the system cleans everything up; in a program that runs for days, a leak in a loop eats up memory little by little.
+`pieces_` is a **pointer**: it holds the address of the block. When `trunk` dies, the pointer dies, but not what it points to. The block stays on the heap and nobody can return it, because nobody knows where it is anymore. It is a **memory leak**. Here it does no harm, because the program ends and the system cleans everything up; in a program that runs for days, a leak in a loop eats up memory little by little.
 
 ### 7 · The trunk, with its destructor
 
@@ -362,12 +362,12 @@ Checked with GCC 15.2 and Rust 1.97.
 ## Connections
 
 - **Physics.** A dressing room that takes a key and gives it back is a **conservation law**: the total number of keys, the ones the caretaker has plus the ones the dressing rooms have, never changes. The constructor and the destructor are the way in and the way out of a closed system. If both are done properly, the count balances, whichever way you leave, just like the energy of an isolated system. A memory leak is, literally, a leak: something that leaves the system and doesn't come back.
-- **History.** The technique was born between 1984 and 1989, mainly in the hands of Bjarne Stroustrup and Andrew Koenig, while they were designing C++'s exceptions: resources had to be given back even if an error jumped out in the middle of a function. The name, RAII, is Stroustrup's. Today other languages use it too, such as Ada and Rust.
+- **History.** The technique was born between 1984 and 1989, mainly thanks to Bjarne Stroustrup and Andrew Koenig, while they were designing C++'s exceptions: resources had to be given back even if an error jumped out in the middle of a function. The name, RAII, is Stroustrup's. Today other languages use it too, such as Ada and Rust.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/malloc","texto":"Without destructors: each `malloc` asks for its `free`, at every way out. And the same `double free`."},
-{"libro":"rust","ruta":"/capitulos/propiedad","texto":"Each value has an owner, and when the braces close it is released by itself. Copying isn't free of charge: you have to ask for it."},
+{"libro":"rust","ruta":"/capitulos/propiedad","texto":"Each value has an owner, and when the braces close it is released by itself. Nothing is copied by itself: you have to ask for it."},
 {"libro":"c","ruta":"/chapters/sanitizers","texto":"How to hunt down the leaks and the `double free` errors you can't see at a glance."}
 ]}
 ```
@@ -395,11 +395,11 @@ Copying a `Props` copies the address of the trunk, not the trunk. But copying a 
 
 3. **Spotlights in a loop.** Write a class `Spotlight` that prints `on n` when it's born and `off n` when it dies. What does `for (int i{1}; i <= 3; ++i) { Spotlight f{i}; }` print?
 
-4. **Stack or vector?** Three halls A, B and C, created in that order as variables in `main`, die in one order. The same three inside a `vector`, in another. Which ones?
+4. **Stack or vector?** Three halls A, B and C, created in that order as variables in `main`, die in one order. The same three inside a `vector` die in another. What are the two orders?
 
 5. **The forgotten key.** With the `DressingRoom` from section 5, someone writes `DressingRoom{keys};` instead of `DressingRoom mine{keys};`. How many keys are there right after that? Why is it such a treacherous mistake?
 
-6. **Out of order.** In the `Theater` from section 4, write the initializer list the other way around: `: studio_{"Studio"}, big_{"Big"}`. Does the order in which they're born change? What does GCC say?
+6. **Out of order.** In the `Theater` from section 4, write the member initializer list the other way around: `: studio_{"Studio"}, big_{"Big"}`. Does the order in which they're born change? What does GCC say?
 
 ::::{div}
 :class: afondo
@@ -410,12 +410,12 @@ Copying a `Props` copies the address of the trunk, not the trunk. But copying a 
 
 ## Answers
 
-1. `A`, `B` and `C` turn their lights on; `C` turns them off when its braces close; `D` turns them on; and when `main` ends, `D`, `B` and `A` turn them off, in the reverse of the order in which they were born.
+1. `A`, `B` and `C` turn their lights on; `C` turns them off when its braces close; `D` turns them on; and when `main` ends, `D`, `B` and `A` turn them off, in reverse order of birth.
 2. Twice each, alternating: on, off, on, off. Each call creates its hall and destroys it on the way back.
 3. `on 1`, `off 1`, `on 2`, `off 2`, `on 3`, `off 3`. The braces of the `for` close on each pass, so each spotlight dies before the next one is born.
 4. As variables in `main`: C, B, A. In the `vector`, with GCC: A, B, C (and the language doesn't promise it).
 5. There are 3 left. `DressingRoom{keys}` is a temporary: it takes the key and gives it back at the very same semicolon. It's treacherous because it compiles with no warnings and looks right: the dressing room that was supposed to last the whole function lasts one line. The same mistake with the locks used by threads (chapter 23) leaves a door open.
-6. It doesn't change: `big_` is born and then `studio_`, in the order of the declaration. GCC warns: `'Theater::studio_' will be initialized after 'Hall Theater::big_'` [-Wreorder].
+6. It doesn't change: `big_` is born first and then `studio_`, in the order of the declaration. GCC warns: `'Theater::studio_' will be initialized after 'Hall Theater::big_'` [-Wreorder].
 
 ::::{div}
 :class: afondo

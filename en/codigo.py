@@ -88,7 +88,36 @@ def traduce(t, capitulo=None, avisa=None):
                 if g != "cad" or re.search(r"[^\W\d_]{2,}", re.sub(r"\{[^{}]*\}|\\.", " ", s)):
                     avisa.append((g, s))
         return s
-    return TROZO.sub(cambia, t)
+    return alinea(t, TROZO.sub(cambia, t))
+
+
+def alinea(es, en):
+    """Con otros nombres, las columnas se mueven: los parámetros que siguen en otra línea vuelven a empezar bajo su paréntesis,
+    y los comentarios que iban en columna vuelven a ir en columna."""
+    a, b = es.split("\n"), en.split("\n")
+    if len(a) != len(b):
+        return en
+    for i in range(1, len(a)):
+        k = len(a[i]) - len(a[i].lstrip())
+        if a[i].strip() and 0 < k < len(a[i - 1]) and a[i - 1][k - 1] == "(" and a[i - 1].count("(") == b[i - 1].count("("):
+            n, c = a[i - 1][:k].count("("), -1
+            for _ in range(n):
+                c = b[i - 1].index("(", c + 1)
+            b[i] = " " * (c + 1) + b[i].lstrip()
+    col = [m.start(1) if (m := re.match(r"[^\n]*?\S *  (//[^\"]*)$", x)) else None for x in a]
+    i = 0
+    while i < len(a):
+        j = i + 1
+        while col[i] is not None and j < len(a) and col[j] == col[i]:
+            j += 1
+        if j - i > 1:
+            partes = [(b[x][:(c := b[x].rindex("  //") + 2)].rstrip(), b[x][c:]) for x in range(i, j)]
+            hueco = min(col[x] - len(a[x][:col[x]].rstrip()) for x in range(i, j))
+            fin = max(len(p) for p, _ in partes) + hueco
+            for x, (p, c) in zip(range(i, j), partes):
+                b[x] = p.ljust(fin) + c
+        i = j
+    return "\n".join(b)
 
 
 def ordenes(t, capitulo=None, avisa=None):
@@ -98,6 +127,7 @@ def ordenes(t, capitulo=None, avisa=None):
     frases = {k[1:]: v for k, v in tab.items() if k.startswith("$")}
     for k, v in tab.items():                                        # "mar" y, dentro de otras comillas, \"mar\"
         if k.startswith('"') and "\\" not in k:
+            v = v.replace("'", "'\\''")                             # van dentro de printf '…'
             frases |= {k: v, k.replace('"', '\\"'): v.replace('"', '\\"')}
     for k in sorted(frases, key=len, reverse=True):
         if k in t:

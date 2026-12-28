@@ -11,7 +11,7 @@ subtitle: Dürer's machine
 
 In 1525, Albrecht Dürer published a book in Nuremberg on the art of measuring, *Underweysung der Messung* (“Instruction in Measurement”). Almost at the end there is a print with two men drawing a lute that is on a table.
 
-They have driven a needle with a wide eye into the wall, which stands for the painter's eye. A long string passes through it. One of the men takes the end of the string to a point on the lute. Between the wall and the lute there is a wooden frame, and the other man adjusts two threads that cross exactly where the string goes through the frame. Then he closes a little door with a sheet of paper on it and marks a point where the threads cross. One point of the lute has passed onto the paper. And again from the start, point by point, until the paper has the whole lute, in perspective.
+Into the wall they have driven a needle with a wide eye, which stands for the painter's eye. A long string passes through it. One of the men takes the end of the string to a point on the lute. Between the wall and the lute there is a wooden frame, and the other man adjusts two threads that cross exactly where the string goes through the frame. Then he closes a little door with a sheet of paper on it and marks a point where the threads cross. One point of the lute has passed onto the paper. And then they start over, point by point, until the paper has the whole lute, in perspective.
 
 It's a drawing machine made with a needle, a string and a frame. And the frame is the same thing as a theater's proscenium arch: the opening through which the audience sees the stage.
 
@@ -19,7 +19,7 @@ It's a drawing machine made with a needle, a string and a frame. And the frame i
 
 Project 26 was reading and counting. Memory did the real work: where each word was and how many times a block was asked for.
 
-This one is the other way around. It reads nothing: it has to make up an image, point by point, doing sums with real numbers. How do you organize a program like that in C++? Which pieces of the book do you need this time? How long does it take, and can it be shared out well between two cores?
+This one is the other way around. It reads nothing: it has to make up an image, point by point, calculating with real numbers. How do you organize a program like that in C++? Which pieces of the book do you need this time? How long does it take, and can the work be divided up well between two cores?
 
 ## The idea
 
@@ -71,7 +71,7 @@ Vec3 unit(Vec3 a) {
 }
 ```
 
-`Vec3` takes up 24 bytes. It's small, and small things are passed by value (chapter 4).
+`Vec3` takes up 24 bytes. It's small, and small things are passed by value (chapter 5).
 
 `2 * v` multiplies by a number. The dot product, however, has a name: `dot(a, b)`. Writing it with `*` would be ambiguous, because there is more than one way to multiply two vectors, and an operator has to do what its symbol promises (chapter 13).
 
@@ -83,11 +83,11 @@ A ray leaves an `origin` $O$ in a `direction` $D$. Its points are $O + tD$, with
 
 $$|O + tD - C|^2 = r^2.$$
 
-With $D$ a unit vector, and calling $b = (O - C) \cdot D$ and $c = |O - C|^2 - r^2$, that is a quadratic equation:
+With $D$ a unit vector, and writing $b = (O - C) \cdot D$ and $c = |O - C|^2 - r^2$, that is a quadratic equation:
 
 $$t^2 + 2bt + c = 0, \qquad t = -b \pm \sqrt{b^2 - c}.$$
 
-If the discriminant $b^2 - c$ is negative, there is no solution: the ray goes past. Otherwise, the first hit is the small root, $-b - \sqrt{b^2 - c}$, as long as it's positive; if it isn't, the sphere is behind. Since the hit may not happen, `hit` returns a `std::optional<double>`:
+If the discriminant $b^2 - c$ is negative, there is no solution: the ray misses the sphere. Otherwise, the first hit is the smaller root, $-b - \sqrt{b^2 - c}$, as long as it's positive; if it isn't, the sphere is behind (or the ray starts inside it, which doesn't happen here). Since the hit may not happen, `hit` returns a `std::optional<double>`:
 
 :::{tip} Predict
 The eye is at $(0, 1, 0)$ and the yellow sphere has its center at $(0, 1, 5)$ and radius 1. At what distance will a ray that looks straight ahead hit it? And one that looks up a little?
@@ -164,7 +164,7 @@ int main() {
 The arrow doesn't go into the operators or into `dot` and `unit`: each call is one step.
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/27-rayos-1.json","sin_entrar":["operator+","operator-","operator*","dot","unit"],"config":{"etiqueta":"hit","idea":"Straight ahead, b = -5, c = 24 and the discriminant is 1: the ray hits at distance 4. Looking up a little, the discriminant comes out negative and hit returns an empty optional.","titulo":"A ray against a sphere"}}
+{"archivo":"datos/trazas/27-rayos-1.json","sin_entrar":["operator+","operator-","operator*","dot","unit"],"config":{"etiqueta":"hit","idea":"Straight ahead, b = -5, c = 24 and the discriminant is 1: the ray hits at distance 4. Looking up a little, the discriminant is negative and hit returns an empty optional.","titulo":"A ray against a sphere"}}
 ```
 
 Straight ahead, $b = -5$, $c = 24$, the discriminant is 1 and $t = 5 - 1 = 4$: the ray touches the sphere at its nearest point, $(0, 1, 4)$. Upward, the discriminant is $-4$, and `t2` is left empty. `value_or(-1)` prints it as `-1`. No magic numbers inside `hit`: the “it doesn't hit” travels in the type.
@@ -173,7 +173,7 @@ Straight ahead, $b = -5$, $c = 24$, the discriminant is 1 and $t = 5 - 1 = 4$: t
 
 Once the ray has hit a shape at point $p$, you still have to know how much light gets there. You need two unit vectors: the **normal** $n$, which leaves the surface outward (on a sphere, from its center toward $p$), and the direction toward the light, $L$.
 
-A matte surface receives more light the more directly it faces the spotlight: what gets there is proportional to the cosine of the angle between $n$ and $L$, which is their dot product. If it comes out negative, the spotlight is behind and nothing gets there:
+A matte surface receives more light the more directly it faces the spotlight: what gets there is proportional to the cosine of the angle between $n$ and $L$, which is their dot product. If it's negative, the spotlight is behind and nothing gets there:
 
 $$\text{brightness} = \max(0,\; n \cdot L).$$
 
@@ -287,18 +287,18 @@ int main() {
 The stage floor is a huge sphere, with radius 1000 and its center a thousand units below: close up it's almost flat, and that way all the shapes are of the same class. The arrow doesn't go into `hit` here either.
 
 ```{anywidget} ../widgets/traza-cpp.mjs
-{"archivo":"datos/trazas/27-rayos-2.json","sin_entrar":["operator+","operator-","operator*","dot","unit","hit"],"config":{"etiqueta":"color","idea":"The ray hits both spheres and keeps the nearer one, the floor. Lambert gives a brightness of 0.62, but the shadow ray hits the yellow sphere before it gets to the spotlight, and the brightness becomes 0.","titulo":"Light and shadow"}}
+{"archivo":"datos/trazas/27-rayos-2.json","sin_entrar":["operator+","operator-","operator*","dot","unit","hit"],"config":{"etiqueta":"color","idea":"The ray misses the yellow sphere and hits only the floor. Lambert gives a brightness of 0.62, but the shadow ray hits the yellow sphere before it gets to the spotlight, and the brightness becomes 0.","titulo":"Light and shadow"}}
 ```
 
 The first loop looks for the nearest shape: `nearest` starts out empty, and each closer hit replaces it. `which` remembers which shape it was, by its index in the `vector` (chapter 11: indexes, not references, into a `vector`).
 
-On the floor, Lambert gives a brightness of 0.62. But the shadow ray hits the yellow sphere halfway to the spotlight, and the brightness becomes 0. Only the ambient light is left: 10% of the floor's color.
+On the floor, Lambert gives a brightness of 0.62. But the shadow ray hits the yellow sphere on its way to the spotlight, and the brightness becomes 0. Only the ambient light is left: 10% of the floor's color.
 
 The shadow ray starts a tiny bit away from the surface, `1e-6 * n`: that way there's no risk, because of the rounding, of it hitting the very shape it leaves.
 
 ### 4 · The image, pixel by pixel
 
-What's left is going through the frame. The simplest image format there is is **PPM**: the header `P3`, the width and the height, the maximum value (255), and then three numbers per pixel, red, green and blue, row by row. It's text, and almost any image program can open it.
+What's left is going through the frame. The simplest image format of all is **PPM**: the header `P3`, the width and the height, the maximum value (255), and then three numbers per pixel, red, green and blue, row by row. It's text, and almost any image program can open it.
 
 For the pixel in column `col` and row `row`, the ray points to the center of its square in the frame, which is at distance 1.5 from the eye. `x` goes from left to right and `y` from top to bottom, with the center of the image at $(0, 0)$:
 
@@ -472,11 +472,11 @@ $ ./rays > scene.ppm
 The whole scene: 640 × 360 pixels, 230,400 sight rays and 115,223 shadow rays.
 ```
 
-The whole program has 114 lines and takes about 40 ms. It casts 230,400 sight rays, one per pixel, and a shadow one for each ray that finds something: 115,223 more. Each ray tries all four spheres.
+The whole program has 114 lines and takes about 40 ms. It casts 230,400 sight rays, one per pixel, plus one shadow ray for each ray that hits something: 115,223 more. Each ray tries all four spheres.
 
 At the back, the edge of the stage curves down: the floor is a sphere, and you can tell from a distance. The shadows fall to the right and backward, away from the spotlight, and the red sphere covers a piece of the yellow one.
 
-The file, `scene.ppm`, takes up 1,950,931 bytes, and its SHA-256 is the same on this computer, on the GitHub one that checks the book, without optimizing, with `-O2` and with `-march=native`. Sums with `double` follow the IEEE 754 standard, and the square root always gives the nearest number exactly: the same program, with the same compiler, paints the same bytes. The whole project, with the versions from the following sections, is in the [book's repository](https://github.com/achanesespigares/cpp-acinstitut/tree/main/en/projects/rays).
+The file, `scene.ppm`, takes up 1,950,931 bytes, and its SHA-256 is the same on the computer the book was written on and on the GitHub machine that checks the original Spanish edition, whether you compile it without optimizing, with `-O2` or with `-march=native`. Calculations with `double` follow the IEEE 754 standard, and the square root always gives the nearest number exactly: the same program, with the same compiler, paints the same bytes. The whole project, with the versions from the following sections, is in the [book's repository](https://github.com/achanesespigares/cpp-acinstitut/tree/main/en/projects/rays).
 
 ### 6 · Where does the time go?
 
@@ -508,17 +508,17 @@ std::fflush(stdout);
 std::fwrite(bytes.data(), 1, bytes.size(), stdout);
 ```
 
-Writing now takes about 22 ms, and the file takes up 6.2 MB. The pixels are exactly the same. The `fflush` makes the header, which `print` leaves in the `stdout` buffer, go out before the bytes.
+Writing now takes about 22 ms, and the file takes up 6.2 MB. The pixels are exactly the same. The `fflush` isn't strictly necessary: `print` and `fwrite` use the same `stdout` buffer, so the header goes out before the bytes anyway.
 
 Other things you could change, measured:
 
 - **Without optimizing** (`-O0`), calculating takes about 343 ms, four times as long, and writing as text, 2.3 s.
-- **With `float` instead of `double`**, ~88 ms: it gains nothing. There is almost no data to move here, and sums with `float` don't come out any cheaper.
-- **With `-O3 -march=native`**, ~95 ms: it doesn't gain anything either, and the image comes out identical.
+- **With `float` instead of `double`**, ~88 ms: it gains nothing. There is almost no data to move here, and calculating with `float` isn't any cheaper.
+- **With `-O3 -march=native`**, ~95 ms: it doesn't gain anything either, and the image is identical.
 
 ### 7 · Two threads
 
-Each pixel is calculated without looking at any other. It's the ideal case for sharing out the work between two cores (chapter 23): each thread paints some rows in its part of the `vector`, and neither writes where the other one does.
+Each pixel is calculated without looking at any other. It's the ideal case for splitting up the work between two cores (chapter 23): each thread paints some rows in its part of the `vector`, and neither writes where the other one does.
 
 :::{tip} Predict
 The first idea: one thread paints the top half and another the bottom half. Will it take half the time?
@@ -526,7 +526,7 @@ The first idea: one thread paints the top half and another the bottom half. Will
 
 No. By halves, calculating goes down from ~82 ms to ~59, not to 41. In the top half, 94% of the pixels are background: their rays don't hit anything and don't cast a shadow ray. In the bottom half, only 5%. The top thread finishes early and is left waiting for the other one.
 
-The fix is to share out alternate rows: one thread the even ones and the other the odd ones. That way they both have the same sky and the same floor:
+The fix is to hand out alternate rows: one thread gets the even ones and the other gets the odd ones. That way they both have the same sky and the same floor:
 
 ```cpp
 void paint(std::vector<Vec3>& image, int first, int step) {
@@ -604,7 +604,7 @@ The plane, at level 0, is hit where the ray comes down to that level: $t = (0 - 
 With a flat floor, the horizon comes out straight.
 ```
 
-The two versions give the same image, byte by byte. But when you measure them, calculating the big image:
+The two versions give the same image, byte by byte. But here is how long each one takes to calculate the big image:
 
 | | GCC 15 | Clang 18 |
 |---|---|---|
@@ -678,8 +678,8 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Physics.** The cosine rule in section 3 is Lambert's law. Johann Heinrich Lambert published it in 1760 in *Photometria*, in Augsburg, a book about how to measure light. A perfectly matte surface, a “Lambertian” one, looks equally bright from any angle, and what it receives is proportional to the cosine of the angle at which the light reaches it. No real surface follows it completely (the Moon, for example, doesn't get darker toward the line that separates day from night, as it should), but it's so simple that it's still the basis of almost every graphics program.
-- **History.** Dürer's machine took more than four centuries to get into a computer. In 1968, Arthur Appel, at IBM's research center in Yorktown Heights, presented a paper on how to shade drawings of solids made by machine. He cast one ray for each point, to see which surface was in front, and another toward the light, to know whether it was in shadow: the two rays in section 3. In June 1980, Turner Whitted, from Bell Labs, published “An Improved Illumination Model for Shaded Display” in *Communications of the ACM*. For each pixel, a tree of rays: the one that leaves the eye, the ones that bounce off mirrors, the ones that go through what is transparent and the ones that go to the lights. It's section 8. Today many graphics cards have circuits dedicated to casting rays.
+- **Physics.** The cosine rule in section 3 is Lambert's law. Johann Heinrich Lambert published it in 1760 in *Photometria*, in Augsburg, a book about how to measure light. A perfectly matte surface, a “Lambertian” one, looks equally bright from any angle, and what it receives is proportional to the cosine of the angle at which the light reaches it. No real surface follows it completely (the Moon, for example, doesn't get darker toward the line that separates day from night, although it should), but it's so simple that it's still the basis of almost every graphics program.
+- **History.** Dürer's machine took more than four centuries to get into a computer. In 1968, Arthur Appel, at IBM's research center in Yorktown Heights, presented a paper on how to shade machine-made drawings of solids. He cast one ray for each point, to see which surface was in front, and another toward the light, to know whether it was in shadow: the two rays in section 3. In June 1980, Turner Whitted, from Bell Labs, published “An Improved Illumination Model for Shaded Display” in *Communications of the ACM*. For each pixel, a tree of rays: the one that leaves the eye, the ones that bounce off mirrors, the ones that go through what is transparent and the ones that go to the lights. It's section 8. Today many graphics cards have circuits dedicated to casting rays.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -691,7 +691,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## And now
 
-With this project the book comes to an end. It started with a program that printed one line, and it ends with one that paints a scene with lights, shadows and mirrors. Along the way almost all the pieces of C++ have come out: the objects that are born and die, the owners of memory, the references that can't outlive what they point to, the templates, the containers, the threads and the measurements. And at each step, the viewer has been the trujamán: it has pointed with its arrow to the line that was running and has told what was happening in memory.
+With this project the book comes to an end. It started with a program that printed one line, and it ends with one that paints a scene with lights, shadows and mirrors. Along the way almost all the pieces of C++ have come up: the objects that are born and die, the owners of memory, the references that can't outlive what they point to, the templates, the containers, the threads and the measurements. And at each step, the viewer has been the trujamán: it has pointed with its arrow to the line that was running and has told you what was happening in memory.
 
 From here on, the path is yours. The two projects are in the book's repository for you to change: more actors, another spotlight, glass that bends the light, a camera that moves. Or a project of your own, one that you need, written with simplicity and checked with tests and measurements.
 
@@ -699,34 +699,34 @@ From here on, the path is yours. The two projects are in the book's repository f
 
 1. **Another actor.** Add a small green sphere to the scene, in front of the blue one. Do you have to change anything other than the scene's list?
 
-2. **Without moving the shadow away.** Predict: if the shadow ray leaves from exactly `p`, without the `1e-6 * n`, will dark specks appear on the spheres? Try it.
+2. **Without the offset.** Predict: if the shadow ray leaves from exactly `p`, without the `1e-6 * n`, will dark specks appear on the spheres? Try it.
 
 3. **Two spotlights.** Add a second spotlight at $(3, 4, 0)$. Each one provides half the brightness. How many shadows will each sphere have now?
 
 4. **Gamma correction.** Screens don't show brightness in proportion to the number: a 0.5 looks quite a bit darker than half. Write `std::sqrt(c)` instead of `c` inside `byte`. How does the image change?
 
-5. **Smooth edges.** The edges of the spheres come out like a staircase. Cast four rays per pixel, at the centers of the four quarters of its square, and take the average. How many pixels change? How long does it take?
+5. **Smooth edges.** The edges of the spheres look like a staircase. Cast four rays per pixel, at the centers of the four quarters of its square, and take the average. How many pixels change? How long does it take?
 
 6. **Why a `struct`?** `Vec3` is a `struct` with its fields in full view. Why not a class with private fields, like the `Hall` in chapter 6?
 
 ::::{div}
 :class: afondo
-7. **Four threads.** Generalize `paint` to share out the rows among `n` threads. How do you share them out? Does the image come out the same?
+7. **Four threads.** Generalize `paint` to divide the rows among `n` threads. How do you divide them? Is the image still the same?
 
-8. **How many bounces?** With the golden sphere, compare the image with 0, 1, 3 and 10 bounces. Which ones come out the same? Why?
+8. **How many bounces?** With the golden sphere, compare the image with 0, 1, 3 and 10 bounces. Which images are the same? Why?
 ::::
 
 ## Answers
 
 1. One more line in the scene is enough, for example `{{0.7, 0.3, 2.8}, 0.3, {0.2, 0.7, 0.3}}`. `color` goes through all the shapes, however many there are. 3658 pixels change: the sphere and its shadow.
-2. Not one pixel changes, and it wouldn't change with the threshold in `hit` at 0 either. A ray that leaves the surface outward has $b = (O - C) \cdot D > 0$, so the small root, $-b - \sqrt{b^2 - c}$, is negative: `hit` doesn't see the sphere itself. Moving it away is a precaution, which other shapes do need.
+2. Not one pixel changes, and none would change with the threshold in `hit` at 0 either. A ray that leaves the surface outward has $b = (O - C) \cdot D > 0$, so the smaller root, $-b - \sqrt{b^2 - c}$, is negative: `hit` doesn't see the sphere itself. Moving it away is a precaution, which other shapes do need.
 3. With `for (const Vec3& light : lights)` around the calculation of the brightness and the shadow, adding up `brightness / lights.size()`. Each sphere has two shadows, one to each side, lighter where they only block one of the two spotlights. 110,826 pixels change.
 4. The image gets lighter: the average value of the bytes goes from 44.6 to 90.8. `sqrt` raises small values more than big ones, and you can see the dim areas better.
 5. 1714 pixels change, almost all of them on the edges of the spheres and of the shadows. The drawing takes about four times as long: four rays per pixel.
-6. Because `Vec3` has no rule to protect: any three numbers are a valid vector. The `Hall` had an invariant (never more tickets sold than seats), and that's why it hid its fields. It's the custom from chapter 6: `struct` for cards without rules, `class` when there is something to guard. Making the ones in `Vec3` private would only force you to write `v.x()` instead of `v.x`, without protecting anything.
+6. Because `Vec3` has no rule to protect: any three numbers are a valid vector. The `Hall` had an invariant (never more tickets sold than seats), and that's why it hid its fields. It's the convention from chapter 6: `struct` for cards without rules, `class` when there is something to guard. Making the ones in `Vec3` private would only force you to write `v.x()` instead of `v.x`, without protecting anything.
 
 ::::{div}
 :class: afondo
-7. `paint(image, k, n)` for `k` from 0 to `n - 1`, each one in its `jthread`, inside a `vector<std::jthread>`. The image comes out identical with 2 and with 4 threads. On a computer with two cores, four threads take longer than two (~50 ms compared with ~42).
-8. 1, 3 and 10 bounces give exactly the same image, and 0 bounces, the same as without a mirror. With a single mirror, and a convex one, a reflected ray goes outward and can no longer hit it again: the second bounce never happens. With two mirrors, the bounces would change the image.
+7. `paint(image, k, n)` for `k` from 0 to `n - 1`, each one in its `jthread`, inside a `vector<std::jthread>`. The image is identical with 2 and with 4 threads. On a computer with two cores, four threads take longer than two (~50 ms compared with ~41).
+8. 1, 3 and 10 bounces give exactly the same image, and 0 bounces gives the same one as without a mirror. With a single mirror, and a convex one, a reflected ray goes outward and can no longer hit it again: the second bounce never happens. With two mirrors, the bounces would change the image.
 ::::

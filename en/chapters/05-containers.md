@@ -11,7 +11,7 @@ subtitle: A cast that grows
 
 The play has thirty actors. With what we know so far, that would be thirty variables: `actor1`, `actor2`, `actor3`… To print them all, thirty `println`. And if an actress joins the cast tomorrow, you'd have to change the program.
 
-In the theater nobody does it that way. There is **one list**, the cast list, which is read from top to bottom and to which a name is added when needed. And the title of the play, which is a list too: a list of letters.
+In the theater nobody does it that way. There is **one list**, the cast list, which is read from top to bottom and to which a name is added when needed. And then there's the title of the play, which is a list too: a list of letters.
 
 ## The question
 
@@ -25,7 +25,7 @@ A variable on the stack has a fixed size, decided in rehearsal. So a list that g
 - On the heap is the block with the things, one after another.
 - When the variable leaves the stage, it returns the block to the storeroom. **Without anyone asking.**
 
-`std::vector` is that list for any type. `std::string`, the one for letters.
+`std::vector` is that list for any type. `std::string` is the one for letters.
 
 ## Building it
 
@@ -99,7 +99,7 @@ A block on the heap **can't grow**: what comes after it may be taken. So when th
 2. It copies everything it had into it.
 3. It returns the old block.
 
-With five `push_back` calls there are four relocations: to room for 1, for 2, for 4 and for 8. `size()` is how many there are; `capacity()`, how many there is room for. Doubling the room each time is the key: a million `push_back` calls make about twenty relocations, not a million.
+With five `push_back` calls the `vector` asks for four blocks, for 1, for 2, for 4 and for 8, and there are three relocations. `size()` is how many there are; `capacity()` is how many there is room for. Doubling the room each time is the key: a million `push_back` calls make about twenty relocations, not a million.
 
 ### 3 · Going through it with indexes
 
@@ -143,9 +143,9 @@ int main() {
 {"archivo":"datos/trazas/05-contenedores-4.json","config":{"etiqueta":"it stops","idea":"It compiles with no warnings. When it runs, look at the terminal.","titulo":"The fourth night"}}
 ```
 
-It compiles without a single warning, and when you run it, it stops with `SIGABRT`. The terminal says that a check has failed: `__n < this->size()`, that the number asked for is less than the size.
+It compiles without a single warning, and when you run it, it stops with `SIGABRT`. The terminal says that a check has failed: `__n < this->size()`, which says that the number asked for must be less than the size.
 
-This check is **new and isn't always there**. Reading outside a `vector` with `[ ]` is undefined behavior: the language promises nothing. Since GCC 15, the library checks the index when you compile **without optimizing**, which is how you work while you're writing. If you compile this same program with `-O2`, the way you compile what you hand over, the check disappears, and the program prints `The fourth night: 0` and ends without a care, with a number nobody has stored there.
+This check is **new and isn't always there**. Reading outside a `vector` with `[ ]` is undefined behavior: the language promises nothing. Since GCC 15, the library checks the index when you compile **without optimizing**, which is how you work while you're writing. If you compile this same program with `-O2`, the way you compile a finished program, the check disappears, and the program prints `The fourth night: 0` and ends without a care, with a number nobody has stored there.
 
 ### 5 · Asking with `.at()`
 
@@ -165,7 +165,7 @@ int main() {
 {"archivo":"datos/trazas/05-contenedores-5.json","config":{"etiqueta":"exception","idea":"The same mistake, asked for with .at(3). Read the message in the terminal.","titulo":"Asking carefully"}}
 ```
 
-`.at(3)` looks at the index before reading and, if it's outside, **throws an exception**: `std::out_of_range`. As nobody catches it, the program ends, and the message says exactly what has happened: you asked for 3 and the size is 3. With `-O2`, just the same. In chapter 15 you'll learn to catch exceptions and keep going.
+`.at(3)` looks at the index before reading and, if it's outside, **throws an exception**: `std::out_of_range`. As nobody catches it, the program ends, and the message says exactly what has happened: you asked for 3 and the size is 3. With `-O2`, it does the same. In chapter 15 you'll learn to catch exceptions and keep going.
 
 Why doesn't `[ ]` always check? Because checking costs something, a little but not nothing, and C++ lets you choose: `[ ]` if you already know the index is right, as in a range `for`; `.at()` if the index comes from outside and you don't trust it.
 
@@ -204,7 +204,7 @@ It's the lesson of chapter 4, again. `int p` is a **photocopy** of each price: i
 
 ### 7 · A `string`
 
-A `std::string` is text that can grow. It has `size()`, `[ ]`, `.at()` and range `for`, like a `vector`, and you can also attach text to it with `+=`.
+A `std::string` is text that can grow. It has `size()`, `[ ]`, `.at()` and range `for`, like a `vector`, and you can also append text to it with `+=`.
 
 :::{tip} Predict
 How many bytes does `play` take up on the stack? Where is the text?
@@ -357,8 +357,8 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Mathematics.** In mathematics, a vector has a fixed number of components, and you add it and multiply it by numbers. A `std::vector` does none of that, and on top of that it grows. Its creator, Alexander Stepanov, who designed C++'s library of containers, regretted the name: he took it from Scheme and Lisp, and it doesn't match the mathematical meaning. It should have been called *array*. In chapter 13 you'll make a real vector, with its sums, for the ray tracer.
-- **The ñ.** UTF-8, the way of storing text that makes the `ñ` take up two bytes, was drawn by Ken Thompson on a paper placemat in a New Jersey diner, with Rob Pike looking on, in September 1992. Within a week it was working in their operating system. Today almost the whole web uses it. Years later, the two of them created the Go language.
+- **Mathematics.** In mathematics, a vector has a fixed number of components, and you can add two of them or multiply one by a number. A `std::vector` does none of that, and on top of that it grows. Its creator, Alexander Stepanov, who designed C++'s library of containers, regretted the name: he took it from Scheme and Lisp, and it doesn't match the mathematical meaning. It should have been called *array*. In chapter 13 you'll make a real vector, one you can add, for the ray tracer.
+- **The ñ.** UTF-8, the way of storing text that makes the `ñ` take up two bytes, was sketched out by Ken Thompson on a paper placemat in a New Jersey diner, with Rob Pike looking on, in September 1992. Within a week it was working in their operating system. Today almost the whole web uses it. Years later, the two of them created the Go language, together with Robert Griesemer.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
@@ -372,7 +372,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## What is still missing
 
-For each actor, the cast list has a name, an age and a role. With what we know, those are three `vector`s: `names`, `ages` and `roles`, and actor number 7 is position 7 in all three. All it takes is to sort one and forget the others for Leo to end up with Ana's age and someone else's role. Can't an actor's data be put together into **a single thing** that always travels whole?
+For each actor, the cast list has a name, an age and a role. With what we know, those are three `vector`s: `names`, `ages` and `roles`, and actor number 7 is position 7 in all three. Sort one, forget the others, and Leo ends up with Ana's age and someone else's role. Can't an actor's data be put together into **a single thing** that always travels whole?
 
 ## Exercises
 
@@ -412,7 +412,7 @@ For each actor, the cast list has a name, an age and a role. With what we know, 
    ```
 
    (The library already comes with it: `std::ranges::max(tickets)`, in chapter 20.)
-3. Six relocations, to room for 1, 2, 4, 8, 16 and 32. At the end, 20 elements and room for 32.
+3. Five relocations. The `vector` asks for six blocks, for 1, 2, 4, 8, 16 and 32, and the first one has nothing to relocate. At the end, 20 elements and room for 32.
 4. 3, 7 and 7: the `Í` and the `ñ` take up two bytes each, and so does the `ñ` in “Piñata”.
 5. `int sum(const std::vector<int>& v) { int s{0}; for (const int n : v) { s += n; } return s; }`. By value, each call would copy the whole `vector`, with its block. `const &` lends it without copying it; so does plain `&`, but it wouldn't accept a constant `vector` or a bare value, and it wouldn't promise not to touch it.
 6. A `std::size_t i` that goes down to 0 can't ask `i >= 0`: it's always true, and subtracting 1 from 0 makes it roll over. A safe way is to count up and read from the end:

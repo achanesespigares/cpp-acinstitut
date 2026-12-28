@@ -6,14 +6,16 @@
 05-containers.md | texto | «La vida es sueño» → «Waiting for Godot» (17 bytes, para que tampoco quepa dentro del string), «Mañana» → «Piñata».
 05-containers.md | cifras | El texto con letras de dos bytes es «Les Misérables»: 14 letras y 15 bytes.
 06-classes.md | texto | La puerta 'I' (izquierda) es 'L' (left).
-13-operators.md | cifras | El original dice que «= default» se pidió en el capítulo 7; fue en el 12.
 19-associative.md | texto | El DNI se llama «ID number».
 21-constexpr.md | texto | «con_iva» → «with_tax»; se dice que el 21 % es el impuesto sobre las ventas de España.
 22-headers.md | cifras | El nombre de la función tiene otras letras: _Z7butacasii → _Z5seatsii, y con él las que cuenta el nombre cambiado por el compilador.
-23-threads.md | cifras | El original dice que AddressSanitizer salió en el capítulo 7; fue en el 11. «0{,}05» se escribe 0.05.
+23-threads.md | cifras | «0{,}05» se escribe 0.05.
 25-performance.md | texto | Los tiempos son los del ordenador en el que se escribió el libro en español.
 26-words.md | texto | El programa cuenta las palabras del Quijote en español, como en los otros libros de la colección que hacen el mismo proyecto; cada palabra lleva al lado lo que significa. Las frases del retablo, en la traducción de John Ormsby (1885).
 26-words.md | párrafos | Uno dice de quién es la traducción y de dónde viene «trujamán», y otro, que no hace falta saber español.
-26-words.md | cifras | «0{,}6» se escribe 0.6. El año de la traducción, y las veces de se y los en la solución 2.
-27-rays.md | texto | El original dice que la esfera amarilla tapa un trozo de la azul; en la imagen, la que tapa un trozo de la amarilla es la roja.
+26-words.md | cifras | «0{,}6» se escribe 0.6, y el año de la traducción de Ormsby.
 lab.md | texto | Se dice que los 155 programas y las 129 trazas comprobados en Compiler Explorer son los de la edición original, y cómo se han comprobado los de esta.
+24-testing.md | cifras | La columna del aviso de UBSan pasa de 19 a 25: capacity tiene más letras que aforo.
+03-deciding.md | texto | GCC propone auto cuando no encuentra acto, pero no propone nada con act: se cuenta en general.
+12-inheritance.md | texto | La relación se llama «is-a» en inglés: el título del ejercicio 6 es «“Is a”?».
+25-performance.md | texto | La regla de Stroustrup y la frase de Knuth, con sus palabras en inglés: «you couldn't hand code any better», «premature optimization is the root of all evil».

@@ -11,7 +11,7 @@ subtitle: The person in charge of the trunk
 
 In a serious company, each trunk has **one person in charge**, with their name on the label. When that person leaves, they return the trunk. If the trunk goes to another production, the name on the label changes. Nobody else has to remember anything.
 
-In chapters 7, 8 and 9, `Props` was in charge by hand: a destructor that returned the block, a move constructor that took the address and emptied the original, an assignment that returned its own before keeping someone else's. Five functions that are repeated in every class that holds a block, and one forgotten `nullptr` is enough for the `double free`.
+In chapters 7, 8 and 9, `Props` did that job by hand: a destructor that returned the block, a move constructor that took the address and emptied the original, an assignment that returned its own block before taking someone else's. Five functions that are repeated in every class that holds a block, and one forgotten `nullptr` is enough for the `double free`.
 
 ## The question
 
@@ -73,7 +73,7 @@ int main() {
 
 The one in charge is the field `pieces_`. When `trunk` dies, the compiler destroys its fields, and `unique_ptr`'s destructor does the `delete[]`. What we wrote by hand in chapter 7 is now done by a field.
 
-Two details on line 6:
+Two details about the code:
 
 - `std::make_unique<int[]>(n)` asks for room for `n` integers **set to zero**, like the `new int[n]{}` in chapter 8. It dates from C++14; in C++11 they forgot it.
 - `pieces_[i]` is used just as with the pointer: a `unique_ptr<int[]>` knows how to index.
@@ -82,7 +82,7 @@ And it costs nothing: a `std::unique_ptr<int>` takes up 8 bytes, the same as an 
 
 ### 2 · It is moved, not copied
 
-A `unique_ptr` can't be copied: two copies would be two owners, the `double free` from chapter 7. It can be **moved**, and the original is left empty. So `Props`, without writing anything, is moved properly and isn't copied:
+A `unique_ptr` can't be copied: two copies would be two owners, the `double free` from chapter 7. It can be **moved**, and the original is left empty. So `Props`, with no extra code, moves correctly and can't be copied:
 
 ```cpp
 #include <memory>
@@ -127,14 +127,14 @@ The compiler writes the move constructor, which moves field by field, and `uniqu
 
 And copying? `Props other{tour};` doesn't compile, and GCC explains why in two lines: *use of deleted function 'Props::Props(const Props&)'*, which *is implicitly deleted because the default definition would be ill-formed*. In other words: the compiler can't write the copy of `Props` because it doesn't know how to copy its field `pieces_`. The error comes when you compile, not when you run.
 
-If a trunk has to be able to be copied, the `std::vector` from chapter 8 is still a better field: it copies and moves. `unique_ptr` is for what must **not** be copied.
+If a trunk has to be able to be copied, the `std::vector` from chapter 8 is still a better field: it can be copied and moved. `unique_ptr` is for what must **not** be copied.
 
 ### 3 · Handing over and lending
 
 A `unique_ptr` can also be the owner of **one object**. `Spotlight` lets you know when it goes off, so you can see who destroys it:
 
 :::{tip} Predict
-In what order do “Installing spotlight 5”, “spotlight 5 goes off” and “End of main” come out?
+In what order are “Installing spotlight 5”, “spotlight 5 goes off” and “End of main” printed?
 :::
 
 ```cpp
@@ -182,7 +182,7 @@ int main() {
 Two ways of passing something that has an owner:
 
 - **Lending**: `check(const Spotlight& f)`. The function looks at the spotlight, but the owner is still `spotlight`. You pass it `*spotlight`, the object pointed to. Lending says nothing about who returns it.
-- **Handing over**: `install(std::unique_ptr<Spotlight> f)`. The parameter is a `unique_ptr` by value: a new owner. To give it one you have to move, with permission, as in chapter 9. From that moment on, `f` is in charge, and when `install` ends and `f` dies, **the spotlight goes off right there**, before returning to `main`.
+- **Handing over**: `install(std::unique_ptr<Spotlight> f)`. The parameter is a `unique_ptr` by value: a new owner. To give it yours, you have to move it, with permission, as in chapter 9. From that moment on, `f` is in charge, and when `install` ends and `f` dies, **the spotlight goes off right there**, on that same line, before `main` goes on to the next one.
 
 The function's signature states the deal: with `const Spotlight&` or `Spotlight*`, “you can borrow it”; with `std::unique_ptr<Spotlight>`, “it's yours”. Whoever reads `install(std::move(spotlight))` knows, without opening `install`, that `spotlight` is left empty.
 
@@ -228,13 +228,13 @@ int main() {
 {"archivo":"datos/trazas/10-duenos-4.json","config":{"etiqueta":"shared_ptr","idea":"Copying a shared_ptr doesn't copy the spotlight: it adds an owner. Look at the counter on the way into the { } and on the way out.","titulo":"Two owners, one spotlight"}}
 ```
 
-At birth, `main_light` is the only owner: 1. `auto tour = main_light;` **does** copy, but it copies the pointer, not the spotlight, and the counter goes up to 2. When the `{ }` close, `tour` dies and the counter goes down to 1. The spotlight doesn't go off until the last owner dies, `main_light`, at the end of `main`: “End of main” comes out before “spotlight 1 goes off”.
+At birth, `main_light` is the only owner: 1. `auto tour = main_light;` **does** copy, but it copies the pointer, not the spotlight, and the counter goes up to 2. When the `{ }` close, `tour` dies and the counter goes down to 1. The spotlight doesn't go off until the last owner dies, `main_light`, at the end of `main`: “End of main” is printed before “spotlight 1 goes off”.
 
 That has a price:
 
 - A `std::shared_ptr<int>` takes up **16 bytes**: the address of the object and that of the counter.
 - The counter lives on the heap. `make_shared` asks for **a single block** for the counter and the object together; with `new` there would be two.
-- Each copy and each death change the counter, carefully in case there are several threads (chapter 23).
+- Each copy and each death changes the counter, carefully, in case there are several threads (chapter 23).
 
 That's why the order of preference is: an ordinary object, if possible; a `unique_ptr`, if you need the heap; a `shared_ptr`, only if there really are several owners.
 
@@ -306,12 +306,12 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ## Connections
 
-- **Economics.** A cooperative with several members isn't dissolved because one leaves: it's dissolved when the last one does. That's `shared_ptr`'s counter. And if two companies own each other, with nobody else outside, neither ever closes down by itself: the cycle of the nodes.
-- **History.** C++'s first pointer with an owner, `auto_ptr`, dates from 1998, when moving didn't exist yet. To “hand over”, **copying** an `auto_ptr` emptied the original, on the sly, and that made it useless inside a `vector`. The C++ of 2011 marked it as deprecated and brought in `unique_ptr`, which really moves; the C++ of 2017 removed it. `make_unique` arrived in 2014, to make up for an oversight: `make_shared` already existed and its partner didn't.
+- **Economics.** A cooperative with several members isn't dissolved just because one leaves: it's dissolved when the last one does. That's `shared_ptr`'s counter. And if two companies own each other, with nobody else outside, neither ever closes down by itself: the cycle of the nodes.
+- **History.** C++'s first pointer with an owner, `auto_ptr`, dates from 1998, when moving didn't exist yet. To “hand over”, **copying** an `auto_ptr` emptied the original, on the sly, and that made it useless inside a `vector`. C++11 marked it as deprecated and brought in `unique_ptr`, which really moves; C++17 removed it. `make_unique` arrived in 2014, to make up for an oversight: `make_shared` already existed and its partner didn't.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/box","texto":"`Box` is the single owner of something on the heap, and `Rc`, the one for several owners with a counter at the door."},
+{"libro":"rust","ruta":"/capitulos/box","texto":"`Box` is the single owner of something on the heap, and `Rc` is the one for several owners, with a counter at the door."},
 {"libro":"c","ruta":"/chapters/malloc","texto":"No pointers with an owner: each `malloc` waits for its `free`, and nobody watches over it."}
 ]}
 ```
@@ -343,7 +343,7 @@ Section 6 left a loose end: a borrowed address that outlives its owner. With `ge
 
 ## Answers
 
-1. At the end of `main`, `trunk` dies; the compiler calls `Props`'s destructor, which it writes itself, and this calls the one of `pieces_`, which does the `delete[]`. With an `int*` you'd need the five functions of the rule of five, or at least the destructor and to forbid the copy.
+1. At the end of `main`, `trunk` dies; the compiler calls `Props`'s destructor, which it writes itself, and this calls the destructor of `pieces_`, which does the `delete[]`. With an `int*` you'd need the five functions of the rule of five, or at least the destructor and to forbid the copy.
 2. `piece 0: 7`, `piece 1: 0` and `piece 2: 0`. With `new int[n]` without braces, pieces 1 and 2 aren't set to zero: reading them is undefined behavior. `make_unique` prevents that slip too.
 3. Not (a): *use of deleted function 'std::unique_ptr<…>::unique_ptr(const std::unique_ptr<…>&)'*. (b) does, and `p` is left empty. (c) does: two owners, counter 2. Not (d): *conversion from 'std::shared_ptr<int>' to non-scalar type 'std::unique_ptr<int>' requested*. A `shared_ptr` can't become a single owner: there could be more owners.
 4. `Checking spotlight 5`, `Installing spotlight 5`, `  spotlight 5 goes off`, `Any spotlight left? false`, `End of main`. With `const Spotlight&`, `install` would only borrow it: you wouldn't need `std::move`, the spotlight wouldn't go off when `install` ends and there would be a spotlight left: it would go off at the end of `main`, after “End of main”.
