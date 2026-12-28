@@ -20,3 +20,34 @@ accumulate erase_if iota factorial r
 _H
 jthread thread atomic mutex lock_guard scoped_lock fetch_add load store generator coroutine promise_type get_return_object coroutine_handle from_promise suspend_always initial_suspend final_suspend return_void unhandled_exception destroy resume done join hardware_concurrency
 cassert source_location string_view current line random mt19937 uniform_int_distribution chrono catch2 catch_test_macros hpp TEST_CASE CHECK NDEBUG
+year is_leap assert steady_clock now duration milli count ms for_each shrink_to_fit
+"{:.3f} ms"
+ifstream fstream ios binary filesystem file_size read data REQUIRE total1 total2 bucket_size load_factor argc argv Djb2 partial_sort exp l2 l4 l8 c1 c2 quijote.txt quijote sancho dulcinea rocinante trujamán std::hash djb2
+"SEÑOR"
+"Niño, niño"
+"SEÑOR, ¿×?"
+"ÁNIMO, SEÑOR"
+"ánimo, señor"
+"don Quijote—el de la Mancha—, 1605"
+"{}, {} bytes"
+de que el la don Quijote Mancha Que Sancho
+S
+"quijote.txt"
+"de"
+"que"
+"el"
+"la"
+"don"
+"Quijote"
+"Mancha"
+"quijote"
+"sancho"
+"dulcinea"
+"rocinante"
+"trujamán"
+"Que"
+"Sancho"
+"std::hash"
+"djb2"
+Vec3 sqrt oc clamp byte bytes col fflush fwrite stdout visit nullopt value_or cmath cstdio cstdint
+color t1 t2 gamma px sy sx dx dy im normal base acne acne0 color_ operator-

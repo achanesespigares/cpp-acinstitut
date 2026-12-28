@@ -658,3 +658,189 @@ vuelta⟹round
 "1000 años al azar, sin fallos"⟹"1000 random years, no failures"
 borrados⟹erased
 bisiesto⟹leap_year
+// La versión arreglada comparada con la de la biblioteca, año a año, de 1 a 9999.⟹// The fixed version compared with the library's, year by year, from 1 to 9999.
+"Años en los que no coinciden: {}"⟹"Years in which they disagree: {}"
+# ── capítulo 25 ──
+con_indices⟹with_indexes
+con_for⟹with_for
+con_fold⟹with_fold
+con_lambda⟹with_lambda
+primera_por_copia⟹first_by_copy
+primera_prestada⟹first_borrowed
+"{} filas, sitio para {}"⟹"{} rows, room for {}"
+brillo⟹brightness
+FocoT⟹SpotlightT
+sumas⟹sums
+// Cada vez que un vector sin reserve se queda sin sitio, pide un bloque el doble de grande.⟹// Each time a vector without reserve runs out of room, it asks for a block twice as big.
+pedidos⟹requests
+"capacidad {} ({} bytes)"⟹"capacity {} ({} bytes)"
+"{} bloques para 100 números"⟹"{} blocks for 100 numbers"
+# ── capítulo 26 ──
+lee_todo⟹read_all
+"No se puede leer "⟹"Can't read "
+minusculas⟹lowercase
+palabras⟹words
+palabra⟹word
+todas⟹all
+inicio⟹start
+frase⟹phrase
+Cuenta⟹Count
+veces⟹times
+"{} palabras, {} distintas"⟹"{} words, {} different"
+// antes, string_view⟹// before, string_view
+// una copia de cada palabra⟹// a copy of each word
+// claves que son copias⟹// keys that are copies
+"palabras.h"⟹"words.h"
+"letra mira los bytes de UTF-8"⟹"letter looks at the bytes of UTF-8"
+// Ñ, dos bytes: 0xC3 0x91⟹// Ñ, two bytes: 0xC3 0x91
+// el segundo byte de la Ñ, solo, no es una letra⟹// the second byte of the Ñ, on its own, isn't a letter
+// la coma⟹// the comma
+// ¿, dos bytes que no son una letra⟹// ¿, two bytes that aren't a letter
+// ×, el signo de multiplicar⟹// ×, the multiplication sign
+"minusculas conserva las tildes"⟹"lowercase keeps the accents"
+"palabras corta en todo lo que no es una letra"⟹"words cuts at everything that isn't a letter"
+esperadas⟹expected
+"cuenta ordena por veces y, si empatan, por bytes"⟹"count sorts by times and, if tied, by bytes"
+// y lo de antes: pasar a la lista de cuentas y ordenarla⟹// and as before: move them to the list of counts and sort it
+corte⟹cut_point
+veces1⟹times1
+veces2⟹times2
+veces_de⟹times_in
+// y ordenar lista como antes⟹// and sort list as before
+// Comprobación del capítulo 26: las soluciones, los hilos, la versión sin tabla y los datos del texto.⟹// Check for chapter 26: the answers, the threads, the version without a table and the facts about the text.
+// Necesita quijote.txt en su carpeta (26-palabras-a.copia). Con el argumento «hilos», solo los hilos⟹// It needs quijote.txt in its folder (26-words-a.copia). With the argument “threads”, only the threads
+// (para ThreadSanitizer).⟹// (for ThreadSanitizer).
+Mapa⟹Map
+ordena⟹sorted_counts
+// La de la sección 4.⟹// The one in section 4.
+// Sección 8: contar según se parte, con reserve.⟹// Section 8: counting while splitting, with reserve.
+// Sección 9: el mismo bucle, sin reserve, devolviendo la tabla.⟹// Section 9: the same loop, without reserve, returning the table.
+avanza⟹move_forward
+// Sección 10: sin tabla.⟹// Section 10: without a table.
+cuenta_sin_tabla⟹count_without_table
+// Ejercicio 8.⟹// Exercise 8.
+cubetas⟹buckets
+vacias⟹empty_ones
+"{}: {} cubetas, {} vacías, la más llena con {}, {:.3f} palabras por cubeta"⟹"{}: {} buckets, {} empty, the fullest one with {}, {:.3f} words per bucket"
+[26a] escribe⟹show
+// Sección 9 (y ejercicio 7): contar en varios hilos, cortando en los puntos dados.⟹// Section 9 (and exercise 7): counting in several threads, cutting at the given points.
+en_hilos⟹in_threads
+cortes⟹cuts
+bordes⟹edges
+totales⟹totals
+tablas⟹tables
+[26a] hilos⟹threads
+"hilos"⟹"threads"
+dos⟹two
+"dos hilos"⟹"two threads"
+"sección 5"⟹"section 5"
+"sección 8, contar según se parte"⟹"section 8, counting while splitting"
+"== sección 9"⟹"== section 9"
+"mitad {} · corte {}"⟹"middle {} · cut {}"
+"alrededor de la mitad: «{}»"⟹"around the middle: “{}”"
+[26a] mal⟹wrong
+partida⟹split
+"cortando en la mitad justa: {} palabras, {} distintas"⟹"cutting at the exact middle: {} words, {} different"
+"sección 10, sin tabla"⟹"section 10, without a table"
+"== ejercicio 1"⟹"== exercise 1"
+"{}: {} veces, puesto {}"⟹"{}: {} times, place {}"
+"== ejercicio 2"⟹"== exercise 2"
+sin⟹without
+"sin minúsculas"⟹"without lowercase"
+"{}: {} veces"⟹"{}: {} times"
+"== ejercicio 3"⟹"== exercise 3"
+larga⟹longest
+"== ejercicio 4"⟹"== exercise 4"
+"partial_sort, las diez primeras iguales: {}"⟹"partial_sort, the first ten are equal: {}"
+"== ejercicio 5"⟹"== exercise 5"
+"una sola vez: {}"⟹"only once: {}"
+"== ejercicio 7"⟹"== exercise 7"
+"cortes en {} y {}"⟹"cuts at {} and {}"
+"tres hilos"⟹"three threads"
+"== ejercicio 8"⟹"== exercise 8"
+crece⟹growth
+"al azar, vacías: {:.0f}"⟹"at random, empty: {:.0f}"
+"con djb2"⟹"with djb2"
+"cubetas al crecer:"⟹"buckets as it grows:"
+" ({} ampliaciones)"⟹" (it grows {} times)"
+"== conexiones: palabras distintas según se lee"⟹"== connections: different words as you read"
+vistas⟹seen
+"{} palabras: {} distintas"⟹"{} words: {} different"
+"== tamaños"⟹"== sizes"
+"string_view {} bytes · string {} bytes, {} caben dentro"⟹"string_view {} bytes · string {} bytes, {} fit inside"
+largas⟹long_ones
+distintas_largas⟹different_long_ones
+"palabras de más de 15 bytes: {} veces, {} distintas"⟹"words longer than 15 bytes: {} times, {} different"
+# ── capítulo 27 ──
+punto⟹dot
+unitario⟹unit
+Rayo⟹Ray
+origen⟹origin
+direccion⟹direction
+Esfera⟹Sphere
+centro⟹center
+radio⟹radius
+choca⟹hit
+amarilla⟹yellow
+ojo⟹eye
+recto⟹straight
+[27] arriba⟹upward
+cerca⟹nearest
+cual⟹which
+hacia_luz⟹to_light
+sombra⟹shadow
+hasta_luz⟹light_distance
+[27] otra⟹other
+ancho⟹width
+alto⟹height
+imagen⟹image
+pinta⟹paint
+salto⟹step
+propio⟹own
+espejo⟹mirror
+rebotes⟹bounces
+rebote⟹bounce
+reflejo⟹reflection
+Plano⟹Plane
+Figura⟹Shape
+[27] altura⟹level
+// S⟹// S
+// C++⟹// C++
+// operator-⟹// operator-
+// Comprobación del capítulo 27: los datos de las secciones y de los ejercicios.⟹// Check for chapter 27: the facts in the sections and the exercises.
+// Cada imagen se resume con una huella FNV-1a de sus bytes (la misma en cualquier máquina).⟹// Each image is summed up by an FNV-1a fingerprint of its bytes (the same on any machine).
+umbral⟹threshold
+// ejercicio 2: con 0, la esfera se tapa a sí misma⟹// exercise 2: with 0, would the sphere cover itself?
+Opciones⟹Options
+separa_sombra⟹lift_shadow
+// ejercicio 2: sin el 1e-6 * n⟹// exercise 2: without the 1e-6 * n
+[27a] luces⟹lights
+// ejercicio 3: dos focos⟹// exercise 3: two spotlights
+// sección 8 y ejercicio 8⟹// section 8 and exercise 8
+escena_base⟹base_scene
+Imagen⟹Image
+fondo_arriba⟹backdrop_top
+fondo_abajo⟹backdrop_bottom
+// muestras: 1 (un rayo por píxel) o 2 (2 × 2 rayos, ejercicio 5); gamma: ejercicio 4.⟹// samples: 1 (one ray per pixel) or 2 (2 × 2 rays, exercise 5); gamma: exercise 4.
+muestras⟹samples
+[27a] hilos⟹threads
+es_fondo⟹is_backdrop
+huella⟹fingerprint
+media⟹average
+"base: huella {:016x}, media {:.1f}"⟹"base: fingerprint {:016x}, average {:.1f}"
+"sección 7: píxeles de fondo arriba {} y abajo {}, de {} en cada mitad"⟹"section 7: background pixels, top {} and bottom {}, out of {} in each half"
+"sección 7: con 2 hilos alternos, igual: {}; con 4 hilos, igual: {}"⟹"section 7: with 2 alternating threads, the same: {}; with 4 threads, the same: {}"
+"== sección 8 y ejercicio 8: espejos"⟹"== section 8 and exercise 8: mirrors"
+"rebotes {}: huella {:016x}, igual que sin espejos: {}, distintos de 3 rebotes: {}"⟹"bounces {}: fingerprint {:016x}, the same as without mirrors: {}, different from 3 bounces: {}"
+"== ejercicio 1: otro actor"⟹"== exercise 1: another actor"
+"píxeles que cambian: {}"⟹"pixels that change: {}"
+"== ejercicio 2: sin separar el rayo de sombra"⟹"== exercise 2: without moving the shadow ray away"
+"píxeles distintos: {} de {}, media {:.1f}"⟹"different pixels: {} out of {}, average {:.1f}"
+"y con umbral 0: píxeles distintos {}, media {:.1f}"⟹"and with threshold 0: different pixels {}, average {:.1f}"
+"umbral 0 separando la sombra: píxeles distintos {}"⟹"threshold 0, moving the shadow away: different pixels {}"
+"== ejercicio 3: dos focos"⟹"== exercise 3: two spotlights"
+"píxeles distintos: {}, media {:.1f}"⟹"different pixels: {}, average {:.1f}"
+"== ejercicio 4: gamma"⟹"== exercise 4: gamma"
+"media {:.1f} (antes {:.1f})"⟹"average {:.1f} (before {:.1f})"
+"== ejercicio 5: 2 × 2 rayos por píxel"⟹"== exercise 5: 2 × 2 rays per pixel"
+"píxeles distintos: {}"⟹"different pixels: {}"
