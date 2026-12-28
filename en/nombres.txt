@@ -598,3 +598,63 @@ _Z5aforoi⟹_Z8capacityi
 // sala.cppm⟹// hall.cppm
 // main.cpp⟹// main.cpp
 // solo existe dentro de este .cpp⟹// exists only inside this .cpp
+// La definición en la «cabecera», marcada inline: aunque varios .cpp la incluyeran,⟹// The definition in the “header”, marked inline: even if several .cpp files included it,
+// el enlazador se quedaría con una sola copia.⟹// the linker would keep a single copy.
+# ── capítulo 23 ──
+minutos⟹minutes
+"Escena {}: {} minutos"⟹"Scene {}: {} minutes"
+"Fin del ensayo"⟹"End of the rehearsal"
+leidas⟹seen
+nuevas⟹updated
+turno⟹turn
+sonido⟹sound
+ensaya_ana⟹rehearse_ana
+ensaya_luis⟹rehearse_luis
+"Ana tiene las luces"⟹"Ana has the lights"
+"Ana tiene también el sonido"⟹"Ana has the sound too"
+"Luis tiene el sonido"⟹"Luis has the sound"
+"Luis tiene también las luces"⟹"Luis has the lights too"
+mitad⟹half
+segundo⟹second
+ambos⟹both
+butacas_pares⟹even_seats
+desde⟹from
+hasta⟹to
+"Libre: {}"⟹"Free: {}"
+Tarea⟹Task
+ensayo⟹rehearsal
+"Ana: primera escena"⟹"Ana: first scene"
+"Ana: segunda escena"⟹"Ana: second scene"
+"Regidor: que empiece"⟹"Stage manager: begin"
+"Regidor: mientras, cambio el decorado"⟹"Stage manager: meanwhile, I change the scenery"
+"Regidor: ¿ha terminado? {}"⟹"Stage manager: finished? {}"
+carrera⟹race
+cuarto⟹quarter
+// La sección 3 con un millón de ventas por hilo: con el cerrojo no se pierde ninguna.⟹// Section 3 with a million sales per thread: with the lock, none is lost.
+# ── capítulo 24 ──
+es_bisiesto⟹is_leap
+anio⟹year
+anios⟹years
+Pruebas⟹Tests
+pruebas⟹tests
+comprueba⟹check
+que⟹what
+[24] bien⟹ok
+[24] fallos⟹failures
+"Todas las pruebas pasan"⟹"All tests pass"
+"FALLA en la línea {}: {}"⟹"FAILS on line {}: {}"
+"2024 es bisiesto"⟹"2024 is a leap year"
+"2023 no lo es"⟹"2023 isn't"
+"1900 no lo es"⟹"1900 isn't"
+"2000 sí lo es"⟹"2000 is"
+"2100 no lo es"⟹"2100 isn't"
+"Fallos: {}"⟹"Failures: {}"
+dias_de_febrero⟹days_in_february
+"los años normales"⟹"ordinary years"
+"la regla de los siglos"⟹"the century rule"
+azar⟹rng
+vuelta⟹round
+"Vuelta {}: falla con el año {}"⟹"Round {}: fails with the year {}"
+"1000 años al azar, sin fallos"⟹"1000 random years, no failures"
+borrados⟹erased
+bisiesto⟹leap_year

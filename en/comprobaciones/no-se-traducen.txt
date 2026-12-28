@@ -18,3 +18,5 @@ cmath nan map contains second insert unordered_map unordered_set hash "A12" p
 find bucket_count mc uc filter max_element min_element lower_bound binary_search unique erase to fold_left plus take greater
 accumulate erase_if iota factorial r
 _H
+jthread thread atomic mutex lock_guard scoped_lock fetch_add load store generator coroutine promise_type get_return_object coroutine_handle from_promise suspend_always initial_suspend final_suspend return_void unhandled_exception destroy resume done join hardware_concurrency
+cassert source_location string_view current line random mt19937 uniform_int_distribution chrono catch2 catch_test_macros hpp TEST_CASE CHECK NDEBUG
