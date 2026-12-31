@@ -34,6 +34,11 @@ jobs:
         run: npm ci
       - name: Construir el libro
         run: npx myst build --html
+      - name: Decir que las páginas están en español
+        # El tema de MyST escribe lang="en" en todas. Va antes de la edición en inglés, que sí lo está.
+        run: |
+          find _build/html -name index.html -exec sed -i 's/<html lang="en"/<html lang="es"/' {} +
+          if grep -rl --include=index.html '<html lang="en"' _build/html; then exit 1; fi
       - name: Copiar las trazas
         run: |
           # las trazas de los visualizadores y la lista de libros de la colección
