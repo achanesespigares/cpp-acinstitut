@@ -281,9 +281,9 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, generics say in the signature what they ask for (`T: PartialOrd`), and the error shows up at the call, not inside."},
-{"libro":"go","ruta":"/capitulos/genericos","texto":"Go added generics in 2022, with constraints written as interfaces."},
-{"libro":"haskell","ruta":"/capitulos/clases","texto":"In Haskell, `larger :: Ord a => a -> a -> a`: the blank type and what it asks for, on the same line."}
+{"libro":"rust","ruta":"/chapters/traits","texto":"In Rust, generics say in the signature what they ask for (`T: PartialOrd`), and the error shows up at the call, not inside."},
+{"libro":"go","ruta":"/chapters/generics","texto":"Go added generics in 2022, with constraints written as interfaces."},
+{"libro":"haskell","ruta":"/chapters/classes","texto":"In Haskell, `larger :: Ord a => a -> a -> a`: the blank type and what it asks for, on the same line."}
 ]}
 ```
 

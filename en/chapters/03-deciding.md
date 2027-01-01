@@ -352,9 +352,9 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/decidir","texto":"The same `if`, but it gives a value. And a condition has to be a real question."},
-{"libro":"haskell","ruta":"/capitulos/recursion","texto":"Repeating without `while` or `for`: a function that calls itself."},
-{"libro":"go","ruta":"/capitulos/decidir","texto":"A single loop, `for`, that does everything. And `switch` doesn't fall through."},
+{"libro":"rust","ruta":"/chapters/deciding","texto":"The same `if`, but it gives a value. And a condition has to be a real question."},
+{"libro":"haskell","ruta":"/chapters/recursion","texto":"Repeating without `while` or `for`: a function that calls itself."},
+{"libro":"go","ruta":"/chapters/deciding","texto":"A single loop, `for`, that does everything. And `switch` doesn't fall through."},
 {"libro":"c","ruta":"/chapters/deciding-and-repeating","texto":"Where the `switch` that falls through and the `=` that slips in come from."}
 ]}
 ```

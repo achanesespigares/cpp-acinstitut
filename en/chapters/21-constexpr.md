@@ -248,7 +248,7 @@ Checked with GCC 15.2 (also in C23) and Rust 1.97.
 {"hilos":[
 {"libro":"c","ruta":"/chapters/optimizer","texto":"In C, the optimizer also does calculations early, at compile time, but without promising anything: it's an improvement, not a rule."},
 {"libro":"c","ruta":"/chapters/undefined-behavior","texto":"The undefined behavior that goes by in silence in C is turned into a compile error by a `constexpr` function."},
-{"libro":"rust","ruta":"/capitulos/variables","texto":"In Rust, `const` gives a name to values known at compile time, and `const fn` are the functions that can calculate them."}
+{"libro":"rust","ruta":"/chapters/variables","texto":"In Rust, `const` gives a name to values known at compile time, and `const fn` are the functions that can calculate them."}
 ]}
 ```
 

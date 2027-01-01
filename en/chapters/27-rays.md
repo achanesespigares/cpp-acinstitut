@@ -684,7 +684,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"julia","ruta":"/chapters/vectors","texto":"In Julia, vectors belong to the language: adding, scaling and the dot product, without writing a single operator."},
-{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, Add, Sub and Mul are traits: the same idea as Vec3's operators, with the compiler checking each use."},
+{"libro":"rust","ruta":"/chapters/traits","texto":"In Rust, Add, Sub and Mul are traits: the same idea as Vec3's operators, with the compiler checking each use."},
 {"libro":"julia","ruta":"/chapters/plots","texto":"Drawing with Julia: from the numbers to the image, without writing the pixels by hand."}
 ]}
 ```

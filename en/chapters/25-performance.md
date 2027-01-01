@@ -262,7 +262,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/performance","texto":"In C, the same work without abstractions: you can see in the code what each thing costs, and the cache is in charge all the same."},
-{"libro":"rust","ruta":"/capitulos/medir","texto":"In Rust, measuring with criterion and with cargo's tools: iterators, too, compile down to the same old loop."},
+{"libro":"rust","ruta":"/chapters/measuring","texto":"In Rust, measuring with criterion and with cargo's tools: iterators, too, compile down to the same old loop."},
 {"libro":"julia","ruta":"/chapters/performance","texto":"In Julia, a high-level language that compiles each function for the types it receives, like a template at runtime."}
 ]}
 ```

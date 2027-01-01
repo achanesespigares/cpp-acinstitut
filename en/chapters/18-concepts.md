@@ -271,9 +271,9 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, the bounds `T: PartialOrd` are required: without them, the body of the function can't use `<`."},
-{"libro":"haskell","ruta":"/capitulos/clases","texto":"In Haskell, `Ord a =>` is the requirement, and a type satisfies it by declaring it with an instance."},
-{"libro":"go","ruta":"/capitulos/genericos","texto":"In Go, constraints are interfaces: `cmp.Ordered` is almost C++'s `totally_ordered`."}
+{"libro":"rust","ruta":"/chapters/traits","texto":"In Rust, the bounds `T: PartialOrd` are required: without them, the body of the function can't use `<`."},
+{"libro":"haskell","ruta":"/chapters/classes","texto":"In Haskell, `Ord a =>` is the requirement, and a type satisfies it by declaring it with an instance."},
+{"libro":"go","ruta":"/chapters/generics","texto":"In Go, constraints are interfaces: `cmp.Ordered` is almost C++'s `totally_ordered`."}
 ]}
 ```
 

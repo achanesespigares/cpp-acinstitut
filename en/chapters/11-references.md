@@ -208,7 +208,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/vidas","texto":"The lifetimes of references, checked by the compiler: what is borrowed has to live longer."},
+{"libro":"rust","ruta":"/chapters/lifetimes","texto":"The lifetimes of references, checked by the compiler: what is borrowed has to live longer."},
 {"libro":"c","ruta":"/chapters/sanitizers","texto":"AddressSanitizer in C: the same `heap-use-after-free`, with `malloc` and `free`."}
 ]}
 ```

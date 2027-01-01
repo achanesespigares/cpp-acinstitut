@@ -425,9 +425,9 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/struct","texto":"`struct` with no guard: every field in full view and separate functions that receive a pointer."},
-{"libro":"rust","ruta":"/capitulos/struct","texto":"`struct` with methods in an `impl`, and private fields outside its module."},
+{"libro":"rust","ruta":"/chapters/structs","texto":"`struct` with methods in an `impl`, and private fields outside its module."},
 {"libro":"python","ruta":"/chapters/classes","texto":"Classes without `private`: a `_` in front is only a request, not a closed door."},
-{"libro":"haskell","ruta":"/capitulos/tipos","texto":"Types of your own that, on top of that, can never be changed."}
+{"libro":"haskell","ruta":"/chapters/types","texto":"Types of your own that, on top of that, can never be changed."}
 ]}
 ```
 

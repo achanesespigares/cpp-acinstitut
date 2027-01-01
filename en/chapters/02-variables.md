@@ -302,10 +302,10 @@ Checked with GCC 15.2 and Rust 1.97. C's `auto` dates from 2023, and it was copi
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/variables","texto":"The custom the other way around: everything is a plate screwed to the wall, and to be able to change it you ask for permission."},
+{"libro":"rust","ruta":"/chapters/variables","texto":"The custom the other way around: everything is a plate screwed to the wall, and to be able to change it you ask for permission."},
 {"libro":"c","ruta":"/chapters/variables","texto":"The same memory, seen as a wall of lockers."},
-{"libro":"go","ruta":"/capitulos/variables","texto":"A variable with no value never has leftovers in it: the bowl is always clean."},
-{"libro":"haskell","ruta":"/capitulos/nombres","texto":"A language where there is nothing but statues."}
+{"libro":"go","ruta":"/chapters/variables","texto":"A variable with no value never has leftovers in it: the bowl is always clean."},
+{"libro":"haskell","ruta":"/chapters/names","texto":"A language where there is nothing but statues."}
 ]}
 ```
 

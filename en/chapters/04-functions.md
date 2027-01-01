@@ -355,8 +355,8 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/functions","texto":"No references: to change a variable that belongs to the caller, you have to pass its address."},
-{"libro":"rust","ruta":"/capitulos/prestar","texto":"Borrowing, `&` and `&mut`: the compiler watches who can change what, and you can see it in the call."},
-{"libro":"haskell","ruta":"/capitulos/recursion","texto":"Everything is a pure function, and repeating is calling yourself."},
+{"libro":"rust","ruta":"/chapters/borrowing","texto":"Borrowing, `&` and `&mut`: the compiler watches who can change what, and you can see it in the call."},
+{"libro":"haskell","ruta":"/chapters/recursion","texto":"Everything is a pure function, and repeating is calling yourself."},
 {"libro":"python","ruta":"/chapters/functions","texto":"The same functions, without types: does Python pass a copy or the original?"}
 ]}
 ```

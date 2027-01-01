@@ -311,7 +311,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/box","texto":"`Box` is the single owner of something on the heap, and `Rc` is the one for several owners, with a counter at the door."},
+{"libro":"rust","ruta":"/chapters/box","texto":"`Box` is the single owner of something on the heap, and `Rc` is the one for several owners, with a counter at the door."},
 {"libro":"c","ruta":"/chapters/malloc","texto":"No pointers with an owner: each `malloc` waits for its `free`, and nobody watches over it."}
 ]}
 ```

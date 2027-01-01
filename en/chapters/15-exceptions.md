@@ -284,8 +284,8 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"python","ruta":"/chapters/exceptions","texto":"In Python, `raise` and `try`/`except`: exceptions are the normal way to report something, much more than in C++."},
-{"libro":"rust","ruta":"/capitulos/option","texto":"Rust has no exceptions: a failure is a `Result`, and the `?` operator sends it up, written in each call."},
-{"libro":"go","ruta":"/capitulos/errores","texto":"In Go, the error is returned and looked at after each call; `panic` is left for what can't be fixed."}
+{"libro":"rust","ruta":"/chapters/option","texto":"Rust has no exceptions: a failure is a `Result`, and the `?` operator sends it up, written in each call."},
+{"libro":"go","ruta":"/chapters/errors","texto":"In Go, the error is returned and looked at after each call; `panic` is left for what can't be fixed."}
 ]}
 ```
 

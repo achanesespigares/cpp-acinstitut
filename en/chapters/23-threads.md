@@ -396,10 +396,10 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/hilos","texto":"In Rust, the data race in this chapter doesn't compile: a mutable borrow belongs to just one, and Mutex keeps the data inside."},
-{"libro":"go","ruta":"/capitulos/goroutines","texto":"In Go, putting someone else to work is writing go in front of a call: goroutines are lightweight threads."},
-{"libro":"haskell","ruta":"/capitulos/stm","texto":"In Haskell, transactional memory: several changes that are made all together or not at all, with no locks to manage by hand."},
-{"libro":"rust","ruta":"/capitulos/async","texto":"In Rust, async and .await are the coroutines from section 8: a function that stops and goes on later, and an executor that the standard library doesn't include."}
+{"libro":"rust","ruta":"/chapters/threads","texto":"In Rust, the data race in this chapter doesn't compile: a mutable borrow belongs to just one, and Mutex keeps the data inside."},
+{"libro":"go","ruta":"/chapters/goroutines","texto":"In Go, putting someone else to work is writing go in front of a call: goroutines are lightweight threads."},
+{"libro":"haskell","ruta":"/chapters/stm","texto":"In Haskell, transactional memory: several changes that are made all together or not at all, with no locks to manage by hand."},
+{"libro":"rust","ruta":"/chapters/async","texto":"In Rust, async and .await are the coroutines from section 8: a function that stops and goes on later, and an executor that the standard library doesn't include."}
 ]}
 ```
 

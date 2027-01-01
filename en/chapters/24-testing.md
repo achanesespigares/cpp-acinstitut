@@ -366,7 +366,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/sanitizers","texto":"In C, the same watchmen with the same options, on top of a language that checks nothing on its own."},
-{"libro":"rust","ruta":"/capitulos/pruebas","texto":"In Rust, tests come with the language: #[test] next to the code and cargo test to run them."},
+{"libro":"rust","ruta":"/chapters/testing","texto":"In Rust, tests come with the language: #[test] next to the code and cargo test to run them."},
 {"libro":"python","ruta":"/chapters/testing-and-debugging","texto":"In Python, assert and tests with pytest, in a language where almost everything comes to light at runtime."}
 ]}
 ```

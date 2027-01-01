@@ -252,9 +252,9 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/option","texto":"In Rust there is no null: what may be missing is an `Option<T>`, and you can't use it without opening it."},
-{"libro":"haskell","ruta":"/capitulos/maybe-either","texto":"In Haskell, `Maybe` is `optional` and `Either` is `expected`: the same idea, which functional languages had forty years earlier."},
-{"libro":"go","ruta":"/capitulos/errores","texto":"In Go, a function that can fail returns two things, the value and the error, and you look at the error after each call."}
+{"libro":"rust","ruta":"/chapters/option","texto":"In Rust there is no null: what may be missing is an `Option<T>`, and you can't use it without opening it."},
+{"libro":"haskell","ruta":"/chapters/maybe-either","texto":"In Haskell, `Maybe` is `optional` and `Either` is `expected`: the same idea, which functional languages had forty years earlier."},
+{"libro":"go","ruta":"/chapters/errors","texto":"In Go, a function that can fail returns two things, the value and the error, and you look at the error after each call."}
 ]}
 ```
 

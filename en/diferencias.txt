@@ -1,6 +1,6 @@
 # Lo que se ha adaptado en vez de traducir, y por qué. Formato de compara.py: «archivo inglés | qué | por qué».
 # Con «qué» = una de las cuentas de compara.py (cifras, párrafos…), esa cuenta deja de comprobarse en ese capítulo; con «texto», solo se anota.
-00-how-to-read.md | texto | Se dice que lo que GitHub vuelve a comprobar en cada cambio es la edición original, en español. Los libros de la colección que no están en inglés llevan «(in Spanish)».
+00-how-to-read.md | texto | Se dice que lo que GitHub vuelve a comprobar en cada cambio es la edición original, en español.
 01-compiling.md | cifras | La columna del error pasa de 32 a 33: el texto de la línea tiene una letra más.
 02-variables.md | texto | Se explica quién es don Juan Tenorio. «IVA» → «sales tax». «Nueve trillones» → «nine quintillion».
 05-containers.md | texto | «La vida es sueño» → «Waiting for Godot» (17 bytes, para que tampoco quepa dentro del string), «Mañana» → «Piñata».

@@ -664,8 +664,8 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/words","texto":"The original of this translation: reading by hand, a hash table that grows, Valgrind and Cachegrind."},
-{"libro":"rust","ruta":"/capitulos/palabras","texto":"In Rust, the same project: without copies, with two threads, and with the compiler making sure that no view outlives its text."},
-{"libro":"go","ruta":"/capitulos/palabras","texto":"In Go, the same book counted with goroutines, like the journeymen in the Barcelona print shop that Don Quixote visits."}
+{"libro":"rust","ruta":"/chapters/words","texto":"In Rust, the same project: without copies, with two threads, and with the compiler making sure that no view outlives its text."},
+{"libro":"go","ruta":"/chapters/words","texto":"In Go, the same book counted with goroutines, like the journeymen in the Barcelona print shop that Don Quixote visits."}
 ]}
 ```
 

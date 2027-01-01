@@ -282,9 +282,9 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/colecciones","texto":"In Rust, `HashMap` and `BTreeMap`; reading a key that isn't there with `get` gives an `Option`, it doesn't create anything."},
-{"libro":"go","ruta":"/capitulos/mapas","texto":"In Go, `map`s are hash tables, and reading a key that isn't there gives the zero value without creating it."},
-{"libro":"haskell","ruta":"/capitulos/map-set","texto":"In Haskell, `Data.Map` is a balanced tree that never changes: inserting gives you a new tree."}
+{"libro":"rust","ruta":"/chapters/collections","texto":"In Rust, `HashMap` and `BTreeMap`; reading a key that isn't there with `get` gives an `Option`, it doesn't create anything."},
+{"libro":"go","ruta":"/chapters/maps","texto":"In Go, `map`s are hash tables, and reading a key that isn't there gives the zero value without creating it."},
+{"libro":"haskell","ruta":"/chapters/map-set","texto":"In Haskell, `Data.Map` is a balanced tree that never changes: inserting gives you a new tree."}
 ]}
 ```
 

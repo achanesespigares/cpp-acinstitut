@@ -364,8 +364,8 @@ Checked with GCC 15.2 and Rust 1.97.
 {"hilos":[
 {"libro":"c","ruta":"/chapters/malloc","texto":"The relocation done by hand: `malloc`, `realloc` and `free`, and everything that can go wrong."},
 {"libro":"c","ruta":"/chapters/strings","texto":"Text without `string`: an array of `char` that ends in a zero."},
-{"libro":"rust","ruta":"/capitulos/colecciones","texto":"`Vec` and `String`, and a compiler that won't let you keep a reference while they grow."},
-{"libro":"haskell","ruta":"/capitulos/listas","texto":"Lists that never change: you make new ones."},
+{"libro":"rust","ruta":"/chapters/collections","texto":"`Vec` and `String`, and a compiler that won't let you keep a reference while they grow."},
+{"libro":"haskell","ruta":"/chapters/lists","texto":"Lists that never change: you make new ones."},
 {"libro":"python","ruta":"/chapters/lists-in-depth","texto":"Python's list, which also relocates, and which holds anything."}
 ]}
 ```

@@ -241,9 +241,9 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/closures","texto":"In Rust they're called closures, and the checker decides what they take with them and doesn't let one dangle."},
-{"libro":"go","ruta":"/capitulos/closures","texto":"In Go, a function with no name captures by reference everything it uses, and the garbage collector keeps it from dangling."},
-{"libro":"haskell","ruta":"/capitulos/map-filter","texto":"In Haskell, `\\x -> x * 2` is Church's notation almost as it stands, and `map` and `filter` use it at every step."}
+{"libro":"rust","ruta":"/chapters/closures","texto":"In Rust they're called closures, and the checker decides what they take with them and doesn't let one dangle."},
+{"libro":"go","ruta":"/chapters/closures","texto":"In Go, a function with no name captures by reference everything it uses, and the garbage collector keeps it from dangling."},
+{"libro":"haskell","ruta":"/chapters/map-filter","texto":"In Haskell, `\\x -> x * 2` is Church's notation almost as it stands, and `map` and `filter` use it at every step."}
 ]}
 ```
 

@@ -243,9 +243,9 @@ Checked with GCC 15.2 and Rust 1.97. From left to right, more and more things ar
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/compiling","texto":"Where C++ comes from. The same path, with the recipe translated into Japanese."},
-{"libro":"rust","ruta":"/capitulos/compilar","texto":"A compiler that trusts you less: what is a warning here is an error there."},
-{"libro":"haskell","ruta":"/capitulos/ghci","texto":"Another compiler, and a program that doesn't say what to do, but what each thing is."},
-{"libro":"go","ruta":"/capitulos/compilar","texto":"The opposite bet: a small language that compiles in a flash."}
+{"libro":"rust","ruta":"/chapters/compiling","texto":"A compiler that trusts you less: what is a warning here is an error there."},
+{"libro":"haskell","ruta":"/chapters/ghci","texto":"Another compiler, and a program that doesn't say what to do, but what each thing is."},
+{"libro":"go","ruta":"/chapters/compiling","texto":"The opposite bet: a small language that compiles in a flash."}
 ]}
 ```
 

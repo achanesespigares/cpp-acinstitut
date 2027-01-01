@@ -285,9 +285,9 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"haskell","ruta":"/capitulos/pereza","texto":"In Haskell, laziness isn't a view: the whole language has it, and a list can be infinite."},
+{"libro":"haskell","ruta":"/chapters/laziness","texto":"In Haskell, laziness isn't a view: the whole language has it, and a list can be infinite."},
 {"libro":"python","ruta":"/chapters/comprehensions","texto":"In Python, a comprehension between parentheses is a generator: as lazy as a view."},
-{"libro":"rust","ruta":"/capitulos/closures","texto":"In Rust, closures go into chains of lazy iterators: `.iter().filter(…).map(…).collect()`."}
+{"libro":"rust","ruta":"/chapters/closures","texto":"In Rust, closures go into chains of lazy iterators: `.iter().filter(…).map(…).collect()`."}
 ]}
 ```
 

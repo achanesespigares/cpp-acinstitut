@@ -352,7 +352,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/traits","texto":"Rust has no inheritance: each type implements a `trait`, and `dyn` chooses at runtime, like `virtual`."},
+{"libro":"rust","ruta":"/chapters/traits","texto":"Rust has no inheritance: each type implements a `trait`, and `dyn` chooses at runtime, like `virtual`."},
 {"libro":"python","ruta":"/chapters/classes-in-depth","texto":"In Python everything is virtual: the function that runs is always the object's own. And `super()` follows the MRO."}
 ]}
 ```

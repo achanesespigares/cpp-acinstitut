@@ -425,7 +425,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/propiedad","texto":"In Rust, assigning **always** moves, and the compiler won't let you use the original again."},
+{"libro":"rust","ruta":"/chapters/ownership","texto":"In Rust, assigning **always** moves, and the compiler won't let you use the original again."},
 {"libro":"c","ruta":"/chapters/malloc","texto":"A function returns the address of a block and whoever calls it becomes its owner: in C, handing over is passing the address and trusting."}
 ]}
 ```

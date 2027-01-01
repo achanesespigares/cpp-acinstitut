@@ -367,7 +367,7 @@ Checked with GCC 15.2 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/malloc","texto":"Without destructors: each `malloc` asks for its `free`, at every way out. And the same `double free`."},
-{"libro":"rust","ruta":"/capitulos/propiedad","texto":"Each value has an owner, and when the braces close it is released by itself. Nothing is copied by itself: you have to ask for it."},
+{"libro":"rust","ruta":"/chapters/ownership","texto":"Each value has an owner, and when the braces close it is released by itself. Nothing is copied by itself: you have to ask for it."},
 {"libro":"c","ruta":"/chapters/sanitizers","texto":"How to hunt down the leaks and the `double free` errors you can't see at a glance."}
 ]}
 ```

@@ -276,7 +276,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/traits","texto":"In Rust, adding means implementing the `Add` trait, and printing with `println!` means implementing `Display`."},
+{"libro":"rust","ruta":"/chapters/traits","texto":"In Rust, adding means implementing the `Add` trait, and printing with `println!` means implementing `Display`."},
 {"libro":"python","ruta":"/chapters/classes-in-depth","texto":"In Python, `==` is `__eq__` and the way an object prints itself is `__repr__`: the methods with double underscores."}
 ]}
 ```

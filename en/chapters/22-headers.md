@@ -371,8 +371,8 @@ Checked with GCC 15.2, CMake 3.28 and Rust 1.97.
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
 {"libro":"c","ruta":"/chapters/executable","texto":"In C, the same stages: preprocess, compile each file and link, with the objects and their symbol tables."},
-{"libro":"rust","ruta":"/capitulos/modulos","texto":"In Rust there are no headers: `mod` and `pub` say what is divided among files and what can be seen from outside."},
-{"libro":"haskell","ruta":"/capitulos/modulos","texto":"In Haskell, each module says at the top what it exports, and whoever uses it imports it by name."}
+{"libro":"rust","ruta":"/chapters/modules","texto":"In Rust there are no headers: `mod` and `pub` say what is divided among files and what can be seen from outside."},
+{"libro":"haskell","ruta":"/chapters/modules","texto":"In Haskell, each module says at the top what it exports, and whoever uses it imports it by name."}
 ]}
 ```
 

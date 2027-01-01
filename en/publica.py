@@ -7,7 +7,7 @@
    sin traducir), sale un aviso y se publica el inglés del último commit con el que sí se construye.
 Solo se para si no hay ninguno: publicar entonces borraría /en de la web.
 """
-import shutil, subprocess, sys, tempfile
+import re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 EN = Path(__file__).resolve().parent
@@ -32,6 +32,12 @@ def construye(raiz):
     if r.returncode or not (web / "index.html").exists():
         lineas = [l for l in r.stdout.split("Traceback")[0].strip().split("\n") if l.strip()]
         return "\n".join(lineas[-6:]) or "sin mensaje"
+    # MyST apunta el lápiz «editar esta página» a en/_obra/, que no está en el repositorio: el capítulo está en en/
+    for f in (x for x in web.rglob("*") if x.suffix in (".html", ".json")):
+        texto = f.read_text(encoding="utf-8")
+        nuevo = re.sub(r"(github\.com/[\w.-]+/[\w.-]+/(?:edit|blob)/[^/\"\\\\]+/en/)_obra/", r"\1", texto)
+        if nuevo != texto:
+            f.write_text(nuevo, encoding="utf-8")
     shutil.rmtree(SALIDA, ignore_errors=True)
     shutil.copytree(web, SALIDA)
     return None

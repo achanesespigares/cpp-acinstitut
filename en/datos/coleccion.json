@@ -15,18 +15,18 @@
   "publicado": true
  },
  "sage": {
-  "nombre": "SageMath (in Spanish)",
-  "web": "https://sage.antonychanes.com",
+  "nombre": "SageMath",
+  "web": "https://sage.antonychanes.com/en",
   "publicado": true
  },
  "lean": {
-  "nombre": "Lean 4 (in Spanish)",
-  "web": "https://lean.antonychanes.com",
+  "nombre": "Lean 4",
+  "web": "https://lean.antonychanes.com/en",
   "publicado": true
  },
  "matlab": {
-  "nombre": "MATLAB (in Spanish)",
-  "web": "https://matlab.antonychanes.com",
+  "nombre": "MATLAB",
+  "web": "https://matlab.antonychanes.com/en",
   "publicado": true
  },
  "sql": {
@@ -45,18 +45,18 @@
   "publicado": true
  },
  "rust": {
-  "nombre": "Rust (in Spanish)",
-  "web": "https://rust.antonychanes.com",
+  "nombre": "Rust",
+  "web": "https://rust.antonychanes.com/en",
   "publicado": true
  },
  "haskell": {
-  "nombre": "Haskell (in Spanish)",
-  "web": "https://haskell.antonychanes.com",
+  "nombre": "Haskell",
+  "web": "https://haskell.antonychanes.com/en",
   "publicado": true
  },
  "go": {
-  "nombre": "Go (in Spanish)",
-  "web": "https://go.antonychanes.com",
+  "nombre": "Go",
+  "web": "https://go.antonychanes.com/en",
   "publicado": true
  }
 }

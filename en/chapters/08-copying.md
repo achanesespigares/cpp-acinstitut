@@ -494,7 +494,7 @@ Checked with GCC 15.2 and Rust 1.97.
 
 ```{anywidget} ../widgets/hilo.mjs
 {"hilos":[
-{"libro":"rust","ruta":"/capitulos/propiedad","texto":"Assigning moves, and you ask for a real copy with `clone()`: nothing is copied behind your back."},
+{"libro":"rust","ruta":"/chapters/ownership","texto":"Assigning moves, and you ask for a real copy with `clone()`: nothing is copied behind your back."},
 {"libro":"c","ruta":"/chapters/struct","texto":"Copying a `struct` copies its bytes, pointers included. With no constructors to fix it."},
 {"libro":"python","ruta":"/chapters/lists-in-depth","texto":"Two names for the same list, and `copy` versus `deepcopy`."}
 ]}
