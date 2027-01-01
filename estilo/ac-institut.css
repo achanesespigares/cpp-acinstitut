@@ -14,8 +14,11 @@ article a:hover{ color:var(--ac-oscuro); }
 article p strong{ color:var(--ac-tinta); }
 /* el subtítulo del frontmatter, en el vino de la casa */
 article header .text-lg, .myst-fm-block-subtitle{ color:var(--ac-acento); font-family:"Montserrat",Arial,sans-serif; font-weight:500; }
+html.dark article header .text-lg, html.dark .myst-fm-block-subtitle{ color:#e79aad; }   /* en oscuro, el vino no se leía */
+html.dark article h2::before{ background:#e79aad; }
 /* bloques de cita como la caja «atención» del sistema */
 article blockquote{ border-left:4px solid var(--ac-acento); background:var(--ac-suave); font-style:normal; }
+html.dark article blockquote{ background:#2a2024; border-left-color:#e79aad; color:#f1ecee; }   /* en oscuro, el fondo claro se comía la letra blanca */
 
 /* ── Las dos rutas: lo marcado «A fondo» lleva su cápsula de tinta, como el HL del IB ── */
 .afondo{ position:relative; border-left:3px solid var(--ac-tinta); padding:.2rem 0 .2rem 1.1rem; margin:1.6rem 0; }
